@@ -468,7 +468,7 @@ brain"), each change shown as a diff.
 the same branch in each repository the plan changes, one commit per section there, one merge request per repository,
 and resume after a stop. See [`CHANGELOG.md`](CHANGELOG.md), "0.9.0".
 
-**Tested:** 2,300 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
+**Tested:** 2,309 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
 remote. Both parts of the setup guide were driven step by step in a simulated page against the real program, the fake
 Jira and a git remote. By hand, the pages were also checked in a real browser (headless Chrome), with the real macOS
 Keychain and the real `mcp-atlassian` against the fake Jira. Agents have followed the skills against the fakes in
@@ -476,6 +476,8 @@ scripted runs.
 
 **Not tested yet:**
 
+- building in a workspace: the branches, pushes and merge request commands against a real GitLab (agents ran them
+  against local remotes and a fake `glab`); GitHub Copilot building from the folder
 - several repositories in one folder: the commands that share a repository's setup against a real GitLab (they were run
   against local remotes); `claude mcp reset-project-choices` after refusing the Jira server (from the documentation); the
   plugin reaching a repository from the published release. Tried: headless agents against the fakes did Plan, Build and

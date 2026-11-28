@@ -104,13 +104,15 @@ search that file. LiftOff's setup always writes it: if its content is not among 
 team's shared rules are not loaded here; run `claude` in this repository, open `/config`, turn "External CLAUDE.md includes" on, `/exit`, start again, and run
 this skill once more. Do nothing else until then.
 
-**Several repositories.** This check comes before any git command. Run `plan --key <KEY>` (step 2). A refusal naming a
+**Several repositories.** This check comes before any git command that writes, and before the clean tree check. Run `plan --key <KEY>` (step 2). A refusal naming a
 `section` goes to the Plan skill first, which proposes the correction. If its answer has `workspace`, read
 `references/workspace.md` (relative to the directory this SKILL.md was loaded from) **now** and follow it: it says what
-replaces the rest of this step and steps 4 to 9, and what to do when `workspace.changed` is empty.
+replaces the rest of this step and steps 4 to 9, and what to do when `workspace.changed` is empty. If that file cannot
+be read, stop, name it and ask the engineer to allow the read; never read it through a shell command or any other way.
 
 In every case, stop if a module folder further down holds its own `.git` and is neither listed in the root's
-`.gitmodules` nor one of `workspace.repositories`: create no branch, commit nothing, and do not work inside it.
+`.gitmodules` nor one of `workspace.repositories` (from inside a repository, look in that folder only): create no
+branch, commit nothing, and do not work inside it.
 
 Without `workspace`, `git status` must show a clean tree; if not, ask what to do and do nothing
 destructive.
