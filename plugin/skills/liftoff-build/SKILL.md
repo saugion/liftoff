@@ -106,7 +106,8 @@ this skill once more. Do nothing else until then.
 
 **Several repositories.** Build works in one repository, and this check comes before any git command. Run `plan --key <KEY>`
 (step 2). If its answer has `workspace`, stop: say that building across repositories is not supported yet, name the
-repositories the plan changes (`workspace.changed`; `.` is the configuration repository) and what they can do now: make
+repositories the plan changes (`workspace.changed`; `.` is the configuration repository; when `workspace.changed` is empty,
+say the plan changes none) and what they can do now: make
 each section's changes in its repository themselves, with a branch and a merge request there, or wait for the release that
 builds across repositories. A refusal naming a `section` goes to the Plan skill first, which proposes the correction. Stop
 the same way if a module folder further down holds its own `.git` and is **not** listed in the root's `.gitmodules`. Create

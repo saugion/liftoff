@@ -273,7 +273,7 @@ const VIEWS = {
       <div class="row">${field("Branch that merge requests go to", "c.targetBranch", { value: W.conv.targetBranch })}${field("Branch names", "c.branchPattern", { value: W.conv.branchPattern, hint: "{type}, {key} and {slug} are filled in." })}</div>
       <div class="row">${field("Merge request titles", "c.titlePattern", { value: W.conv.titlePattern, hint: "{commitType} (feat, fix, chore…, set for each ticket type), {key} and {summary} are filled in." })}</div>
       <div class="note n-info"><b>What a title will look like</b><br>${(S.config?.tracker?.issueTypes || []).map((t) => `${esc(t.name)}: <span class="mono">${esc(titleFor(t))}</span>`).join("<br>") || "Set the ticket types first."}</div>
-      <div class="row">${field("Labels", "c.labels", { value: W.conv.labels, hint: "Comma separated, optional." })}${field("Reviewers", "c.reviewers", { value: W.conv.reviewers, hint: "GitLab usernames, comma separated, optional." })}</div>
+      <div class="row">${field("Labels", "c.labels", { value: W.conv.labels, hint: "Labels added to every merge request. Comma separated, optional." })}${field("Reviewers", "c.reviewers", { value: W.conv.reviewers, hint: "GitLab usernames, comma separated, optional." })}</div>
       ${nav("next")}`;
   },
   quality() {

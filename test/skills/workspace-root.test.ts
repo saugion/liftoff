@@ -53,6 +53,13 @@ describe("liftoff-plan in a workspace", () => {
   });
 });
 
+describe("sections that change nothing", () => {
+  it("are 'none' for Plan, and Build says so when no repository changes", () => {
+    has("plan", "`Repository: none`", "changes nothing", "never for a section that edits a file of a repository");
+    has("build", "`workspace.changed` is empty");
+  });
+});
+
 describe("liftoff-build in a workspace", () => {
   it("stops before any git command and names the repositories the plan changes", () => {
     has("build", "building across repositories is not supported yet", "workspace.changed", "what they can do now");

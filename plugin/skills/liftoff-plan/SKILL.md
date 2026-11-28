@@ -166,7 +166,9 @@ status: draft
 **A workspace** (only when `parse-ticket` answers `workspace`; otherwise skip this paragraph). The first line under every
 section heading is `Repository: <name>`: a folder of `workspace.repositories` (a module's is `workspace.modules[].repository`),
 or `.` for files of the config root itself, valid only when `workspace.rootRepository` is true. A section changes one
-repository: a step that spans two is two sections. When `plan --key` refuses with a `section` and `candidates`, say which
+repository: a step that spans two is two sections. A section that changes nothing in the project (reading, tracing,
+checking, notes under `.liftoff/`) says `Repository: none`; never for a section that edits a file of a repository, even
+temporarily. When `plan --key` refuses with a `section` and `candidates`, say which
 section and why, propose one candidate, ask, and write the line only after their yes; never guess. Files outside every
 repository with `rootRepository` false need a configuration repository: say so, and that LiftOff's setup page offers one
 (the Init skill, "open LiftOff"). The line is part of the approved text, so an approved plan changed this way is approved

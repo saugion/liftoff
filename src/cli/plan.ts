@@ -116,5 +116,5 @@ export const planCommand: Handler = ({ root, key, approve }) => {
   const total = plan.sections.reduce((n, s) => n + s.total, 0);
   const named = repositories?.sections.map((s) => s.values[0]!); // one per section, in the plan's order
   const sections = plan.sections.map((s, i) => ({ ...s, ...(named && { repository: named[i]! }) }));
-  return { exitCode: 0, body: { ok: true, key, path: rel, status, approvedValid, stale, sections, done, total, ...(workspace && { workspace: { ...workspace, changed: [...new Set(named)].sort() } }), ...(verify && { verify: { mode, ...verify } }), ...(warnings.length > 0 && { warnings }) } };
+  return { exitCode: 0, body: { ok: true, key, path: rel, status, approvedValid, stale, sections, done, total, ...(workspace && { workspace: { ...workspace, changed: repositories!.changed } }), ...(verify && { verify: { mode, ...verify } }), ...(warnings.length > 0 && { warnings }) } };
 };

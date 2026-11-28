@@ -100,6 +100,22 @@ describe("Repository: in a plan section", () => {
     expect(body.warnings[0].message).toContain("web, .");
   });
 
+  it("'none' is for a section that changes nothing: accepted, no warning, no repository changed", () => {
+    const root = workspace();
+    const { body } = plan(root, ["Repository: none\nRead `api/a.ts` and `web/app/b.ts`", "Repository: api"], "--approve");
+    expect(body.approvedValid).toBe(true);
+    expect(body.sections.map((s: any) => s.repository)).toEqual(["none", "api"]);
+    expect(body.workspace.changed).toEqual(["api"]);
+    expect(body.warnings).toBeUndefined();
+    expect(plan(root, ["Repository: none"]).body.workspace.changed).toEqual([]);
+  });
+
+  it("a refusal says when to write 'none'; a repository called none keeps its own name", () => {
+    expect(errors(plan(workspace(), ["look around"]).body)[0]!.message).toContain('"Repository: none"');
+    const { body } = plan(workspace({ repos: ["api", "none"] }), ["Repository: none"]);
+    expect(body.workspace.changed).toEqual(["none"]);
+  });
+
   it("an unknown value is refused", () => {
     const e = errors(plan(workspace(), ["Repository: mobile"]).body)[0]!;
     expect(e).toMatchObject({ section: 1, candidates: ["api", "web"] });

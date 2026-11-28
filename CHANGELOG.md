@@ -26,7 +26,8 @@ Releases 0.1 to 0.3 are described by their tags (`v0.1.0`, `v0.3.0`) and by `doc
 - Plan, Build and Ticket can start inside a repository (Claude Code): `check-config` reports the setup one folder up as
   `hint.workspaceRoot`. Plan and Build stop when the shared rules were not loaded there, and say how to turn them on.
   GitHub Copilot, Connect and Brain are started from the folder.
-- Every plan section names its repository on a `Repository:` line (`.` is the configuration repository). A missing or
+- Every plan section names its repository on a `Repository:` line (`.` is the configuration repository, `none` a
+  section that changes nothing). A missing or
   wrong line is refused with the repositories it could be. `parse-ticket` and `plan` report which module is in which
   repository, and the merge request command names its description file by its full path.
 - **After the update, a plan already approved in a folder of repositories is refused until its sections have their
