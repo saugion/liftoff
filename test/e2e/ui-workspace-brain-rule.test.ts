@@ -10,6 +10,7 @@ vi.mock("../../src/cli/version.js", async (actual) => ({ ...(await actual<typeof
 
 const TOKEN = "rule-PAT-1a2b3c4d-do-not-leak";
 const RULE = "Edit(//**/brain/raw/**)";
+const PLANS = ["../.liftoff"];
 const FILE = ".claude/settings.json";
 let dir: string, jira: FakeJira;
 const servers: UiServer[] = [];
@@ -57,7 +58,7 @@ describe("the brain's rule in each repository", () => {
     const { done, apply } = await setup(root, { brain: "on" });
     expect(done).toMatchObject({ ok: true, notices: [] });
     for (const r of ["api", "web"]) {
-      expect(settings(root, r).permissions).toEqual({ deny: [RULE] });
+      expect(settings(root, r).permissions).toEqual({ additionalDirectories: PLANS, deny: [RULE] });
       expect(settings(root, r).enabledPlugins["liftoff@liftoff"]).toBe(true);
     }
     for (const f of [FILE, `api/${FILE}`, `web/${FILE}`]) expect(readFileSync(join(root, f), "utf8")).not.toContain("enabledMcpjsonServers");
@@ -68,13 +69,13 @@ describe("the brain's rule in each repository", () => {
   it("keeps the rules that were there", async () => {
     const root = workspace("keep", { api: { [FILE]: JSON.stringify({ permissions: { allow: ["Bash(ls)"], deny: ["Read(./x)"] } }) } });
     await setup(root, { brain: "on" });
-    expect(settings(root, "api").permissions).toEqual({ allow: ["Bash(ls)"], deny: ["Read(./x)", RULE] });
+    expect(settings(root, "api").permissions).toEqual({ allow: ["Bash(ls)"], additionalDirectories: PLANS, deny: ["Read(./x)", RULE] });
   });
 
   it("is not added without a brain", async () => {
     const root = workspace("off");
     await setup(root, { brain: "off" });
-    expect(settings(root, "api").permissions).toBeUndefined();
+    expect(settings(root, "api").permissions).toEqual({ additionalDirectories: PLANS });
   });
 
   it("is added where the root has the rule: a root rule that was taken out is not copied", async () => {
@@ -82,7 +83,7 @@ describe("the brain's rule in each repository", () => {
     const { apply } = await setup(root, { brain: "off" });
     write(root, "liftoff.yaml", `${readFileSync(join(root, "liftoff.yaml"), "utf8")}brain: {}\n`);
     expect(await apply()).toMatchObject({ ok: true });
-    expect(settings(root, "api").permissions).toBeUndefined();
+    expect(settings(root, "api").permissions.deny).toBeUndefined();
   });
 
   it("is not added in a repository left out", async () => {
@@ -97,7 +98,7 @@ describe("the brain's rule in each repository", () => {
     const root = workspace("odd", { api: { [FILE]: odd } });
     const { done, call } = await setup(root, { brain: "on" });
     expect(done.byHand.map((b: any) => b.file)).toEqual([`api/${FILE}`]);
-    expect(done.byHand[0].add.permissions).toEqual({ deny: [RULE] });
+    expect(done.byHand[0].add.permissions).toEqual({ additionalDirectories: PLANS, deny: [RULE] });
     expect(readFileSync(join(root, "api", FILE), "utf8")).toBe(odd);
     const list = (await call("GET", "/api/setup")).onboarding as { repo: string; unread?: boolean }[];
     expect(list.find((e) => e.repo === "api")?.unread).toBe(true);
@@ -110,7 +111,30 @@ describe("the brain's rule in each repository", () => {
     write(root, FILE, JSON.stringify({ ...settings(root, "."), permissions: { deny: ["Edit(/br(a)*/raw/**)"] } }));
     const done = await apply();
     expect(done.notices.join(" ")).toContain("br(a)*/raw");
-    expect(settings(root, "api").permissions).toBeUndefined();
+    expect(settings(root, "api").permissions.deny).toBeUndefined();
+  });
+});
+
+describe("the plans folder of the root, from each repository", () => {
+  it("is opened next to what was there, once, and nothing more of the root", async () => {
+    const root = workspace("dirs", { api: { [FILE]: JSON.stringify({ permissions: { additionalDirectories: ["../shared"] } }) } });
+    const { apply } = await setup(root, { brain: "off" });
+    expect(settings(root, "api").permissions).toEqual({ additionalDirectories: ["../shared", ...PLANS] });
+    expect(settings(root, "web").permissions).toEqual({ additionalDirectories: PLANS });
+    const again = await apply();
+    expect(again.written.filter((f: string) => f.startsWith("api/") || f.startsWith("web/"))).toEqual([]);
+    expect(JSON.parse(readFileSync(join(root, FILE), "utf8")).permissions?.additionalDirectories).toBeUndefined();
+  });
+
+  it("names a settings file that cannot take it", async () => {
+    const odd = JSON.stringify({ enabledPlugins: { "liftoff@liftoff": true }, permissions: { additionalDirectories: "../shared" } });
+    const root = workspace("dirs-odd", { api: { [FILE]: odd } });
+    const { done, call } = await setup(root, { brain: "off" });
+    expect(done.byHand.map((b: any) => b.file)).toEqual([`api/${FILE}`]);
+    expect(done.byHand[0].add.permissions).toEqual({ additionalDirectories: PLANS });
+    expect(readFileSync(join(root, "api", FILE), "utf8")).toBe(odd);
+    const list = (await call("GET", "/api/setup")).onboarding as { repo: string; unread?: boolean }[];
+    expect(list.find((e) => e.repo === "api")?.unread).toBe(true);
   });
 });
 
@@ -119,5 +143,6 @@ describe("both pages say what is written", () => {
     const page = readFileSync(join(ROOT, "ui", file), "utf8");
     expect(page).toContain("keeps the brain's original sources read-only");
     expect(page).toContain("External CLAUDE.md includes");
+    expect(page).toContain("work in this folder's <span class=\"mono\">.liftoff</span>");
   });
 });

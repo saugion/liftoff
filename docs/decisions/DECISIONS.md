@@ -402,4 +402,9 @@ and three more requests from the walk-through led to these:
     that what a tool returns does not count. A CLI check would have meant reading the person's Claude Code state file.
 105. **The brain's rule in a repository names the folder wherever it is** (`//**/<raw>/**`): a path relative to the
     folder above does not protect it from below (probed). Not written when the folder's name holds pattern characters.
+106. **Each repository may write the folder's `.liftoff`, and nothing else above it** (product manager, 2026-11-28).
+    Plans and state live in the root; a real run from a repository could not write them without leave. The setup adds
+    `../.liftoff` to the repository's `permissions.additionalDirectories`; Claude Code applies it after the folder is
+    trusted. Given up: the repository's committed settings point one level above it, wherever it was cloned. Changes
+    what six tests of the repository settings expect (agreed).
 

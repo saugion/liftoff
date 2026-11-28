@@ -66,6 +66,8 @@ async function guided(call: Call) {
 }
 
 const FILE = ".claude/settings.json";
+// what a repository also gets: leave to write the root's plans and state, one folder up
+const PLANS = { permissions: { additionalDirectories: ["../.liftoff"] } };
 const text = (root: string, rel: string) => readFileSync(join(root, rel), "utf8");
 const json = (root: string, rel: string) => JSON.parse(text(root, rel));
 const switchOf = (root: string, rel: string) => {
@@ -80,7 +82,7 @@ describe("the settings file of each repository", () => {
     const done = await guided(call);
     expect(done).toMatchObject({ ok: true, notices: [] });
     for (const r of ["api", "web"]) {
-      expect(json(root, `${r}/${FILE}`)).toEqual(switchOf(root, FILE));
+      expect(json(root, `${r}/${FILE}`)).toEqual({ ...switchOf(root, FILE), ...PLANS });
       expect(done.written).toContain(`${r}/${FILE}`);
     }
   });
@@ -105,7 +107,7 @@ describe("the settings file of each repository", () => {
     write(root, FILE, JSON.stringify({ extraKnownMarketplaces: { liftoff: { source: { source: "github", repo: "saugion/liftoff", ref: "v9.9.9" } }, other: { source: {} } }, enabledPlugins: { "liftoff@liftoff": false, "other@other": true }, permissions: { deny: ["Read(./x)"] } }));
     const { call } = await server(root);
     await guided(call);
-    expect(json(root, `api/${FILE}`)).toEqual({ extraKnownMarketplaces: { liftoff: { source: { source: "github", repo: "saugion/liftoff", ref: "v9.9.9" } } }, enabledPlugins: { "liftoff@liftoff": false } });
+    expect(json(root, `api/${FILE}`)).toEqual({ extraKnownMarketplaces: { liftoff: { source: { source: "github", repo: "saugion/liftoff", ref: "v9.9.9" } } }, enabledPlugins: { "liftoff@liftoff": false }, ...PLANS });
   });
 
   it("keeps the keys that were there, leaves a different ref alone, and a second apply changes nothing", async () => {
@@ -113,7 +115,7 @@ describe("the settings file of each repository", () => {
     const root = workspace("keep", { api: { [FILE]: JSON.stringify(mine) } });
     const { call } = await server(root);
     await guided(call);
-    expect(json(root, `api/${FILE}`)).toEqual({ ...mine, enabledPlugins: { "mine@mine": true, "liftoff@liftoff": true } });
+    expect(json(root, `api/${FILE}`)).toEqual({ ...mine, enabledPlugins: { "mine@mine": true, "liftoff@liftoff": true }, ...PLANS });
     const before = ["api", "web"].map((r) => [text(root, `${r}/${FILE}`), statSync(join(root, r, FILE)).ino]);
     const again = await apply(call);
     expect(again).toMatchObject({ ok: true });
@@ -156,7 +158,7 @@ describe("the settings file of each repository", () => {
     const { call } = await server(root);
     const done = await guided(call);
     expect(text(root, `api/${FILE}`)).toBe(theirs);
-    expect(done.byHand).toEqual([{ file: `api/${FILE}`, add: switchOf(root, FILE) }]);
+    expect(done.byHand).toEqual([{ file: `api/${FILE}`, add: { ...switchOf(root, FILE), ...PLANS } }]);
     expect(existsSync(join(root, "web", FILE))).toBe(true);
   });
 
@@ -165,7 +167,7 @@ describe("the settings file of each repository", () => {
     const { call } = await setUp(root);
     expect(await entry(call, "web")).toEqual({ repo: "web", files: [], review: [], ignored: [], unread: true });
     expect((await entry(call, "api")).unread).toBeUndefined();
-    write(root, `web/${FILE}`, '// mine\n{ "enabledPlugins": { "liftoff@liftoff": true } }\n');
+    write(root, `web/${FILE}`, '// mine\n{ "enabledPlugins": { "liftoff@liftoff": true }, "permissions": { "additionalDirectories": ["../.liftoff"] } }\n');
     expect(await entry(call, "web")).toBeUndefined();
   });
 
@@ -205,7 +207,7 @@ describe("the settings file of each repository", () => {
     write(root, FILE, "// mine\n{}\n");
     const { call } = await server(root);
     const done = await guided(call);
-    expect(json(root, `api/${FILE}`)).toEqual(JSON.parse(readFileSync(join(ROOT, "plugin", "skills", "liftoff-init", "assets", "marketplace-entry.json"), "utf8")));
+    expect(json(root, `api/${FILE}`)).toEqual({ ...JSON.parse(readFileSync(join(ROOT, "plugin", "skills", "liftoff-init", "assets", "marketplace-entry.json"), "utf8")), ...PLANS });
     expect(done.notices).toEqual([expect.stringContaining("LiftOff ships")]);
   });
 
