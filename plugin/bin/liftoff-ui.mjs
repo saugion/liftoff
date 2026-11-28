@@ -15531,7 +15531,7 @@ var CONFIG_FILE = "liftoff.yaml";
 var toCliError = (e) => ({ code: "config-invalid", ...e });
 
 // package.json
-var package_default = { version: "0.8.0" };
+var package_default = { version: "0.9.0" };
 
 // src/cli/version.ts
 var INSTALLED_VERSION = package_default.version;
