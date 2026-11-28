@@ -7,7 +7,7 @@ description: >
   user says "liftoff build", "build this plan", "implement PROJ-123", or "prepare the merge request" after the Plan
   skill. The merge request and the ticket's status are always the engineer's own.
 license: Apache-2.0
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" *), Read(/${CLAUDE_PLUGIN_ROOT}/skills/liftoff-build/references/**)
 ---
 
 # LiftOff Build

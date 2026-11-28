@@ -23,7 +23,9 @@ describe.each(Object.entries(skills))("%s is loadable", (name, { front, body }) 
     expect(front.description.toLowerCase()).toContain(name.replace("-", " "));
   });
   it("allowed-tools is the exact CLI rule, the body shows the same prefix and the fallback", () => {
-    expect(front["allowed-tools"]).toBe('Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" *)');
+    // Build also reads its own reference file (the workspace steps): without the rule the host asks, and headless refuses.
+    const own = name === "liftoff-build" ? ", Read(/${CLAUDE_PLUGIN_ROOT}/skills/liftoff-build/references/**)" : "";
+    expect(front["allowed-tools"]).toBe(`Bash(node "\${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" *)${own}`);
     expect(body).toContain('node "${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" <command> --root "<abs path>"');
     expect(body).toMatch(/still contains `\$\{`/);
     expect(body).toMatch(/directory this SKILL\.md was loaded from/);
