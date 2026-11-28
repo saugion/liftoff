@@ -61,3 +61,17 @@ export function checkCleanReview(raw: unknown, ticketCriteria: string[] | undefi
   out.ok = errors.length === 0;
   return out;
 }
+
+// One review for each repository of a workspace: a criterion is met when at least one answers `yes` and none answers
+// `no` (a reviewer answers `unclear` for what its repository's diff does not show).
+export function unmetAcross(reviews: unknown[], criteria: string[] | undefined): string[] {
+  const verdicts = new Map<string, Set<unknown>>((criteria ?? []).map((id) => [id, new Set()]));
+  for (const raw of reviews) {
+    if (!isObj(raw) || !Array.isArray(raw.criteria)) continue;
+    for (const c of raw.criteria) {
+      if (!isObj(c) || typeof c.id !== "string") continue;
+      verdicts.set(c.id, (verdicts.get(c.id) ?? new Set()).add(c.met));
+    }
+  }
+  return [...verdicts].filter(([, met]) => !met.has("yes") || met.has("no")).map(([id]) => id);
+}

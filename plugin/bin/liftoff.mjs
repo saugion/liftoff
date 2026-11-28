@@ -17693,7 +17693,7 @@ var shQuote = (s) => `'${s.replaceAll("'", `'\\''`)}'`;
 // src/plan/build.ts
 var KEY_RE2 = /^([A-Z][A-Z0-9_]+)-[0-9]+$/;
 var planFile2 = (key) => `.liftoff/plans/${key}.md`;
-var mrDescriptionFile = (key) => `.liftoff/plans/${key}.mr.md`;
+var mrDescriptionFile = (key, folder) => `.liftoff/plans/${key}${folder === void 0 || folder === "." ? "" : `.${folder}`}.mr.md`;
 function slugify(s, max = 40) {
   const slug = s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, max).replace(/-+$/g, "");
   return slug || "work";
@@ -17703,6 +17703,23 @@ function safeBranch(name) {
   const b = name.replace(/[^A-Za-z0-9._/-]+/g, "-").replace(/\.{2,}/g, ".").replace(/\/{2,}/g, "/").replace(/^[-/.]+|[/.-]+$/g, "").replace(/\.lock$/, "");
   return b || "work";
 }
+function glabCreate(b, descriptionFile) {
+  return [
+    "glab mr create",
+    `--source-branch ${shQuote(b.branch)}`,
+    ...b.targetBranch ? [`--target-branch ${shQuote(b.targetBranch)}`] : [],
+    `--title ${shQuote(b.title)}`,
+    `--description-file ${shQuote(descriptionFile)}`,
+    ...b.labels.map((l) => `--label ${shQuote(l)}`),
+    ...b.reviewers.map((r) => `--reviewer ${shQuote(r)}`),
+    "--yes"
+  ].join(" ");
+}
+function repositoryBuild(build, key, root, repo) {
+  const file = mrDescriptionFile(key, repo.name);
+  const mrCreate = build.mrCreate === null ? null : `cd ${shQuote(repo.path)} && ${glabCreate(build, join17(root, file))}`;
+  return { ...repo, mrDescriptionFile: file, mrCreate };
+}
 function buildInfo(t, tracker, type, codeHost, filesAt) {
   const conv = codeHost?.conventions;
   const typeWord = type?.branchType ?? slugify(t.issueType || "task");
@@ -17711,21 +17728,14 @@ function buildInfo(t, tracker, type, codeHost, filesAt) {
   const labels = conv?.labels ?? [];
   const reviewers = conv?.reviewers ?? [];
   const descFile = mrDescriptionFile(t.key);
-  const mrCreate = codeHost ? [
-    "glab mr create",
-    `--source-branch ${shQuote(branch)}`,
-    ...conv?.targetBranch ? [`--target-branch ${shQuote(conv.targetBranch)}`] : [],
-    `--title ${shQuote(title)}`,
-    `--description-file ${shQuote(filesAt === void 0 ? descFile : join17(filesAt, descFile))}`,
-    ...labels.map((l) => `--label ${shQuote(l)}`),
-    ...reviewers.map((r) => `--reviewer ${shQuote(r)}`),
-    "--yes"
-  ].join(" ") : null;
+  const targetBranch = conv?.targetBranch ?? null;
+  const command = { branch, title, targetBranch, labels, reviewers };
+  const mrCreate = codeHost ? glabCreate(command, filesAt === void 0 ? descFile : join17(filesAt, descFile)) : null;
   const readOnly = tracker.server.readOnly;
   return {
     branch,
     title,
-    targetBranch: conv?.targetBranch ?? null,
+    targetBranch,
     labels,
     reviewers,
     mrTemplate: conv?.mrTemplate ?? null,
@@ -17896,7 +17906,7 @@ var MET = ["yes", "no", "unclear"];
 var KINDS3 = ["criterion", "scope", "constraint", "untested", "invented", "secret"];
 var SEVERITIES = ["must", "should"];
 var safePath = (p) => typeof p === "string" && p !== "" && !p.startsWith("/") && !/^[A-Za-z]:/.test(p) && !p.split(/[\\/]/).includes("..") && !/[\r\n\0]/.test(p);
-function checkCleanReview(raw, ticketCriteria) {
+function checkCleanReview(raw, ticketCriteria2) {
   const errors = [];
   const bad = (code, message) => errors.push({ code, message });
   const out = { ok: false, errors, criteria: { total: 0, yes: 0, no: 0, unclear: 0, unanswered: [] }, findings: { total: 0, must: 0, should: 0, byKind: {} }, unmet: [] };
@@ -17924,7 +17934,7 @@ function checkCleanReview(raw, ticketCriteria) {
     if (c.met === "yes" && (typeof c.evidence !== "string" || c.evidence.trim() === "")) bad("clean-review-invalid", `${c.id} is met: the reviewer must say where in the diff (evidence)`);
     if (c.met !== "yes") out.unmet.push(c.id);
   }
-  if (ticketCriteria) out.criteria.unanswered = ticketCriteria.filter((id) => !seen.has(id));
+  if (ticketCriteria2) out.criteria.unanswered = ticketCriteria2.filter((id) => !seen.has(id));
   if (out.criteria.unanswered.length > 0) bad("clean-review-incomplete", `the review does not answer ${out.criteria.unanswered.join(", ")}: every criterion of the ticket needs a verdict`);
   const ids = /* @__PURE__ */ new Set();
   for (const f of raw.findings) {
@@ -17949,6 +17959,17 @@ function checkCleanReview(raw, ticketCriteria) {
   if (secretGuard({ raw }).length > 0) bad("clean-review-secret", "the review text looks like a credential: do not keep it, and tell the engineer");
   out.ok = errors.length === 0;
   return out;
+}
+function unmetAcross(reviews, criteria) {
+  const verdicts = new Map((criteria ?? []).map((id) => [id, /* @__PURE__ */ new Set()]));
+  for (const raw of reviews) {
+    if (!isObj2(raw) || !Array.isArray(raw.criteria)) continue;
+    for (const c of raw.criteria) {
+      if (!isObj2(c) || typeof c.id !== "string") continue;
+      verdicts.set(c.id, (verdicts.get(c.id) ?? /* @__PURE__ */ new Set()).add(c.met));
+    }
+  }
+  return [...verdicts].filter(([, met]) => !met.has("yes") || met.has("no")).map(([id]) => id);
 }
 
 // src/plan/criteria.ts
@@ -17994,36 +18015,191 @@ function splitCriteria(text) {
   return make([body.join(" ")]);
 }
 
+// src/plan/file.ts
+var import_yaml6 = __toESM(require_dist(), 1);
+function bodyHash2(body) {
+  const content = body.replace(/\r\n/g, "\n").split("\n").filter((l) => !/^\s*Note:/.test(l)).join("\n");
+  return sha256(content.replace(/\[[xX]\]/g, "[ ]").replace(/\n{3,}/g, "\n\n").trim());
+}
+function readPlan(text, key) {
+  const crlf = text.includes("\r\n");
+  const lf = text.replace(/\r\n/g, "\n").replace(/^﻿/, "");
+  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(lf);
+  if (!m) return { ok: false, errors: ["the plan must start with a front matter block (---)"] };
+  let fm;
+  try {
+    fm = (0, import_yaml6.parse)(m[1]);
+  } catch {
+    return { ok: false, errors: ["the front matter is not valid YAML"] };
+  }
+  if (fm === null || typeof fm !== "object" || Array.isArray(fm)) return { ok: false, errors: ["the front matter must be a mapping"] };
+  const front = fm;
+  const errors = [];
+  if (front.ticket !== key) errors.push(`front matter ticket must be ${key}`);
+  if (front.status !== "draft" && front.status !== "approved") errors.push("front matter status must be draft or approved");
+  if (front.status === "approved" && typeof front.approvedHash !== "string") errors.push("an approved plan needs approvedHash");
+  const body = m[2];
+  const sections = [];
+  for (const line of body.split("\n")) {
+    const h = /^##\s+(\d+)\.\s+(.+?)\s*$/.exec(line);
+    if (h) sections.push({ n: Number(h[1]), title: h[2], done: 0, total: 0 });
+    else if (/^##\s/.test(line)) errors.push(`a section heading must look like "## 1. Title": ${line.trim()}`);
+    else {
+      const box = /^\s*[-*]\s+\[([ xX])\]\s+\S/.exec(line);
+      const cur = sections[sections.length - 1];
+      if (box && cur) {
+        cur.total++;
+        if (box[1] !== " ") cur.done++;
+      }
+    }
+  }
+  if (sections.length === 0) errors.push("the plan needs at least one section (## 1. Title)");
+  sections.forEach((s, i) => {
+    if (s.n !== i + 1) errors.push(`sections must be numbered 1..n without gaps (found ${s.n} at position ${i + 1})`);
+    if (s.total === 0) errors.push(`section ${s.n} has no checkbox item ("- [ ] step")`);
+  });
+  if (secretGuard({ text }).length > 0) errors.push("the plan text looks like a credential; credentials never go in a plan");
+  if (errors.length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    status: front.status,
+    ...typeof front.approvedHash === "string" && { approvedHash: front.approvedHash },
+    sections,
+    hash: bodyHash2(body),
+    frontMatter: front,
+    body,
+    crlf
+  };
+}
+function approvedText(p) {
+  const fm = (0, import_yaml6.stringify)({ ...p.frontMatter, status: "approved", approvedHash: p.hash }).trimEnd();
+  const text = `---
+${fm}
+---
+${p.body}`;
+  return p.crlf ? text.replace(/\n/g, "\r\n") : text;
+}
+
+// src/plan/repository.ts
+function sectionRepositories(body) {
+  const out = [];
+  let fenced = false;
+  let started = false;
+  for (const line of body.replace(/\r\n/g, "\n").split("\n")) {
+    const heading = /^##\s+(\d+)\.\s+(.+?)\s*$/.exec(line);
+    if (heading) {
+      out.push({ n: Number(heading[1]), title: heading[2], values: [], first: false, text: "" });
+      fenced = false;
+      started = false;
+      continue;
+    }
+    const section = out[out.length - 1];
+    if (!section || line.trim() === "" || /^\s*Note:/.test(line)) continue;
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    const named = fenced ? null : /^Repository:(.*)$/.exec(line);
+    if (named) {
+      if (section.values.length === 0) section.first = !started;
+      section.values.push(named[1].trim());
+    } else section.text += `${line}
+`;
+    started = true;
+  }
+  return out;
+}
+var escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var namesPath = (text, path) => new RegExp(`(?:^|[^\\w./-]|\\./)${escaped(path)}/|\`${escaped(path)}\``, "m").test(text);
+
+// src/cli/repository-check.ts
+var NO_ROOT = `A section that changes only files outside the repositories needs a configuration repository, and this folder has no .git: create it from LiftOff's setup page (ask the agent to "open LiftOff"), then approve the plan again.`;
+function checkRepositories(body, workspace) {
+  const folders = workspace.repositories.map((r) => r.folder);
+  const valid = [...folders, ...workspace.rootRepository ? [ROOT_REPOSITORY] : []];
+  const nothing = (value) => value === NO_REPOSITORY && !folders.includes(NO_REPOSITORY);
+  const sections = sectionRepositories(body);
+  const problems = sections.flatMap((s) => {
+    const [value] = s.values;
+    if (s.values.length === 1 && s.first && (valid.includes(value) || nothing(value))) return [];
+    const touched = workspace.modules.filter((m) => namesPath(s.text, m.path));
+    const guessed = [...new Set(touched.flatMap((m) => m.repository === null ? [] : [m.repository]))];
+    const candidates = guessed.length > 0 ? guessed : valid;
+    const rootFiles = !workspace.rootRepository && (value === ROOT_REPOSITORY || touched.some((m) => m.repository === null));
+    const what = s.values.length > 1 ? `has more than one "Repository:" line: a section changes one repository, so split a step that spans two into two sections.` : value === void 0 && guessed.length > 1 ? `has no "Repository:" line and names files of several repositories: a section changes one repository, so split it into one section each.` : value === void 0 ? `has no "Repository:" line: put "Repository: <name>" as the first line under the heading.` : !valid.includes(value) && !nothing(value) ? `names "${value}", which is not a repository of this workspace.` : `must have its "Repository:" line directly under the heading.`;
+    const could = candidates.length > 0 ? ` It could be: ${candidates.join(", ")}.` : "";
+    const none = value === void 0 || !valid.includes(value) ? ` A section that changes nothing says "Repository: ${NO_REPOSITORY}".` : "";
+    return [{ section: s.n, candidates, message: `section ${s.n} ("${s.title}") ${what}${could}${none}${rootFiles ? ` ${NO_ROOT}` : ""}` }];
+  });
+  const excluded = new Set(workspace.repositories.filter((r) => r.leftOut).map((r) => r.folder));
+  const leftOut = [...new Set(sections.flatMap((s) => s.values.filter((v) => excluded.has(v))))].sort();
+  const mismatches = sections.flatMap((s) => {
+    const [own] = s.values;
+    if (nothing(own)) return [];
+    const others = [.../* @__PURE__ */ new Set([
+      ...folders.filter((f) => namesPath(s.text, f)),
+      ...workspace.modules.flatMap((m) => m.repository !== null && namesPath(s.text, m.path) ? [m.repository] : [])
+    ])].filter((r) => r !== own);
+    return others.length === 0 ? [] : [`section ${s.n} ("${s.title}") is for ${own} but also names files of ${others.join(", ")}: if it changes them, give them a section of their own.`];
+  });
+  const changed = [...new Set(sections.flatMap((s) => s.values.filter((v) => !nothing(v))))].sort();
+  return { sections, problems, changed, leftOut, mismatches };
+}
+
 // src/cli/clean-review.ts
 var fail3 = (code, message, exitCode = 1) => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
+function load(realRoot, rel) {
+  const file = join20(realRoot, rel);
+  if (!existsSync17(file)) return { code: "clean-review-missing", message: `${rel} not found: the review was not run, or its result was not saved` };
+  try {
+    if (statSync5(file).size > 1e6) return { code: "clean-review-invalid", message: "the review file is larger than 1,000,000 bytes" };
+    return { raw: JSON.parse(readFileSync15(file, "utf8")) };
+  } catch (e) {
+    return { code: "clean-review-invalid", message: `cannot read the review as JSON: ${e instanceof Error ? e.message : String(e)}` };
+  }
+}
+var resultFile = (key, repository) => `.liftoff/tmp/clean-review-${key}${repository === void 0 || repository === ROOT_REPOSITORY ? "" : `.${repository}`}.json`;
+function ticketCriteria(realRoot, key, config) {
+  const ticketFile = join20(realRoot, ".liftoff", "tmp", `${key}.json`);
+  if (!existsSync17(ticketFile)) return void 0;
+  const t = readTicket(readFileSync15(ticketFile, "utf8"));
+  if ("error" in t) return void 0;
+  const km = KEY_RE2.exec(t.key);
+  const info = km ? projectsOf(config).find((p) => p.project === km[1]) : void 0;
+  const type = info ? typeOfTicket(info.issueTypes, t) : void 0;
+  return splitCriteria(readWithMap(t, type).acceptanceCriteria.text).map((c) => c.id);
+}
 var cleanReviewCommand = ({ root, key }) => {
   if (!key || !KEY_RE2.test(key)) return fail3("usage", "clean-review needs --key <ISSUE-KEY> (like PROJ-123)", 2);
   const read2 = readConfigWithPin(root);
   if (read2.kind !== "ok") return { exitCode: 1, body: { ok: false, errors: readFailure(root, read2) } };
   const mode = practiceMode(read2.config, "clean-review");
   const realRoot = resolveReal(root);
-  const file = join20(realRoot, ".liftoff", "tmp", `clean-review-${key}.json`);
-  if (!existsSync17(file)) return fail3("clean-review-missing", `.liftoff/tmp/clean-review-${key}.json not found: the review was not run, or its result was not saved`);
-  let raw;
-  try {
-    if (statSync5(file).size > 1e6) return fail3("clean-review-invalid", "the review file is larger than 1,000,000 bytes");
-    raw = JSON.parse(readFileSync15(file, "utf8"));
-  } catch (e) {
-    return fail3("clean-review-invalid", `cannot read the review as JSON: ${e instanceof Error ? e.message : String(e)}`);
+  const ids = ticketCriteria(realRoot, key, read2.config);
+  const workspace = workspaceInfo(root, read2.config);
+  if (!workspace) {
+    const rel = resultFile(key);
+    const loaded = load(realRoot, rel);
+    if ("code" in loaded) return fail3(loaded.code, loaded.message);
+    const report = checkCleanReview(loaded.raw, ids);
+    return { exitCode: report.ok ? 0 : 1, body: { ...report, mode, criteriaKnown: ids !== void 0, path: rel } };
   }
-  let ids;
-  const ticketFile = join20(realRoot, ".liftoff", "tmp", `${key}.json`);
-  if (existsSync17(ticketFile)) {
-    const t = readTicket(readFileSync15(ticketFile, "utf8"));
-    if (!("error" in t)) {
-      const km = KEY_RE2.exec(t.key);
-      const info = km ? projectsOf(read2.config).find((p) => p.project === km[1]) : void 0;
-      const type = info ? typeOfTicket(info.issueTypes, t) : void 0;
-      ids = splitCriteria(readWithMap(t, type).acceptanceCriteria.text).map((c) => c.id);
-    }
-  }
-  const report = checkCleanReview(raw, ids);
-  return { exitCode: report.ok ? 0 : 1, body: { ...report, mode, criteriaKnown: ids !== void 0, path: `.liftoff/tmp/clean-review-${key}.json` } };
+  const planPath = join20(realRoot, planFile2(key));
+  if (!existsSync17(planPath)) return fail3("plan-missing", `${planFile2(key)} not found: run the Plan skill first`);
+  if (!isInside(realRoot, resolveReal(planPath))) return fail3("plan-invalid", `${planFile2(key)} resolves outside the repository`);
+  const plan = readPlan(readFileSync15(planPath, "utf8"), key);
+  if (!plan.ok) return fail3("plan-invalid", plan.errors.join("; "));
+  const { problems, changed } = checkRepositories(plan.body, workspace);
+  if (problems.length > 0) return fail3("plan-invalid", problems.map((p) => p.message).join(" "));
+  const raws = [];
+  const repositories = changed.map((name) => {
+    const path = resultFile(key, name);
+    const loaded = load(realRoot, path);
+    if ("code" in loaded) return { name, path, ok: false, errors: [{ code: loaded.code, message: loaded.message }] };
+    raws.push(loaded.raw);
+    return { name, path, ...checkCleanReview(loaded.raw, ids) };
+  });
+  const errors = repositories.flatMap((r) => r.errors.map((e) => ({ code: e.code, repository: r.name, message: e.message })));
+  const ok = errors.length === 0;
+  const unmet = changed.length === 0 ? [] : ok ? unmetAcross(raws, ids) : ids ?? [];
+  return { exitCode: ok ? 0 : 1, body: { ok, mode, criteriaKnown: ids !== void 0, repositories, errors, unmet } };
 };
 
 // src/cli/handbook.ts
@@ -18032,7 +18208,7 @@ import { join as join21 } from "node:path";
 var fail4 = (code, message, extra = {}, exitCode = 1) => ({ exitCode, body: { ok: false, errors: [{ code, message, ...extra }] } });
 var NO_HANDBOOK = "liftoff.yaml has no brain.handbook: the lead turns the handbook on (Brain skill, Setup)";
 var loadFail = (o) => ({ fail: o });
-function load(root) {
+function load2(root) {
   const read2 = readConfigWithPin(root);
   if (read2.kind !== "ok") return loadFail({ exitCode: 1, body: { ok: false, errors: readFailure(root, read2) } });
   const { brain } = read2.config;
@@ -18064,7 +18240,7 @@ function teamOnly(text) {
 }
 var indexOf = (texts) => buildHandbookIndex([...texts].map(([id, text]) => ({ id, text }))).content;
 var handbookInit = ({ root, write, page }) => {
-  const h = load(root);
+  const h = load2(root);
   if ("fail" in h) return h.fail;
   if (page !== void 0 && !catalogPage(page)) return fail4("usage", `'${page}' is not a page LiftOff ships`, {}, 2);
   const retired = new Set(h.retired.map((r) => r.id));
@@ -18082,7 +18258,7 @@ var handbookInit = ({ root, write, page }) => {
   return { exitCode: 0, body: { ok: true, written: write === true, files: files.map((f) => ({ id: f.id, path: f.path, stub: f.stub, action: f.exists ? "exists" : write ? "created" : "create" })), skippedRetired: [...retired].sort(), proposals: { gitattributes: `${h.paths.retired} merge=union` } } };
 };
 var handbookStatus = ({ root, page }) => {
-  const h = load(root);
+  const h = load2(root);
   if ("fail" in h) return h.fail;
   const rows = rowsOf(h);
   if (page !== void 0) {
@@ -18097,7 +18273,7 @@ var handbookStatus = ({ root, page }) => {
 };
 var handbookUpdate = ({ root, page, write }) => {
   if (!page) return fail4("usage", "handbook-update needs --page <id>", {}, 2);
-  const h = load(root);
+  const h = load2(root);
   if ("fail" in h) return h.fail;
   const cp = catalogPage(page);
   if (!cp) return fail4("usage", `'${page}' is not a page LiftOff ships`, {}, 2);
@@ -18124,7 +18300,7 @@ var handbookRetire = ({ root, page, reason, write }) => {
   if (!page || !PAGE_ID.test(page)) return fail4("usage", "handbook-retire needs --page <id>", {}, 2);
   if (!reason || reason.trim() === "" || /[\r\n]/.test(reason) || reason.length > 200) return fail4("usage", "handbook-retire needs --reason <one line, at most 200 characters>", {}, 2);
   if (secretGuard({ reason }).length > 0) return fail4("handbook-invalid", "the reason looks like a credential: remove it");
-  const h = load(root);
+  const h = load2(root);
   if ("fail" in h) return h.fail;
   const known = h.teamText.has(page) || catalogPage(page) !== void 0;
   if (!known) return fail4("usage", `no page '${page}' in the handbook or the catalog`, {}, 2);
@@ -18150,7 +18326,7 @@ var handbookRetire = ({ root, page, reason, write }) => {
 var SEEN_FULL = 2;
 var handbookSeen = ({ root, page, write }) => {
   if (!page || !PAGE_ID.test(page)) return fail4("usage", "handbook-seen needs --page <id>", {}, 2);
-  const h = load(root);
+  const h = load2(root);
   if ("fail" in h) return h.fail;
   const text = h.teamText.get(page);
   const parsed = text === void 0 ? void 0 : parseHandbookPage(text);
@@ -18677,7 +18853,7 @@ var draftTicketsCommand = ({ root, file, review, approve }) => {
 
 // src/cli/parse-ticket.ts
 import { existsSync as existsSync21, readFileSync as readFileSync20, statSync as statSync8 } from "node:fs";
-import { resolve as resolve5 } from "node:path";
+import { join as join24, resolve as resolve5 } from "node:path";
 var fail7 = (code, message, exitCode = 1) => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
 var MAX_BYTES2 = 2e6;
 var parseTicketCommand = ({ root, file }) => {
@@ -18718,7 +18894,19 @@ var parseTicketCommand = ({ root, file }) => {
     warnings.push({ code: "tbd-open-points", message: `the ticket still says _TBD_ in: ${where}. Settle each with the product owner before the outline; do not guess it and do not invent scope` });
   }
   const tpl = codeHost?.conventions.mrTemplate;
-  if (tpl && !existsSync21(resolve5(root, tpl))) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} does not exist in the repo: write a short summary and tell the engineer` });
+  const realRoot = workspace && resolveReal(root);
+  const folders = workspace && [...workspace.repositories.map((r) => r.folder), ...workspace.rootRepository ? [ROOT_REPOSITORY] : []];
+  const repositories = folders?.map((name) => {
+    const path2 = join24(realRoot, name);
+    const mrTemplate = tpl === void 0 ? null : [path2, realRoot].map((dir) => join24(dir, tpl)).find((file2) => existsSync21(file2)) ?? null;
+    return { name, path: path2, mrTemplate };
+  });
+  if (repositories === void 0) {
+    if (tpl && !existsSync21(resolve5(root, tpl))) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} does not exist in the repo: write a short summary and tell the engineer` });
+  } else {
+    const without = tpl === void 0 ? [] : repositories.filter((r) => r.mrTemplate === null).map((r) => r.name);
+    if (without.length > 0) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} is neither in these repositories nor in the root: ${without.join(", ")}. For one of them that the plan changes, write a short summary and tell the engineer` });
+  }
   for (const id of reading.missing) warnings.push({ code: "field-missing", message: `field ${id} has no value on this ticket` });
   const lessons = read2.config.brain?.lessons;
   const brain = read2.config.brain && (({ dir, hot, index, personalHot }) => ({
@@ -18732,6 +18920,7 @@ var parseTicketCommand = ({ root, file }) => {
     // the lessons loop: null unless the lead turned it on inside the brain
     lessons: lessons ? { capture: lessons.capture, promoteAfter: lessons.promoteAfter, metrics: lessons.metrics } : null
   }))(brainPaths(read2.config.brain.dir));
+  const build = buildInfo(ticket, tracker, type, codeHost, realRoot);
   return {
     exitCode: 0,
     body: {
@@ -18745,14 +18934,14 @@ var parseTicketCommand = ({ root, file }) => {
       reading: { acceptanceCriteria: { ...reading.acceptanceCriteria, items: splitCriteria(reading.acceptanceCriteria.text) }, fields: reading.fields },
       openPoints: open,
       warnings,
-      build: { git: read2.config.build?.git ?? "assisted", ...buildInfo(ticket, tracker, type, codeHost, workspace && resolveReal(root)) }
+      build: { git: read2.config.build?.git ?? "assisted", ...build, ...repositories && { repositories: repositories.map((r) => repositoryBuild(build, ticket.key, realRoot, r)) } }
     }
   };
 };
 
 // src/cli/plan.ts
 import { existsSync as existsSync22, readFileSync as readFileSync21 } from "node:fs";
-import { join as join24 } from "node:path";
+import { join as join25 } from "node:path";
 
 // src/plan/verify.ts
 var CHECK = /^\s*[-*]\s+\[[ xX]\]\s+verify\s+(AC\d+|repro)\s*:\s*(\S.*)$/i;
@@ -18784,134 +18973,6 @@ function checkVerify(body, criteria, bug) {
   };
 }
 
-// src/plan/file.ts
-var import_yaml6 = __toESM(require_dist(), 1);
-function bodyHash2(body) {
-  const content = body.replace(/\r\n/g, "\n").split("\n").filter((l) => !/^\s*Note:/.test(l)).join("\n");
-  return sha256(content.replace(/\[[xX]\]/g, "[ ]").replace(/\n{3,}/g, "\n\n").trim());
-}
-function readPlan(text, key) {
-  const crlf = text.includes("\r\n");
-  const lf = text.replace(/\r\n/g, "\n").replace(/^﻿/, "");
-  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(lf);
-  if (!m) return { ok: false, errors: ["the plan must start with a front matter block (---)"] };
-  let fm;
-  try {
-    fm = (0, import_yaml6.parse)(m[1]);
-  } catch {
-    return { ok: false, errors: ["the front matter is not valid YAML"] };
-  }
-  if (fm === null || typeof fm !== "object" || Array.isArray(fm)) return { ok: false, errors: ["the front matter must be a mapping"] };
-  const front = fm;
-  const errors = [];
-  if (front.ticket !== key) errors.push(`front matter ticket must be ${key}`);
-  if (front.status !== "draft" && front.status !== "approved") errors.push("front matter status must be draft or approved");
-  if (front.status === "approved" && typeof front.approvedHash !== "string") errors.push("an approved plan needs approvedHash");
-  const body = m[2];
-  const sections = [];
-  for (const line of body.split("\n")) {
-    const h = /^##\s+(\d+)\.\s+(.+?)\s*$/.exec(line);
-    if (h) sections.push({ n: Number(h[1]), title: h[2], done: 0, total: 0 });
-    else if (/^##\s/.test(line)) errors.push(`a section heading must look like "## 1. Title": ${line.trim()}`);
-    else {
-      const box = /^\s*[-*]\s+\[([ xX])\]\s+\S/.exec(line);
-      const cur = sections[sections.length - 1];
-      if (box && cur) {
-        cur.total++;
-        if (box[1] !== " ") cur.done++;
-      }
-    }
-  }
-  if (sections.length === 0) errors.push("the plan needs at least one section (## 1. Title)");
-  sections.forEach((s, i) => {
-    if (s.n !== i + 1) errors.push(`sections must be numbered 1..n without gaps (found ${s.n} at position ${i + 1})`);
-    if (s.total === 0) errors.push(`section ${s.n} has no checkbox item ("- [ ] step")`);
-  });
-  if (secretGuard({ text }).length > 0) errors.push("the plan text looks like a credential; credentials never go in a plan");
-  if (errors.length > 0) return { ok: false, errors };
-  return {
-    ok: true,
-    status: front.status,
-    ...typeof front.approvedHash === "string" && { approvedHash: front.approvedHash },
-    sections,
-    hash: bodyHash2(body),
-    frontMatter: front,
-    body,
-    crlf
-  };
-}
-function approvedText(p) {
-  const fm = (0, import_yaml6.stringify)({ ...p.frontMatter, status: "approved", approvedHash: p.hash }).trimEnd();
-  const text = `---
-${fm}
----
-${p.body}`;
-  return p.crlf ? text.replace(/\n/g, "\r\n") : text;
-}
-
-// src/plan/repository.ts
-function sectionRepositories(body) {
-  const out = [];
-  let fenced = false;
-  let started = false;
-  for (const line of body.replace(/\r\n/g, "\n").split("\n")) {
-    const heading = /^##\s+(\d+)\.\s+(.+?)\s*$/.exec(line);
-    if (heading) {
-      out.push({ n: Number(heading[1]), title: heading[2], values: [], first: false, text: "" });
-      fenced = false;
-      started = false;
-      continue;
-    }
-    const section = out[out.length - 1];
-    if (!section || line.trim() === "" || /^\s*Note:/.test(line)) continue;
-    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-    const named = fenced ? null : /^Repository:(.*)$/.exec(line);
-    if (named) {
-      if (section.values.length === 0) section.first = !started;
-      section.values.push(named[1].trim());
-    } else section.text += `${line}
-`;
-    started = true;
-  }
-  return out;
-}
-var escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-var namesPath = (text, path) => new RegExp(`(?:^|[^\\w./-]|\\./)${escaped(path)}/|\`${escaped(path)}\``, "m").test(text);
-
-// src/cli/repository-check.ts
-var NO_ROOT = `A section that changes only files outside the repositories needs a configuration repository, and this folder has no .git: create it from LiftOff's setup page (ask the agent to "open LiftOff"), then approve the plan again.`;
-function checkRepositories(body, workspace) {
-  const folders = workspace.repositories.map((r) => r.folder);
-  const valid = [...folders, ...workspace.rootRepository ? [ROOT_REPOSITORY] : []];
-  const nothing = (value) => value === NO_REPOSITORY && !folders.includes(NO_REPOSITORY);
-  const sections = sectionRepositories(body);
-  const problems = sections.flatMap((s) => {
-    const [value] = s.values;
-    if (s.values.length === 1 && s.first && (valid.includes(value) || nothing(value))) return [];
-    const touched = workspace.modules.filter((m) => namesPath(s.text, m.path));
-    const guessed = [...new Set(touched.flatMap((m) => m.repository === null ? [] : [m.repository]))];
-    const candidates = guessed.length > 0 ? guessed : valid;
-    const rootFiles = !workspace.rootRepository && (value === ROOT_REPOSITORY || touched.some((m) => m.repository === null));
-    const what = s.values.length > 1 ? `has more than one "Repository:" line: a section changes one repository, so split a step that spans two into two sections.` : value === void 0 && guessed.length > 1 ? `has no "Repository:" line and names files of several repositories: a section changes one repository, so split it into one section each.` : value === void 0 ? `has no "Repository:" line: put "Repository: <name>" as the first line under the heading.` : !valid.includes(value) && !nothing(value) ? `names "${value}", which is not a repository of this workspace.` : `must have its "Repository:" line directly under the heading.`;
-    const could = candidates.length > 0 ? ` It could be: ${candidates.join(", ")}.` : "";
-    const none = value === void 0 || !valid.includes(value) ? ` A section that changes nothing says "Repository: ${NO_REPOSITORY}".` : "";
-    return [{ section: s.n, candidates, message: `section ${s.n} ("${s.title}") ${what}${could}${none}${rootFiles ? ` ${NO_ROOT}` : ""}` }];
-  });
-  const excluded = new Set(workspace.repositories.filter((r) => r.leftOut).map((r) => r.folder));
-  const leftOut = [...new Set(sections.flatMap((s) => s.values.filter((v) => excluded.has(v))))].sort();
-  const mismatches = sections.flatMap((s) => {
-    const [own] = s.values;
-    if (nothing(own)) return [];
-    const others = [.../* @__PURE__ */ new Set([
-      ...folders.filter((f) => namesPath(s.text, f)),
-      ...workspace.modules.flatMap((m) => m.repository !== null && namesPath(s.text, m.path) ? [m.repository] : [])
-    ])].filter((r) => r !== own);
-    return others.length === 0 ? [] : [`section ${s.n} ("${s.title}") is for ${own} but also names files of ${others.join(", ")}: if it changes them, give them a section of their own.`];
-  });
-  const changed = [...new Set(sections.flatMap((s) => s.values.filter((v) => !nothing(v))))].sort();
-  return { sections, problems, changed, leftOut, mismatches };
-}
-
 // src/cli/plan.ts
 var fail8 = (code, message, extra = {}, exitCode = 1) => ({
   exitCode,
@@ -18922,7 +18983,7 @@ var planCommand = ({ root, key, approve }) => {
   const read2 = readConfigWithPin(root);
   if (read2.kind !== "ok") return { exitCode: 1, body: { ok: false, errors: readFailure(root, read2) } };
   const rel = planFile2(key);
-  const file = join24(root, rel);
+  const file = join25(root, rel);
   if (!existsSync22(file)) return fail8("plan-missing", `${rel} not found: run the Plan skill first`, { file: rel });
   const real = resolveReal(file);
   if (!isInside(resolveReal(root), real)) return fail8("plan-invalid", `${rel} resolves outside the repository`, { file: rel });
@@ -18935,7 +18996,7 @@ var planCommand = ({ root, key, approve }) => {
   }
   const realRoot = resolveReal(root);
   const metrics = metricsOn(read2.config);
-  const snapshotFile = join24(realRoot, draftFile(key));
+  const snapshotFile = join25(realRoot, draftFile(key));
   const now = sectionHashes2(plan.body);
   const readSnapshot = () => {
     try {
@@ -18957,7 +19018,7 @@ var planCommand = ({ root, key, approve }) => {
   if (mode !== "off") {
     let criteria;
     let bug = false;
-    const ticketFile = join24(realRoot, ".liftoff", "tmp", `${key}.json`);
+    const ticketFile = join25(realRoot, ".liftoff", "tmp", `${key}.json`);
     if (existsSync22(ticketFile)) {
       const t = readTicket(readFileSync21(ticketFile, "utf8"));
       if (!("error" in t)) {

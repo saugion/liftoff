@@ -1,14 +1,14 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { brainPaths } from "../brain/paths.js";
 import { connectors, projectsOf, resolvedPractices, typeOfTicket } from "../config/index.js";
-import { KEY_RE, buildInfo } from "../plan/build.js";
+import { KEY_RE, buildInfo, repositoryBuild } from "../plan/build.js";
 import { splitCriteria } from "../plan/criteria.js";
 import { openPoints, readTicket, readWithMap } from "../plan/ticket.js";
 import { resolveReal } from "./fsutil.js";
 import { readConfigWithPin, readFailure } from "./read-config.js";
 import type { Handler, Outcome } from "./types.js";
-import { workspaceInfo } from "./workspace.js";
+import { ROOT_REPOSITORY, workspaceInfo } from "./workspace.js";
 
 const fail = (code: "no-tracker" | "ticket-invalid" | "usage", message: string, exitCode: 1 | 2 = 1): Outcome => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
 
@@ -56,7 +56,20 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
     warnings.push({ code: "tbd-open-points", message: `the ticket still says _TBD_ in: ${where}. Settle each with the product owner before the outline; do not guess it and do not invent scope` });
   }
   const tpl = codeHost?.conventions.mrTemplate;
-  if (tpl && !existsSync(resolve(root, tpl))) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} does not exist in the repo: write a short summary and tell the engineer` });
+  // In a workspace a template usually lives in each repository; the root's serves those without one.
+  const realRoot = workspace && resolveReal(root);
+  const folders = workspace && [...workspace.repositories.map((r) => r.folder), ...(workspace.rootRepository ? [ROOT_REPOSITORY] : [])];
+  const repositories = folders?.map((name) => {
+    const path = join(realRoot!, name);
+    const mrTemplate = tpl === undefined ? null : ([path, realRoot!].map((dir) => join(dir, tpl)).find((file) => existsSync(file)) ?? null);
+    return { name, path, mrTemplate };
+  });
+  if (repositories === undefined) {
+    if (tpl && !existsSync(resolve(root, tpl))) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} does not exist in the repo: write a short summary and tell the engineer` });
+  } else {
+    const without = tpl === undefined ? [] : repositories.filter((r) => r.mrTemplate === null).map((r) => r.name);
+    if (without.length > 0) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} is neither in these repositories nor in the root: ${without.join(", ")}. For one of them that the plan changes, write a short summary and tell the engineer` });
+  }
   for (const id of reading.missing) warnings.push({ code: "field-missing", message: `field ${id} has no value on this ticket` });
 
   // Where Plan and Build read the project's brain: null unless the lead turned it on.
@@ -68,6 +81,8 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
     // the lessons loop: null unless the lead turned it on inside the brain
     lessons: lessons ? { capture: lessons.capture, promoteAfter: lessons.promoteAfter, metrics: lessons.metrics } : null,
   }))(brainPaths(read.config.brain.dir));
+
+  const build = buildInfo(ticket, tracker, type, codeHost, realRoot);
 
   return {
     exitCode: 0,
@@ -82,7 +97,7 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
       reading: { acceptanceCriteria: { ...reading.acceptanceCriteria, items: splitCriteria(reading.acceptanceCriteria.text) }, fields: reading.fields },
       openPoints: open,
       warnings,
-      build: { git: read.config.build?.git ?? "assisted", ...buildInfo(ticket, tracker, type, codeHost, workspace && resolveReal(root)) },
+      build: { git: read.config.build?.git ?? "assisted", ...build, ...(repositories && { repositories: repositories.map((r) => repositoryBuild(build, ticket.key, realRoot!, r)) }) },
     },
   };
 };

@@ -5,7 +5,8 @@ import type { Ticket } from "./ticket.js";
 
 export const KEY_RE = /^([A-Z][A-Z0-9_]+)-[0-9]+$/;
 export const planFile = (key: string) => `.liftoff/plans/${key}.md`;
-export const mrDescriptionFile = (key: string) => `.liftoff/plans/${key}.mr.md`;
+// In a workspace each repository has its own; the configuration repository ('.') keeps the plain name.
+export const mrDescriptionFile = (key: string, folder?: string) => `.liftoff/plans/${key}${folder === undefined || folder === "." ? "" : `.${folder}`}.mr.md`;
 
 // Lowercase ASCII words joined by '-', at most 40 chars, no leading or trailing '-'.
 export function slugify(s: string, max = 40): string {
@@ -35,6 +36,36 @@ export interface BuildInfo {
   mrCreate: string | null;
 }
 
+// What differs from one repository of a workspace to the next. The branch, the title and the rest are the same for all.
+export interface RepositoryBuild {
+  name: string; // the folder, or '.' for the configuration repository
+  path: string;
+  mrTemplate: string | null;
+  mrDescriptionFile: string; // relative to the config root, like the top-level one
+  mrCreate: string | null;
+}
+
+// The exact merge request command, for the engineer to run.
+function glabCreate(b: Pick<BuildInfo, "branch" | "title" | "targetBranch" | "labels" | "reviewers">, descriptionFile: string): string {
+  return [
+    "glab mr create",
+    `--source-branch ${shQuote(b.branch)}`,
+    ...(b.targetBranch ? [`--target-branch ${shQuote(b.targetBranch)}`] : []),
+    `--title ${shQuote(b.title)}`,
+    `--description-file ${shQuote(descriptionFile)}`,
+    ...b.labels.map((l) => `--label ${shQuote(l)}`),
+    ...b.reviewers.map((r) => `--reviewer ${shQuote(r)}`),
+    "--yes",
+  ].join(" ");
+}
+
+// `cd` first: glab takes the project from the remote of the folder it runs in, and the engineer may paste this anywhere.
+export function repositoryBuild(build: BuildInfo, key: string, root: string, repo: { name: string; path: string; mrTemplate: string | null }): RepositoryBuild {
+  const file = mrDescriptionFile(key, repo.name);
+  const mrCreate = build.mrCreate === null ? null : `cd ${shQuote(repo.path)} && ${glabCreate(build, join(root, file))}`;
+  return { ...repo, mrDescriptionFile: file, mrCreate };
+}
+
 // `filesAt`: the config root, given in a workspace, where the command runs from a repository below it (or the root itself).
 export function buildInfo(t: Ticket, tracker: TrackerConfig, type: IssueType | undefined, codeHost: CodeHostConfig | undefined, filesAt?: string): BuildInfo {
   const conv = codeHost?.conventions;
@@ -44,23 +75,14 @@ export function buildInfo(t: Ticket, tracker: TrackerConfig, type: IssueType | u
   const labels = conv?.labels ?? [];
   const reviewers = conv?.reviewers ?? [];
   const descFile = mrDescriptionFile(t.key);
-  const mrCreate = codeHost
-    ? [
-        "glab mr create",
-        `--source-branch ${shQuote(branch)}`,
-        ...(conv?.targetBranch ? [`--target-branch ${shQuote(conv.targetBranch)}`] : []),
-        `--title ${shQuote(title)}`,
-        `--description-file ${shQuote(filesAt === undefined ? descFile : join(filesAt, descFile))}`,
-        ...labels.map((l) => `--label ${shQuote(l)}`),
-        ...reviewers.map((r) => `--reviewer ${shQuote(r)}`),
-        "--yes",
-      ].join(" ")
-    : null;
+  const targetBranch = conv?.targetBranch ?? null;
+  const command = { branch, title, targetBranch, labels, reviewers };
+  const mrCreate = codeHost ? glabCreate(command, filesAt === undefined ? descFile : join(filesAt, descFile)) : null;
   const readOnly = tracker.server.readOnly;
   return {
     branch,
     title,
-    targetBranch: conv?.targetBranch ?? null,
+    targetBranch,
     labels,
     reviewers,
     mrTemplate: conv?.mrTemplate ?? null,
