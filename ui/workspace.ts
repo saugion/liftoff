@@ -11,6 +11,7 @@ import { gitInfo } from "./detect.js";
 // not work there and offer a repository for the setup alone (ui/persist.ts makes it, on a click). Files only, no git call.
 export interface ChildRepo { path: string; url?: string }
 export interface Workspace { repos: ChildRepo[]; isRepo: boolean; skipped: boolean }
+export { workspaceRepos } from "../src/cli/workspace.js";
 export const WORKSPACE_DOC = "WORKSPACE.md";
 const CHOICE = `${LIFTOFF_DIR}/workspace.json`; // personal, in a folder that ignores itself
 
@@ -34,23 +35,6 @@ export function childRepos(root: string): ChildRepo[] {
     const url = cleanUrl(gitInfo(join(root, path)).originUrl ?? "");
     return { path, ...(url && { url }) };
   });
-}
-
-// The folders .gitmodules lists: they are part of the root's repository, not repositories of the workspace.
-function submodules(root: string): Set<string> {
-  let text = "";
-  try {
-    text = readFileSync(join(root, ".gitmodules"), "utf8");
-  } catch {
-    // none
-  }
-  return new Set([...text.matchAll(/^[ \t]*path[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^#;\r\n]*))/gm)].map((m) => (m[1] ?? m[2]!).trim().replace(/^\.\/|\/+$/g, "")));
-}
-
-// The repositories LiftOff onboards: a `.git` of their own directly below the root, no submodule, not left out.
-export function workspaceRepos(root: string, exclude: string[] = []): string[] {
-  const not = new Set([...submodules(root), ...exclude]);
-  return repoFolders(root).filter((f) => !not.has(f));
 }
 
 const skipped = (root: string) => {

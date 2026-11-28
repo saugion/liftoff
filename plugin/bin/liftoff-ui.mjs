@@ -14273,8 +14273,8 @@ var require_ajv = __commonJS({
 });
 
 // ui/bin.ts
-import { existsSync as existsSync10, statSync as statSync5 } from "node:fs";
-import { dirname as dirname5, join as join13, resolve as resolve2 } from "node:path";
+import { existsSync as existsSync11, statSync as statSync5 } from "node:fs";
+import { dirname as dirname6, join as join14, resolve as resolve2 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -14287,9 +14287,9 @@ var wizard_default = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="
 // ui/server.ts
 var import_yaml3 = __toESM(require_dist(), 1);
 import { createHash as createHash3, randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
-import { readFileSync as readFileSync9, realpathSync as realpathSync4, statSync as statSync4, unlinkSync as unlinkSync2 } from "node:fs";
+import { readFileSync as readFileSync10, realpathSync as realpathSync5, statSync as statSync4, unlinkSync as unlinkSync2 } from "node:fs";
 import { createServer } from "node:http";
-import { join as join12 } from "node:path";
+import { join as join13 } from "node:path";
 
 // src/cli/apply.ts
 import { existsSync as existsSync3, lstatSync, readFileSync as readFileSync3, readdirSync as readdirSync2, realpathSync as realpathSync2, statSync } from "node:fs";
@@ -16053,8 +16053,8 @@ function strip(v) {
 // ui/persist.ts
 import { execFile as execFile2 } from "node:child_process";
 import { createHash as createHash2 } from "node:crypto";
-import { existsSync as existsSync7, lstatSync as lstatSync3, mkdirSync as mkdirSync3, readFileSync as readFileSync7, statSync as statSync3, writeFileSync } from "node:fs";
-import { join as join8, resolve } from "node:path";
+import { existsSync as existsSync8, lstatSync as lstatSync3, mkdirSync as mkdirSync3, readFileSync as readFileSync8, statSync as statSync3, writeFileSync } from "node:fs";
+import { join as join9, resolve } from "node:path";
 
 // ui/scaffold.ts
 import { existsSync as existsSync5, lstatSync as lstatSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync5 } from "node:fs";
@@ -16390,8 +16390,8 @@ ${p.agentsMd}
 }
 
 // ui/workspace.ts
-import { existsSync as existsSync6, readFileSync as readFileSync6 } from "node:fs";
-import { join as join7 } from "node:path";
+import { existsSync as existsSync7, readFileSync as readFileSync7 } from "node:fs";
+import { join as join8 } from "node:path";
 
 // src/plan/build.ts
 var KEY_RE = /^([A-Z][A-Z0-9_]+)-[0-9]+$/;
@@ -16403,6 +16403,41 @@ var fill2 = (pattern, values2) => pattern.replace(/\{(key|slug|type|summary|comm
 function safeBranch(name) {
   const b = name.replace(/[^A-Za-z0-9._/-]+/g, "-").replace(/\.{2,}/g, ".").replace(/\/{2,}/g, "/").replace(/^[-/.]+|[/.-]+$/g, "").replace(/\.lock$/, "");
   return b || "work";
+}
+
+// src/cli/workspace.ts
+import { existsSync as existsSync6, readFileSync as readFileSync6, realpathSync as realpathSync3 } from "node:fs";
+import { basename as basename4, dirname as dirname4, join as join7 } from "node:path";
+var ROOT_REPOSITORY = ".";
+function submodules(root2) {
+  let text = "";
+  try {
+    text = readFileSync6(join7(root2, ".gitmodules"), "utf8");
+  } catch {
+  }
+  return new Set([...text.matchAll(/^[ \t]*path[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^#;\r\n]*))/gm)].map((m) => (m[1] ?? m[2]).trim().replace(/^\.\/|\/+$/g, "")));
+}
+function workspaceRepos(root2, exclude = []) {
+  const not = /* @__PURE__ */ new Set([...submodules(root2), ...exclude]);
+  return repoFolders(root2).filter((f) => !not.has(f));
+}
+function parentRoot(start) {
+  const repo = realpathSync3(start);
+  const root2 = dirname4(repo);
+  if (existsSync6(join7(repo, CONFIG_FILE)) || !existsSync6(join7(root2, CONFIG_FILE))) return void 0;
+  return workspaceRepos(root2).includes(basename4(repo)) ? root2 : void 0;
+}
+function workspaceInfo(root2, config) {
+  const folders = workspaceRepos(root2);
+  const leftOut = new Set(config.workspace?.exclude);
+  const rootRepository = existsSync6(join7(root2, ".git"));
+  const modules = (config.modules?.items ?? []).map(({ id, path }) => {
+    const normal = normalizeModulePath(path);
+    const top = normal.split("/")[0];
+    return { id, path: normal, repository: folders.includes(top) ? top : rootRepository ? ROOT_REPOSITORY : null };
+  });
+  if (!folders.some((f) => !leftOut.has(f) || modules.some((m) => m.repository === f))) return void 0;
+  return { repositories: folders.map((folder) => ({ folder, leftOut: leftOut.has(folder) })), rootRepository, modules };
 }
 
 // ui/workspace.ts
@@ -16421,33 +16456,21 @@ function cleanUrl(text) {
 }
 function childRepos(root2) {
   return repoFolders(root2).map((path) => {
-    const url = cleanUrl(gitInfo(join7(root2, path)).originUrl ?? "");
+    const url = cleanUrl(gitInfo(join8(root2, path)).originUrl ?? "");
     return { path, ...url && { url } };
   });
 }
-function submodules(root2) {
-  let text = "";
-  try {
-    text = readFileSync6(join7(root2, ".gitmodules"), "utf8");
-  } catch {
-  }
-  return new Set([...text.matchAll(/^[ \t]*path[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^#;\r\n]*))/gm)].map((m) => (m[1] ?? m[2]).trim().replace(/^\.\/|\/+$/g, "")));
-}
-function workspaceRepos(root2, exclude = []) {
-  const not = /* @__PURE__ */ new Set([...submodules(root2), ...exclude]);
-  return repoFolders(root2).filter((f) => !not.has(f));
-}
 var skipped = (root2) => {
   try {
-    return JSON.parse(readFileSync6(join7(root2, CHOICE), "utf8")).skipped === true;
+    return JSON.parse(readFileSync7(join8(root2, CHOICE), "utf8")).skipped === true;
   } catch {
     return false;
   }
 };
-var choiceFile = (root2) => join7(root2, CHOICE);
+var choiceFile = (root2) => join8(root2, CHOICE);
 function workspaceState(root2) {
   const repos = childRepos(root2);
-  const isRepo = existsSync6(join7(root2, ".git"));
+  const isRepo = existsSync7(join8(root2, ".git"));
   return repos.length === 0 ? void 0 : { repos, isRepo, skipped: skipped(root2) };
 }
 var literal = (path) => path.replace(/[*?[\]\\]/g, "\\$&");
@@ -16524,7 +16547,7 @@ var MESSAGE = {
 };
 function readRecord(root2) {
   try {
-    const v = JSON.parse(readFileSync7(join8(root2, RECORD), "utf8"));
+    const v = JSON.parse(readFileSync8(join9(root2, RECORD), "utf8"));
     const repos = v.repos !== null && typeof v.repos === "object" ? { repos: v.repos } : {};
     return { files: Array.isArray(v.files) ? v.files.filter((f) => typeof f === "string") : [], pending: v.pending === true, ...repos };
   } catch {
@@ -16532,8 +16555,8 @@ function readRecord(root2) {
   }
 }
 var writeRecord = (root2, r) => {
-  mkdirSync3(join8(root2, ".liftoff"), { recursive: true });
-  writeFileSync(join8(root2, RECORD), JSON.stringify(r) + "\n");
+  mkdirSync3(join9(root2, ".liftoff"), { recursive: true });
+  writeFileSync(join9(root2, RECORD), JSON.stringify(r) + "\n");
 };
 var recordWritten = (root2, files) => {
   const now = readRecord(root2);
@@ -16573,7 +16596,7 @@ async function inOtherRepos(root2, files) {
   for (const { path } of childRepos(root2)) {
     const wrote = files.filter((f) => f.startsWith(`${path}/`)).map((f) => f.slice(path.length + 1));
     if (wrote.length === 0) continue;
-    const dirty = new Set(await changed(join8(root2, path)));
+    const dirty = new Set(await changed(join9(root2, path)));
     const left = wrote.filter((f) => dirty.has(f)).sort();
     if (left.length > 0) out.push({ repo: path, files: left });
   }
@@ -16581,7 +16604,7 @@ async function inOtherRepos(root2, files) {
 }
 async function keptOut(root2, files) {
   const repos = childRepos(root2).map((r) => `${r.path}/`);
-  const here2 = files.filter((f) => SAFE.test(f) && !f.startsWith(".liftoff/") && !repos.some((r) => f.startsWith(r)) && existsSync7(join8(root2, f)));
+  const here2 = files.filter((f) => SAFE.test(f) && !f.startsWith(".liftoff/") && !repos.some((r) => f.startsWith(r)) && existsSync8(join9(root2, f)));
   return here2.length === 0 ? [] : (await git(root2, ["check-ignore", "--", ...here2])).out.split("\n").filter(Boolean).sort();
 }
 async function previewSave(root2, stage) {
@@ -16637,19 +16660,19 @@ async function save(root2, stage, expected) {
 }
 async function createConfigRepo(root2, existing, paths) {
   const repos = childRepos(root2);
-  if (existsSync7(join8(root2, ".git"))) return { ok: false, message: "This folder is a git repository already." };
+  if (existsSync8(join9(root2, ".git"))) return { ok: false, message: "This folder is a git repository already." };
   if (repos.length === 0) return { ok: false, message: "There is no repository below this folder." };
-  const ignore = join8(root2, ".gitignore");
+  const ignore = join9(root2, ".gitignore");
   if (lstatSync3(ignore, { throwIfNoEntry: false })?.isSymbolicLink()) return { ok: false, message: ".gitignore is a link: replace it with a file first, so that nothing outside this folder is changed." };
   const made = await git(root2, ["init", "-q"]);
   const named = made.code === 0 ? await git(root2, ["symbolic-ref", "HEAD", "refs/heads/main"]) : made;
   if (named.code !== 0) return { ok: false, message: `git init failed: ${line(named)}` };
-  const had = existsSync7(ignore) ? readFileSync7(ignore, "utf8") : "";
+  const had = existsSync8(ignore) ? readFileSync8(ignore, "utf8") : "";
   const mine = new Set(readRecord(root2).files);
-  const keepOut = MAY_HOLD_KEYS.filter((f) => !mine.has(f) && existsSync7(join8(root2, f)));
+  const keepOut = MAY_HOLD_KEYS.filter((f) => !mine.has(f) && existsSync8(join9(root2, f)));
   writeFileSync(ignore, configIgnore(had, repos, { files: [paths.constraints], brain: paths.brain, keepOut }));
-  const doc = isMissing(join8(root2, WORKSPACE_DOC));
-  if (doc) writeFileSync(join8(root2, WORKSPACE_DOC), workspaceDoc(repos));
+  const doc = isMissing(join9(root2, WORKSPACE_DOC));
+  if (doc) writeFileSync(join9(root2, WORKSPACE_DOC), workspaceDoc(repos));
   const files = [".gitignore", ...doc ? [WORKSPACE_DOC] : [], ...existing];
   ensureSelfIgnore(root2);
   recordWritten(root2, files);
@@ -16658,14 +16681,14 @@ async function createConfigRepo(root2, existing, paths) {
 var contentSha = (file) => {
   try {
     if (statSync3(file).size > 1e6) return "";
-    return createHash2("sha256").update(readFileSync7(file)).digest("hex");
+    return createHash2("sha256").update(readFileSync8(file)).digest("hex");
   } catch {
     return "";
   }
 };
 var committed = async (at, path) => (await git(at, ["rev-parse", "-q", "--verify", `HEAD:${path}`])).out.trim();
 async function uncommitted(root2, repos) {
-  const found = await Promise.all(repos.map(async (repo) => (await changed(join8(root2, repo))).map((f) => [`${repo}/${f}`, contentSha(join8(root2, repo, f))])));
+  const found = await Promise.all(repos.map(async (repo) => (await changed(join9(root2, repo))).map((f) => [`${repo}/${f}`, contentSha(join9(root2, repo, f))])));
   return new Map(found.flat());
 }
 async function noteRepoWrites(root2, repos, written, before) {
@@ -16674,17 +16697,17 @@ async function noteRepoWrites(root2, repos, written, before) {
   for (const file of written) {
     const repo = repos.find((r) => file.startsWith(`${r}/`));
     if (repo === void 0) continue;
-    const head = await committed(join8(root2, repo), file.slice(repo.length + 1));
+    const head = await committed(join9(root2, repo), file.slice(repo.length + 1));
     const last = notes[file]?.head === head ? notes[file] : void 0;
     const theirs = before.has(file) && before.get(file) !== last?.wrote;
-    notes[file] = { wrote: contentSha(join8(root2, file)), head, review: theirs || last?.review === true };
+    notes[file] = { wrote: contentSha(join9(root2, file)), head, review: theirs || last?.review === true };
   }
   if (Object.keys(notes).length > 0) writeRecord(root2, { ...rec, repos: notes });
 }
 var UNFINISHED = [["MERGE_HEAD", "a merge"], ["CHERRY_PICK_HEAD", "a cherry-pick"], ["REVERT_HEAD", "a revert"], ["rebase-merge", "a rebase"], ["rebase-apply", "a rebase"]];
 async function unfinished(at) {
   const paths = (await git(at, ["rev-parse", ...UNFINISHED.flatMap(([name]) => ["--git-path", name])])).out.split("\n");
-  return UNFINISHED.find((_, i) => paths[i] && existsSync7(resolve(at, paths[i])))?.[1];
+  return UNFINISHED.find((_, i) => paths[i] && existsSync8(resolve(at, paths[i])))?.[1];
 }
 var baseRef = async (at, base) => (await git(at, ["rev-parse", "-q", "--verify", `refs/remotes/origin/${base}`])).code === 0 ? `refs/remotes/origin/${base}` : `refs/heads/${base}`;
 async function branches(at, target) {
@@ -16746,8 +16769,8 @@ async function commandsFor(at, repo, files, names) {
 async function toShare(root2, repos, target, names, claude = false) {
   const rec = readRecord(root2);
   const found = await Promise.all(repos.map(async (repo) => {
-    const at = join8(root2, repo);
-    const wrote = rec.files.filter((f) => f.startsWith(`${repo}/`)).map((f) => f.slice(repo.length + 1)).filter((f) => f.split("/").every((s) => s !== "" && s !== "." && s !== ".." && s !== ".git") && existsSync7(join8(at, f)));
+    const at = join9(root2, repo);
+    const wrote = rec.files.filter((f) => f.startsWith(`${repo}/`)).map((f) => f.slice(repo.length + 1)).filter((f) => f.split("/").every((s) => s !== "" && s !== "." && s !== ".." && s !== ".git") && existsSync8(join9(at, f)));
     const unread = claude && switchUnread(root2, repo) ? { unread: true } : void 0;
     const alone = unread && { repo, files: [], review: [], ignored: [], ...unread };
     if (wrote.length === 0) return alone;
@@ -16758,7 +16781,7 @@ async function toShare(root2, repos, target, names, claude = false) {
         const note = rec.repos?.[`${repo}/${f}`];
         if (note && note.head !== await committed(at, f)) continue;
         files.push(f);
-        if (!note || note.review || note.wrote !== contentSha(join8(at, f))) review.push(f);
+        if (!note || note.review || note.wrote !== contentSha(join9(at, f))) review.push(f);
       } else if ((await git(at, ["check-ignore", "-q", "--", f])).code === 0) ignored.push({ file: f, lines: await linesFor(at, f) });
     }
     if (files.length + ignored.length === 0) return alone;
@@ -16774,12 +16797,12 @@ async function toShare(root2, repos, target, names, claude = false) {
 }
 
 // src/cli/brain-init.ts
-import { existsSync as existsSync8, readFileSync as readFileSync8 } from "node:fs";
-import { join as join10 } from "node:path";
+import { existsSync as existsSync9, readFileSync as readFileSync9 } from "node:fs";
+import { join as join11 } from "node:path";
 
 // src/brain/paths.ts
 import { lstatSync as lstatSync4, readdirSync as readdirSync4 } from "node:fs";
-import { join as join9 } from "node:path";
+import { join as join10 } from "node:path";
 var PERSONAL_DIR = ".liftoff/brain";
 var cleanDir = (dir) => dir.split(/[\\/]/).filter((s) => s !== "" && s !== ".").join("/");
 function brainPaths(dirSetting) {
@@ -16797,7 +16820,7 @@ function brainPaths(dirSetting) {
 }
 function symlinkProblem(realRoot, paths) {
   for (const rel of [paths.dir, PERSONAL_DIR]) {
-    const abs = join9(realRoot, rel);
+    const abs = join10(realRoot, rel);
     const real = resolveReal(abs);
     if (!isInside(realRoot, real) || real !== abs) return rel;
     const found = walkForLink(abs, rel);
@@ -16813,7 +16836,7 @@ function walkForLink(abs, rel) {
     return void 0;
   }
   for (const name of entries.sort()) {
-    const child = join9(abs, name);
+    const child = join10(abs, name);
     const stat = lstatSync4(child);
     if (stat.isSymbolicLink()) return `${rel}/${name}`;
     if (stat.isDirectory()) {
@@ -16992,16 +17015,16 @@ var brainInit = ({ root: root2, write }) => {
   const paths = brainPaths(brain.dir);
   const link = symlinkProblem(realRoot, paths);
   if (link) return brainFail("brain-invalid", `${link} is or contains a symlink: the brain must be plain folders inside the repo`, { file: link });
-  const ignoreText = existsSync8(join10(realRoot, GITIGNORE_PATH)) ? readFileSync8(join10(realRoot, GITIGNORE_PATH), "utf8") : void 0;
+  const ignoreText = existsSync9(join11(realRoot, GITIGNORE_PATH)) ? readFileSync9(join11(realRoot, GITIGNORE_PATH), "utf8") : void 0;
   const needsIgnore = ignoreText === void 0 || !ignoreText.split(/\r?\n/).some((l) => l.trim() === "*");
   const files = [
     { path: GITIGNORE_PATH, exists: !needsIgnore, content: "*\n" },
-    ...scaffoldFiles(paths).map((f) => ({ ...f, exists: existsSync8(join10(realRoot, f.path)) }))
+    ...scaffoldFiles(paths).map((f) => ({ ...f, exists: existsSync9(join11(realRoot, f.path)) }))
   ];
   const planned = files.filter((f) => !f.exists);
   if (write) {
     if (needsIgnore) ensureSelfIgnore(realRoot);
-    for (const f of planned) if (f.path !== GITIGNORE_PATH) atomicWrite(join10(realRoot, f.path), f.content);
+    for (const f of planned) if (f.path !== GITIGNORE_PATH) atomicWrite(join11(realRoot, f.path), f.content);
   }
   return {
     exitCode: 0,
@@ -17016,19 +17039,25 @@ var brainInit = ({ root: root2, write }) => {
 };
 
 // src/cli/check.ts
-import { existsSync as existsSync9, realpathSync as realpathSync3 } from "node:fs";
-import { dirname as dirname4, join as join11 } from "node:path";
+import { existsSync as existsSync10, realpathSync as realpathSync4 } from "node:fs";
+import { dirname as dirname5, join as join12 } from "node:path";
 function nearestRoot(root2) {
-  for (let dir = dirname4(root2); dir !== dirname4(dir); dir = dirname4(dir)) {
-    if (existsSync9(join11(dir, CONFIG_FILE)) || existsSync9(join11(dir, ".git"))) return dir;
+  for (let dir = dirname5(root2); dir !== dirname5(dir); dir = dirname5(dir)) {
+    if (existsSync10(join12(dir, CONFIG_FILE)) || existsSync10(join12(dir, ".git"))) return dir;
   }
   return void 0;
+}
+function adoptable(root2) {
+  const parent = parentRoot(root2);
+  if (parent === void 0) return void 0;
+  const read3 = readConfigWithPin(parent);
+  return read3.kind !== "ok" || workspaceInfo(parent, read3.config) ? parent : void 0;
 }
 function setupGaps(root2, config) {
   const { tracker } = connectors(config);
   const gaps = [];
   if (tracker && tracker.issueTypes.length === 0) gaps.push("no-ticket-types");
-  if (!existsSync9(join11(root2, ".git")) && repoFolders(root2).length > 0) gaps.push("repos-without-git");
+  if (!existsSync10(join12(root2, ".git")) && repoFolders(root2).length > 0) gaps.push("repos-without-git");
   return gaps;
 }
 var blocked = (reasons, hint) => ({
@@ -17042,14 +17071,16 @@ function checkConfig(root2) {
   switch (read3.kind) {
     case "missing": {
       const near = nearestRoot(root2);
-      return blocked([{ code: "config-missing", message: `${CONFIG_FILE} not found in ${root2}` }], near === void 0 ? void 0 : { nearestRoot: near });
+      const parent = adoptable(root2);
+      const hint = near === void 0 && parent === void 0 ? void 0 : { ...near !== void 0 && { nearestRoot: near }, ...parent !== void 0 && { workspaceRoot: parent } };
+      return blocked([{ code: "config-missing", message: `${CONFIG_FILE} not found in ${root2}` }], hint);
     }
     case "invalid":
       return blocked([{ code: "config-invalid", message: `${CONFIG_FILE} is invalid (${read3.errors.length} problem${read3.errors.length === 1 ? "" : "s"}); see errors`, errors: read3.errors }]);
     case "outdated":
       return blocked([{ code: "plugin-outdated", message: outdatedMessage(read3.minimum), ...read3.minimum !== void 0 && { minimum: read3.minimum } }]);
   }
-  const applied = readApplied(realpathSync3(root2));
+  const applied = readApplied(realpathSync4(root2));
   if (applied.kind === "missing") {
     const gaps = setupGaps(root2, read3.config);
     return blocked([{ code: "not-applied", message: "this repo's config has not been applied here yet: run the LiftOff Init skill (it runs render)" }], gaps.length > 0 ? { setupGaps: gaps } : void 0);
@@ -17075,7 +17106,7 @@ function checkConfig(root2) {
       optionalChanges.push({ code: "optional-changed", section, message: `section '${section}' ${what} since this repo's config was last applied (not required): run the LiftOff Init skill to apply it, or ignore it` });
     }
   }
-  const quiet = !readPersonal(realpathSync3(root2)).warnOnConfigUpdate;
+  const quiet = !readPersonal(realpathSync4(root2)).warnOnConfigUpdate;
   const conflicts = [...record.conflicts].sort().map((file) => ({
     code: "unresolved-conflict",
     file,
@@ -17094,7 +17125,7 @@ var MAX_TEXT = 2e5;
 var DEFAULT_CONSTRAINTS = "CONSTRAINTS.md";
 var read2 = (file) => {
   try {
-    return readFileSync9(file, "utf8");
+    return readFileSync10(file, "utf8");
   } catch {
     return void 0;
   }
@@ -17106,9 +17137,9 @@ plugin:
   version: "${INSTALLED_VERSION.split(".").slice(0, 2).join(".")}"
 `;
 async function startUi(opts) {
-  const root2 = realpathSync4(opts.root);
-  const configFile = join12(root2, CONFIG_FILE);
-  const draftFile = join12(root2, DRAFT_FILE);
+  const root2 = realpathSync5(opts.root);
+  const configFile = join13(root2, CONFIG_FILE);
+  const draftFile = join13(root2, DRAFT_FILE);
   const token = randomBytes2(24).toString("hex");
   let port = 0;
   function preview(patch) {
@@ -17131,7 +17162,7 @@ async function startUi(opts) {
   }
   const badFolder = (modules) => modules.find((m) => {
     if (!m.path) return false;
-    const abs = resolveReal(join12(root2, m.path));
+    const abs = resolveReal(join13(root2, m.path));
     if (!isInside(resolveReal(root2), abs)) return true;
     try {
       return !statSync4(abs).isDirectory();
@@ -17142,7 +17173,7 @@ async function startUi(opts) {
   const folderError = (path) => [422, { ok: false, code: "input-invalid", message: `the folder '${path}' is not a folder inside the project` }];
   function inside2(rel) {
     if (typeof rel !== "string" || rel === "") return void 0;
-    const abs = resolveReal(join12(root2, rel));
+    const abs = resolveReal(join13(root2, rel));
     return isInside(root2, abs) ? abs : void 0;
   }
   function state() {
@@ -17290,8 +17321,8 @@ async function startUi(opts) {
     }
   };
   const defaultTemplates = () => {
-    const dir = assets() && join12(assets(), "..", "..", "liftoff-connect", "assets", "defaults");
-    return Object.fromEntries(["task", "story", "bug", "epic"].map((n) => [n, dir && read2(join12(dir, `${n}.md`)) || "## Context\n\n## Acceptance criteria\n\n## Notes\n"]));
+    const dir = assets() && join13(assets(), "..", "..", "liftoff-connect", "assets", "defaults");
+    return Object.fromEntries(["task", "story", "bug", "epic"].map((n) => [n, dir && read2(join13(dir, `${n}.md`)) || "## Context\n\n## Acceptance criteria\n\n## Notes\n"]));
   };
   async function setupState() {
     const base = state();
@@ -17546,8 +17577,8 @@ if (values.help || !statSync5(root, { throwIfNoEntry: false })?.isDirectory()) {
   process.stderr.write("liftoff-ui [--root <project dir>] [--port <n>]\nLiftOff's local setup guide and control panel. Listens on 127.0.0.1 only.\n");
   process.exit(values.help ? 0 : 2);
 }
-var here = dirname5(fileURLToPath(import.meta.url));
-var assetsDir = [join13(here, "..", "skills", "liftoff-init", "assets"), join13(here, "..", "plugin", "skills", "liftoff-init", "assets")].find((d) => existsSync10(d));
+var here = dirname6(fileURLToPath(import.meta.url));
+var assetsDir = [join14(here, "..", "skills", "liftoff-init", "assets"), join14(here, "..", "plugin", "skills", "liftoff-init", "assets")].find((d) => existsSync11(d));
 var ui = await startUi({ root, page: page_default, wizard: wizard_default, ...assetsDir && { assetsDir }, port: values.port ? Number(values.port) : void 0 });
 process.stdout.write(`LiftOff setup for ${root}
 Open: ${ui.url}
