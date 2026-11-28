@@ -21,13 +21,16 @@ check them, and in the hand-over say there is no branch and no merge request.
 ## Where Build may start
 
 From `<config root>`: any plan. From inside a repository, run `pwd -P` and compare: go on only when `workspace.changed`
-is empty, or holds exactly one name and its entry's `path` is that folder. Otherwise stop before any write: name the
-repositories the plan changes and say to start the agent in `<config root>` and run Build there.
+is empty, or holds exactly one name and its entry's `path` is that folder. Otherwise stop: create no branch and change
+no project file (the saved ticket under `.liftoff/` is fine). Name the repositories the plan changes and say to start
+the agent in `<config root>` and run Build there.
 
 ## W1. Check every repository
 
 If a branch named `build.branch` already exists in a changed repository, or a section that names a repository has a
-ticked box, this is a resume: read "Resuming" below first.
+ticked box, this is a resume: read "Resuming" below first. In `manual` mode a branch the engineer has just made for
+you, with no commit and no ticked box, is not a resume. On a resume, uncommitted changes are not a failure of the
+checks below: "Resuming" says what to ask.
 
 For **each** changed repository, with read-only commands, before any write:
 
@@ -51,12 +54,13 @@ when that is not the target branch, ask which one), and the command `git -C "<pa
 each plan section will be one commit in its repository, and which repositories cannot be pushed. **Apply on one yes**,
 which covers what is listed and those commits; the engineer may leave one out, and then you build none of its sections
 and say so. If a command fails, stop, show the error, say which branches exist now, and ask. In `manual` mode give the
-commands and wait until the engineer says they are on the branch everywhere. Remind them that moving the ticket to its
+commands and wait until the engineer says they are on the branch everywhere: change no project file until then, even if
+asked to go on (hand over instead, with the commands). Remind them that moving the ticket to its
 working lane is theirs to do.
 
 ## W3. Sections
 
-**Before the first section**, note for every entry of `build.repositories` its
+**Before the first section** (on a resume: the first section you do in this session), note for every entry of `build.repositories` its
 `git -C "<path>" rev-parse HEAD` and `git -C "<path>" status --porcelain`.
 
 Then do the sections in plan order, as step 5 of the skill says (checks, ticks, `plan --key <KEY>` before each section
@@ -72,10 +76,12 @@ and each commit, `Note:` lines, `verify-first`), with these differences:
 - **Configuration repository (`.`) only:** its `.gitignore` may ignore everything it does not list, and an ignored new
   file does not show in `status`. Before the commit, for every file the section created or edited run
   `git -C "<path>" check-ignore -q -- "<file>"`: exit 0 means ignored, 1 means it is let in (do not use `-v` to decide:
-  it also exits 0 for a file that a `!` line lets in; use it only to show the rule). For an ignored file, stop and show
-  the lines to add at the end of that `.gitignore`: for each ignored folder on the way, top first, `!/<folder>/` and
-  `/<folder>/*`, then `!/<folder>/<file>`. Add them only after a yes, run the check again, put `.gitignore` in the same
-  commit and write a `Note:` line. Never force a file in.
+  it also exits 0 for a file that a `!` line lets in; use it only to show the rule). For an ignored file, stop: do not
+  tick the section or go on until the engineer answers. Show the lines to add at the end of that `.gitignore`. Run the
+  same check on each folder on the way, top first, written without a trailing slash, and add `!/<folder>/` and
+  `/<folder>/*` only for the folders that this answers ignored (adding them for a folder already let in would shut out
+  its other files); then `!/<folder>/<file>`. Add them only after a yes, run the check again, put `.gitignore` in the
+  same commit and write a `Note:` line. Never force a file in.
 - The commit's subject is `<KEY>: section <n>, <title>` (keep `section <n>` if a hook asks for another form: a resume
   reads it). Stage only the section's files, one by one: `git -C "<path>" add -- <files>`, then
   `git -C "<path>" commit -m "<subject>"`. In `manual` mode give the engineer those commands and the file list.
@@ -83,7 +89,8 @@ and each commit, `Note:` lines, `verify-first`), with these differences:
 ## W4. Self-check
 
 Run each changed repository's checks once more. Read every diff (`git -C "<path>" diff <base>...HEAD`) and compare
-them **together** with the acceptance criteria and the plan, as step 6 of the skill says.
+them **together** with the acceptance criteria and the plan, as step 6 of the skill says. Where the commits are the
+engineer's and not made yet (`manual`), read the working tree instead: `status` and `diff`, new files included.
 
 ## Files of the root, from inside a repository
 
@@ -100,7 +107,10 @@ reaches you only through the loaded instructions (step 1).
 left out: `clean-review-<KEY>` followed by the same endings.
 
 - The diff is that repository's `git -C "<path>" diff <base>...HEAD`.
-- The input file holds what step 6b lists, by absolute path: the root's `CONSTRAINTS.md` and `AGENTS.md` (give the
+- In `manual` mode the review runs after the engineer committed. With no commit to read, say "clean review not run" in
+  the hand-over and the descriptions, and that it comes before the push.
+- On a resume, a saved review still stands when that repository's diff has not changed since.
+- The input file holds the repository's `path` and what step 6b lists, by absolute path: the root's `CONSTRAINTS.md` and `AGENTS.md` (give the
   path, even when you may not read the file), the repository's `AGENTS.md` and those of its touched modules. When more
   than one repository changes, add: "This ticket changes several repositories and this diff is only one of them:
   answer `unclear`, not `no`, for a criterion this diff does not show." Say that file paths in findings are relative to
@@ -117,7 +127,9 @@ left out: `clean-review-<KEY>` followed by the same endings.
 ## W6. Descriptions
 
 One for each changed repository, written to `<config root>/` joined with its `mrDescriptionFile`. Fill its
-`mrTemplate` when it has one (`mr-template-missing` names the repositories without: write a short summary). Include the
+`mrTemplate` when it has one, read at exactly that path (it may be the root's); `mr-template-missing` names the
+repositories without: write a short summary. Say nothing in a description about a repository that cannot be pushed:
+it would go stale. Include the
 ticket URL, what **this** repository changes, the self-check result for it, the clean review line, and
 **the other repositories** changed for the ticket, on the **same branch** (say their merge requests are not open yet:
 the engineer links them). With one changed repository there are none to name. When the plan's text has a
@@ -136,13 +148,14 @@ whose branch is already on the remote at the same commit is done: do not push it
 One preview with every command, `git -C "<path>" push -u origin "<branch>"`, in the order the repositories first appear
 in the plan, or in the `Merge order:` order when there is one. **Apply on one yes**; the engineer may leave one out.
 Run them one at a time and **stop at the first failure**: show the error verbatim, then say for each repository whether
-it is pushed. Retrying, or pushing the remaining ones, needs a new yes. Never force a push or try another remote or
-branch name. In `manual` mode skip this step.
+it is pushed, and ask once; on a no, go to W8. Retrying, or pushing the remaining ones, needs a new yes. Never force a
+push or try another remote or branch name. In `manual` mode skip this step, and read the ticket again before the hand-over instead.
 
 ## W8. Hand over
 
 What step 9 of the skill asks, with **one block for each repository**, in the push order: its name and `path`, the
-branch, its commits, pushed or not (when not, the push command; when it has no `origin`, that it cannot be pushed), its
+branch, its commits, pushed or not (when not, the push command; when it has no `origin`, no push command: say a remote
+must be added first), its
 `mrCreate` exactly as returned (marked "after the push" when it is not pushed), the title, labels and reviewers, and
 its description file. With `mrCreate` null there is no merge request command. Add the merge order, the clean review,
 what was not done, and the ticket's lane. Never run `mrCreate` yourself.
@@ -161,7 +174,7 @@ ticks agree, go on at the first section not done. A `Repository: none` section, 
 commit: that is expected. Switching to the branch, or creating it where no section is done yet, is shown in the preview
 of W2 and needs its yes.
 
-Show and ask, one repository at a time, for each of these:
+Show and ask, one repository per message, so that a yes cannot answer two things, for each of these:
 
 - a **ticked section with no commit**: with changes in that repository, show them and offer to commit after a yes;
   with a clean tree, ask what happened;

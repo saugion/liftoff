@@ -25,6 +25,9 @@ describe("Build leads a workspace to its own steps", () => {
     before(skill, "read `references/workspace.md`", "`git status` must show a clean tree");
     before(skill, "**In a workspace** follow `references/workspace.md`", "Show what will happen: the branch `build.branch`");
   });
+  it("stops when its own steps cannot be read, and gets them no other way", () => {
+    has(skill, "If that file cannot be read, stop, name it", "never read it through a shell command");
+  });
   it("still stops over a nested repository that is not one of the workspace", () => {
     has(skill, "neither listed in the root's `.gitmodules` nor one of `workspace.repositories`");
   });
@@ -48,7 +51,7 @@ describe("the contract the workspace steps rely on", () => {
 
 describe("where Build starts, what it checks, the branches", () => {
   it("from a repository goes on only when the plan changes that one alone", () => {
-    has(guide, "pwd -P", "exactly one name and its entry's `path` is that folder", "stop before any write", "start the agent in `<config root>`");
+    has(guide, "pwd -P", "exactly one name and its entry's `path` is that folder", "create no branch and change no project file", "saved ticket", "start the agent in `<config root>`");
   });
   it("checks every changed repository before creating anything, and reports all problems at once", () => {
     has(guide, "rev-parse --verify -q HEAD", "status --porcelain", "are not counted", "refs/remotes/origin/<target>", "no `origin`", "does not stop", "all at once", "create nothing");
@@ -96,6 +99,33 @@ describe("review, descriptions, push, hand-over", () => {
 describe("resume", () => {
   it("reads git and asks about every mismatch, recreating nothing", () => {
     has(guide, "## Resuming", "ls-remote --heads origin", "ticked section with no commit", "commit with no tick", "no current section", "branch that is gone", "Never recreate, reset or redo");
+  });
+});
+
+describe("what the real runs found unclear", () => {
+  it("manual mode changes nothing before the branches, and reviews only commits", () => {
+    has(guide, "change no project file until then, even if asked to go on", "the review runs after the engineer committed", "clean review not run");
+  });
+  it("opens only the folders that are ignored, and stops there until answered", () => {
+    has(guide, "without a trailing slash", "only for the folders that this answers ignored", "do not tick the section or go on");
+  });
+  it("a repository that cannot be pushed gets no push command, and its descriptions do not say so", () => {
+    has(guide, "no push command", "must be added first", "Say nothing in a description about a repository that cannot be pushed");
+  });
+  it("after a failed push asks once, then hands over", () => {
+    has(guide, "ask once; on a no, go to W8");
+  });
+  it("on a resume: changes are not a failure, the baseline is taken now, one repository per message, a review still stands", () => {
+    has(guide, "uncommitted changes are not a failure", "the first section you do in this session", "one repository per message", "still stands when that repository's diff has not changed");
+  });
+  it("manual mode: branches just made are no resume, the self-check reads the working tree, the ticket is read again", () => {
+    has(guide, "is not a resume", "read the working tree", "before the hand-over");
+  });
+  it("gives the reviewer the repository's path, and reads the template where the CLI says", () => {
+    has(guide, "the repository's `path`", "it may be the root's");
+  });
+  it("says what the first check comes before, and where to look for a nested repository from inside one", () => {
+    has(skill, "comes before any git command that writes", "from inside a repository, look in that folder only");
   });
 });
 
