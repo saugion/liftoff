@@ -133,7 +133,7 @@ claude plugin install liftoff@liftoff
 A project set up with LiftOff 0.7.0 or older names a tag in its `.claude/settings.json`
 (`extraKnownMarketplaces.liftoff.source.ref`): change it to `stable` there.
 
-To stay on one release instead, use its tag (`saugion/liftoff#v0.7.1`) and move it by hand. `v0.6.0` was the first
+To stay on one release instead, use its tag (`saugion/liftoff#v0.8.0`) and move it by hand. `v0.6.0` was the first
 release with the setup guide; `v0.5.0` was never tagged and its content shipped in `v0.6.0`. Earlier tags (up to
 `v0.4.0`) open Init's chat interview instead of the guide. `v0.6.0` can overwrite a settings file that has comments in
 it: do not stay on it.
@@ -439,9 +439,11 @@ brain"), each change shown as a diff.
 
 **Built:** Init, Connect, Ticket, Plan, Build and Brain, and the optional extras above.
 
-**New in `v0.7.1`:** nobody has to type a command to reach the setup page: say *"open LiftOff"*. Init also offers the
-page before applying a half-filled setup, and installs and updates now follow the `stable` branch. See
-[`CHANGELOG.md`](CHANGELOG.md), "0.7.1".
+**New in `v0.8.0`:** [a folder holding several repositories](#a-folder-holding-several-repositories) can be shared and
+planned in. Each repository gets what an agent started inside it needs, Plan and Ticket work from there with Claude
+Code, and every plan section says which repository it changes. Building across repositories is not supported yet. **A
+plan already approved in such a folder has to get its `Repository:` lines and be approved again.** See
+[`CHANGELOG.md`](CHANGELOG.md), "0.8.0".
 
 **Tested:** 2,241 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
 remote. Both parts of the setup guide were driven step by step in a simulated page against the real program, the fake
@@ -451,24 +453,23 @@ scripted runs.
 
 **Not tested yet:**
 
-- planning in a workspace beyond scripted runs. Headless agents against the fakes did Plan, Build and Ticket from a
-  repository, could not edit the brain's sources there, and reached Jira with the approval stood in for. Copilot's
-  command line stopped inside a repository after a fix, tried on a small model only. By hand, on a copy of a real workspace with a local build of this version: the
-  setup, and an interactive session inside a repository (folder trust, the plugin from the repository's settings, the
-  import and Jira approvals, a plan). Not tried: `claude mcp reset-project-choices` after a refusal (from the
-  documentation), the plugin from the published release, Copilot in VS Code or IntelliJ
-- sharing the setup in a real folder of repositories: the commands against a real GitLab (they were run against local
-  remotes), and an agent session started inside a repository that was shared this way
+- several repositories in one folder: the commands that share a repository's setup against a real GitLab (they were run
+  against local remotes); `claude mcp reset-project-choices` after refusing the Jira server (from the documentation); the
+  plugin reaching a repository from the published release. Tried: headless agents against the fakes did Plan, Build and
+  Ticket from a repository; by hand, on a copy of a real folder of repositories with a local build of this version, the
+  setup and a session inside a repository (folder trust, the plugin from the repository's settings, the import and Jira
+  approvals, a plan). `Repository: none` was added after those runs and is covered by tests only
 - a real Jira Data Center, a real GitLab, or a real team using LiftOff day to day
 - the real `mcp-atlassian` with a company certificate
 - an agent offering the setup page by itself, or opening it on "open LiftOff" (new in `v0.7.1`)
-- GitHub Copilot in IntelliJ and on the command line; VS Code has been looked at only partly
+- GitHub Copilot in IntelliJ; VS Code has been looked at only partly, and on the command line only the stop inside a
+  repository was tried, with a small model
 - the setup guide and the control panel in Safari or Firefox
 
 The manual checks for all of these are in [`docs/pilot-checklist.md`](docs/pilot-checklist.md).
 
 **Supported:** macOS. Jira Server/Data Center through `mcp-atlassian`, one Jira project per repo. GitLab through
-`glab`. Claude Code, and GitHub Copilot in VS Code, IntelliJ and on the command line (the last two untested). VS Code
+`glab`. Claude Code, and GitHub Copilot in VS Code, IntelliJ and on the command line (see above for what was tried). VS Code
 and the Copilot command line take the Jira connection from a project file; in IntelliJ you paste it into the IDE's
 settings, and Connect shows you what to paste.
 
