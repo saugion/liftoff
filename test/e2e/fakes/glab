@@ -2,6 +2,8 @@
 # A stand-in for glab: records every call and answers the few the Connect and Build skills make.
 LOG="${FAKE_GLAB_LOG:-/dev/null}"
 { echo "---"; for a in "$@"; do printf '%s\n' "$a"; done; } >> "$LOG"
+# The folder it ran in, kept apart from the call log (some tests compare that one exactly).
+if [ -n "$FAKE_GLAB_LOG" ]; then pwd >> "$FAKE_GLAB_LOG.cwd"; fi
 case "$1 $2" in
   "repo view") echo '{"default_branch":"main","path_with_namespace":"acme/billing"}' ;;
   "mr list")
