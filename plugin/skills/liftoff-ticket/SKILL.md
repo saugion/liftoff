@@ -60,6 +60,8 @@ if you have one. Do file work with your **file tools**. Quote every path.
 
 ## 1. Environment, config, connection
 
+Do this whole step first, before you ask the person anything: it can send them to another folder or agent.
+
 Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.12 or newer. Run `check-config`: stop on
 `plugin-outdated`, `config-missing` (except the case below), `config-invalid` (as in the other skills); `not-applied` and `required-changed`
 say to run the Init skill, but go on. Run `connect-info`: with `tracker` null, say to run the Connect skill and
@@ -69,9 +71,13 @@ stop (`draft-tickets` answers `tracker-read-only`).
 
 **Inside a repository of a workspace.** `check-config` answering `config-missing` with `hint.workspaceRoot` means the team's
 setup is one folder up: that folder is the **config root** (`<config root>`) and the one you started in is the **repository**
-(`<repo>`). Then, in this order:
-- Not Claude Code (GitHub Copilot or another agent): stop, and say to start the agent in `<config root>`; from here it
-  finds neither the shared rules nor the Jira server.
+(`<repo>`).
+
+**First: only Claude Code goes on from here.** GitHub Copilot or any other agent stops now, even though the commands
+would work: no further command, no file read. Say to start the agent in `<config root>` and run this skill there, because
+from a repository it gets neither the shared rules nor the Jira server. Nothing else in this skill applies to it.
+
+Claude Code then, in this order:
 - Run `check-config` again with `--root "<config root>"`, branch on that answer, and pass the same `--root` to every CLI call.
 - Run every git command as `git -C "<repo>" ...`.
 - Join every path the CLI names or accepts (`--file`, `--review`, `.liftoff/...`, the root `AGENTS.md`, a module's folder) to the config root, never to the current directory.

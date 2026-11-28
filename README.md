@@ -349,7 +349,8 @@ Two things to know:
 ### Planning in a workspace (from 0.8.0)
 
 Start the agent in the folder, or (Claude Code only) inside one of its repositories: Plan, Build and Ticket then use the
-setup one folder up, and keep plans and state there. Plan and Build stop if the shared rules were not loaded. GitHub
+setup one folder up, and keep plans and state there: from a repository, Claude Code asks you to allow those writes,
+because the folder is above the one you started in. Plan and Build stop if the shared rules were not loaded. GitHub
 Copilot is started from the folder; Connect, Brain and changes to the setup too.
 
 Every section of a plan changes one repository and says which, on the first line under its heading:
@@ -439,7 +440,7 @@ brain"), each change shown as a diff.
 page before applying a half-filled setup, and installs and updates now follow the `stable` branch. See
 [`CHANGELOG.md`](CHANGELOG.md), "0.7.1".
 
-**Tested:** 2,233 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
+**Tested:** 2,235 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
 remote. Both parts of the setup guide were driven step by step in a simulated page against the real program, the fake
 Jira and a git remote. By hand, the pages were also checked in a real browser (headless Chrome), with the real macOS
 Keychain and the real `mcp-atlassian` against the fake Jira. Agents have followed the skills against the fakes in
@@ -447,10 +448,11 @@ scripted runs.
 
 **Not tested yet:**
 
-- planning in a workspace with real agents, started in the folder or inside a repository: also that Copilot stops
-  inside one, that the Jira server connects from there once approved, and `claude mcp reset-project-choices` after a
-  refusal (from the documentation); the rule that protects the brain's sources from inside a repository, as LiftOff
-  writes it
+- planning in a workspace beyond scripted runs. Headless agents against the fakes did Plan, Build and Ticket from a
+  repository, could not edit the brain's sources there, and reached Jira with the approval stood in for. Copilot's
+  command line stopped inside a repository after a fix, tried on a small model only. Not tried: an interactive session
+  (the Jira approval and the write permission included), `claude mcp reset-project-choices` after a refusal (from the
+  documentation), the plugin coming from a repository's own settings, Copilot in VS Code or IntelliJ
 - sharing the setup in a real folder of repositories: the commands against a real GitLab (they were run against local
   remotes), and an agent session started inside a repository that was shared this way
 - a real Jira Data Center, a real GitLab, or a real team using LiftOff day to day

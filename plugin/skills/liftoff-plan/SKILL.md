@@ -54,16 +54,20 @@ newer. Run `check-config` and branch on `status` and every `reasons[].code`:
 |---|---|
 | exit 2, `usage`, `internal`, or stdout that is not JSON | Show `message` or stderr. Stop. |
 | `plugin-outdated` | Stop. Tell the user to update the plugin (*Claude Code: `/reload-plugins` or `/plugin marketplace update liftoff`; VS Code: update or reload the plugin*). |
-| `config-missing` with `hint.workspaceRoot` | See *Inside a repository of a workspace* below. |
+| `config-missing` with `hint.workspaceRoot` | Claude Code only: any other agent stops here. See *Inside a repository of a workspace* below. |
 | `config-missing`, `config-invalid` | Suggest the Init skill (or show `errors`). Stop. |
 | `not-applied`, `required-changed` | Say the Init skill applies the team config; go on. The overall `status` can then read `blocked`: it only means this machine has not applied the team config yet, and Plan's commands still work (Build stops on it at its own step 1). |
 | anything else | Go on. |
 
 **Inside a repository of a workspace.** `check-config` answering `config-missing` with `hint.workspaceRoot` means the team's
 setup is one folder up: that folder is the **config root** (`<config root>`) and the one you started in is the **repository**
-(`<repo>`). Then, in this order:
-- Not Claude Code (GitHub Copilot or another agent): stop, and say to start the agent in `<config root>`; from here it
-  finds neither the shared rules nor the Jira server.
+(`<repo>`).
+
+**First: only Claude Code goes on from here.** GitHub Copilot or any other agent stops now, even though the commands
+would work: no further command, no file read. Say to start the agent in `<config root>` and run this skill there, because
+from a repository it gets neither the shared rules nor the Jira server. Nothing else in this skill applies to it.
+
+Claude Code then, in this order:
 - Run `check-config` again with `--root "<config root>"`, branch on that answer, and pass the same `--root` to every CLI call.
 - Run every git command as `git -C "<repo>" ...`.
 - Join every path the CLI names or accepts (`build.planFile`, the brain paths, `--file`, `.liftoff/...`, the config root's `AGENTS.md` and `CONSTRAINTS.md`) to the config root, never to the current directory.
