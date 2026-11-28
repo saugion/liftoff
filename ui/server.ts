@@ -17,7 +17,7 @@ import { createConfigRepo, noteRepoWrites, previewSave, recordWritten, save, toS
 import { choiceFile, shareNames, workspaceRepos, workspaceState } from "./workspace.js";
 import { KEY_RE } from "../src/plan/build.js";
 import { brainInit } from "../src/cli/brain-init.js";
-import { brainExtras, claudeSettings, mcpFiles, refreshRoot, repoSettings, scaffold, stacksIn, toCreate, type ByHand, type ModuleInfo, type ScaffoldInput, type Scaffolded } from "./scaffold.js";
+import { brainExtras, claudeSettings, mcpFiles, refreshRoot, repoDenyRule, repoSettings, scaffold, stacksIn, toCreate, type ByHand, type ModuleInfo, type ScaffoldInput, type Scaffolded } from "./scaffold.js";
 import { checkConfig } from "../src/cli/check.js";
 import { inLeftOutRepo } from "../src/render/index.js";
 
@@ -203,7 +203,8 @@ export async function startUi(opts: { root: string; page: string; wizard?: strin
     const rendered = render.ok ? render.files.filter((f) => f.action === "created" || f.action === "refreshed").map((f) => f.path) : [];
     const notices: string[] = [];
     const onboard = inRepos && render.ok && assets() && config.agents.targets.includes("claude-code");
-    const switches = onboard ? repoSettings(root, assets()!, workspaceRepos(root, config.workspace?.exclude), byHand, notices) : [];
+    const repos = onboard ? workspaceRepos(root, config.workspace?.exclude) : [];
+    const switches = onboard ? repoSettings(root, assets()!, repos, byHand, notices, repos.length > 0 ? repoDenyRule(root, config, notices) : undefined) : [];
     return { written: [...new Set([...out.written, ...(settings ? [settings] : []), ...mcp, ...rendered, ...switches])], kept: out.kept, byHand, notices, render };
   }
 
@@ -223,7 +224,8 @@ export async function startUi(opts: { root: string; page: string; wizard?: strin
     // an unreadable settings file is said once the repositories were chosen: never in the product owner's part
     const set = state().config as { agents?: { targets?: unknown }; project?: { setup?: unknown } } | null;
     const switches = set?.project?.setup !== "po" && Array.isArray(set?.agents?.targets) && set.agents.targets.includes("claude-code");
-    return toShare(root, included(), typeof target === "string" ? target : undefined, names, switches);
+    const whole = validateConfig(c);
+    return toShare(root, included(), typeof target === "string" ? target : undefined, names, switches, whole.ok ? repoDenyRule(root, whole.value) : undefined);
   }
 
   // The commands need one ticket key, of a project the config knows: the server accepts no branch or message without it.

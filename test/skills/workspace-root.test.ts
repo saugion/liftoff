@@ -1,0 +1,48 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const skill = (name: string) => readFileSync(join(__dirname, "..", "..", "plugin", "skills", `liftoff-${name}`, "SKILL.md"), "utf8").replace(/\s+/g, " ");
+const has = (name: string, ...phrases: string[]) => {
+  for (const p of phrases) expect(skill(name), `${name}: ${p}`).toContain(p);
+};
+
+describe.each(["plan", "build", "ticket"])("liftoff-%s started inside a repository of a workspace", (name) => {
+  it("adopts the setup one level up, with git in the repository and paths on the config root", () => {
+    has(name, "hint.workspaceRoot", '--root "<config root>"', 'git -C "<repo>"', "to the config root, never to the current directory");
+  });
+  it("stops outside Claude Code and names the folder to start from", () => {
+    has(name, "Not Claude Code (GitHub Copilot or another agent)", "start the agent in `<config root>`");
+  });
+  it("says how to approve a Jira server waiting in this folder", () => {
+    has(name, "approved folder by folder", "claude mcp reset-project-choices");
+  });
+});
+
+describe.each(["connect", "brain"])("liftoff-%s started inside a repository of a workspace", (name) => {
+  it("says to start from the root, and changes nothing", () => {
+    has(name, "hint.workspaceRoot", "start the agent in that folder");
+  });
+});
+
+describe.each(["plan", "build"])("liftoff-%s and the shared rules", (name) => {
+  it("checks the loaded instructions only from a repository, before opening any file, and stops with the way back", () => {
+    has(name, "only when the config root is not the folder you started in", "Open no file first", "does not count as loaded", "External CLAUDE.md includes", "`/exit`");
+    const text = skill(name);
+    expect(text.indexOf("Shared rules"), "in step 1").toBeLessThan(text.indexOf("## 2."));
+  });
+});
+
+describe("liftoff-plan in a workspace", () => {
+  it("names one repository per section and corrects a refusal only after a yes", () => {
+    has("plan", "`Repository: <name>`", "workspace.rootRepository", "two sections", "`candidates`", "write the line only after their yes", "never guess", "open LiftOff", "repository-left-out", "repository-mismatch");
+  });
+});
+
+describe("liftoff-build in a workspace", () => {
+  it("stops before any git command and names the repositories the plan changes", () => {
+    has("build", "building across repositories is not supported yet", "workspace.changed", "what they can do now");
+    const text = skill("build");
+    expect(text.indexOf("Several repositories")).toBeLessThan(text.indexOf("`git status` must show a clean tree"));
+  });
+});

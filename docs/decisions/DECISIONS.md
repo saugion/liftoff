@@ -389,3 +389,17 @@ and three more requests from the walk-through led to these:
     whose commits only touch what LiftOff wrote is the setup's own: no warning there, the files kept out of the commands
     are to be committed and pushed on it. Promoting a lesson into a module of a repository left out says why there is no
     file, instead of sending to Init. Command lines wrap on screen; what is copied keeps its lines.
+101. **The skill adopts the setup one level up; the CLI never changes folder** (approved by the product manager,
+    2026-11-28). `check-config` stays `config-missing` and adds `hint.workspaceRoot`, offered only when the folder above
+    reads as a workspace, or cannot be read (its own problem is then the one reported). One level, real paths.
+102. **A repository counts as one of a workspace when it is not left out, or holds a module** (product manager), so a
+    stray clone listed in `workspace.exclude` does not turn a monorepo into a workspace.
+103. **One repository per plan section, on a `Repository:` line** that the approval covers; `.` for the configuration
+    repository. Refusals reuse `plan-invalid` with `section` and `candidates`. Naming another repository's files is a
+    warning only.
+104. **Whether the shared rules are loaded is judged by the agent from its loaded instructions**, before it opens any
+    file. Tried by hand: with the import refused, an agent asked about the rules read the file itself, so the skill says
+    that what a tool returns does not count. A CLI check would have meant reading the person's Claude Code state file.
+105. **The brain's rule in a repository names the folder wherever it is** (`//**/<raw>/**`): a path relative to the
+    folder above does not protect it from below (probed). Not written when the folder's name holds pattern characters.
+

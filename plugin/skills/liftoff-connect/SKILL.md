@@ -61,7 +61,7 @@ Run `connect-info`. Then:
 |---|---|
 | exit 2, `usage`, `internal`, or stdout that is not JSON | Show `message` or stderr. Stop. |
 | `plugin-outdated` | Stop. Tell the user to update the plugin to at least the pin, and how: *Claude Code: run `/reload-plugins`, or `/plugin marketplace update liftoff`; VS Code: update or reload the plugin.* |
-| `config-missing` | Suggest the Init skill. Stop. |
+| `config-missing` | Run `check-config`. With `hint.workspaceRoot`, this folder is a repository of a workspace and Connect changes the team's setup one level up: say to start the agent in that folder and run Connect there, and change nothing. Otherwise suggest the Init skill. Stop. |
 | `config-invalid` | Show `errors`. Stop. |
 | `tracker` and `codeHost` both null (**no connector**) | Ask whether the user is the lead (skip the question when they already said so, e.g. "liftoff connect lead"). Yes: follow `references/lead-onboarding.md` from L1. No: "ask your lead to run Connect first". Stop. |
 | a connector, but `tracker.issueTypes` is empty or `codeHost.conventions` has nothing beyond its defaults (**lead work incomplete**) | Ask "are you the lead finishing onboarding?". Yes: follow the reference from **L3**. No: run the member flow below and tell the user the conventions are not learned yet. |

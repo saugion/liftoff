@@ -312,14 +312,14 @@ async function commandsFor(at: string, repo: string, files: string[], names: Sha
   return server ? { commands } : { commands, why: `This repository has no server address (no origin), so there is no push line. Add it with git remote add origin <its address>, then run git push -u origin ${branch} inside it.` };
 }
 
-export async function toShare(root: string, repos: string[], target?: string, names?: ShareNames, claude = false): Promise<ToShare[]> {
+export async function toShare(root: string, repos: string[], target?: string, names?: ShareNames, claude = false, rule?: string): Promise<ToShare[]> {
   const rec = readRecord(root);
   const found = await Promise.all(repos.map(async (repo): Promise<ToShare | undefined> => {
     const at = join(root, repo);
     // only plain paths below this repository: the record is a file somebody may have edited
     const wrote = rec.files.filter((f) => f.startsWith(`${repo}/`)).map((f) => f.slice(repo.length + 1)).filter((f) => f.split("/").every((s) => s !== "" && s !== "." && s !== ".." && s !== ".git") && existsSync(join(at, f)));
     // said even when there is nothing else here: without the switch an agent started inside does not have LiftOff
-    const unread = claude && switchUnread(root, repo) ? { unread: true as const } : undefined;
+    const unread = claude && switchUnread(root, repo, rule) ? { unread: true as const } : undefined;
     const alone = unread && { repo, files: [], review: [], ignored: [], ...unread };
     if (wrote.length === 0) return alone;
     const dirty = new Set(await changed(at));

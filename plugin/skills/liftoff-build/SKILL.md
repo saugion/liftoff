@@ -76,15 +76,40 @@ In both modes the merge request and the ticket's status are the engineer's.
 
 ## 1. Environment, root, config, clean tree
 
-Root = `git rev-parse --show-toplevel`. `node --version` must be 22.12 or newer. Run `check-config`: stop on
-`plugin-outdated`, `config-missing`, `config-invalid` (as in the other skills); `not-applied` and `required-changed`
+Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.12 or newer. Run `check-config`: stop on
+`plugin-outdated`, `config-missing` (except the case just below), `config-invalid` (as in the other skills); `not-applied` and `required-changed`
 say to run the Init skill, but go on even when the overall `status` reads `blocked` because of them: tell the engineer once, never insist or
-run Init yourself (`optional-changed`: mention it once and go on), and read the rules (`build.git` included) from what `parse-ticket` returns now. `git status` must show a clean tree; if not, ask what to do and do nothing
-destructive.
+run Init yourself (`optional-changed`: mention it once and go on), and read the rules (`build.git` included) from what `parse-ticket` returns now.
 
-**Several repositories.** Build works in one repository. Look at the folders directly below the root and at the module folders: if one holds its
-own `.git` and is **not** listed in the root's `.gitmodules` (a configuration repository over other repositories; a submodule is listed), stop
-and say that building across repositories is not supported yet. Create no branch, commit nothing, and do not work inside that repository from here.
+**Inside a repository of a workspace.** `check-config` answering `config-missing` with `hint.workspaceRoot` means the team's
+setup is one folder up: that folder is the **config root** (`<config root>`) and the one you started in is the **repository**
+(`<repo>`). Then, in this order:
+- Not Claude Code (GitHub Copilot or another agent): stop, and say to start the agent in `<config root>`; from here it
+  finds neither the shared rules nor the Jira server.
+- Run `check-config` again with `--root "<config root>"`, branch on that answer, and pass the same `--root` to every CLI call.
+- Run every git command as `git -C "<repo>" ...`.
+- Join every path the CLI names or accepts (`build.planFile`, `build.mrDescriptionFile`, the brain paths, `--file`, `.liftoff/...`) to the config root, never to the current directory.
+- Jira tools missing: the server is in the config root's setup but is approved folder by folder. Say to restart Claude Code
+  here and approve `liftoff-jira` when asked (after an earlier refusal, run `claude mcp reset-project-choices` here first);
+  if it is not offered, the Connect skill has to be run from `<config root>`. Never approve it yourself.
+
+**Shared rules** (only when the config root is not the folder you started in). Open no file first: look at the instructions
+already loaded in this session for the content of `<config root>/AGENTS.md` (each loaded file is listed with its path).
+Anything you get through a tool, a file read, a search or a command, does not count as loaded, so never print, read or
+search that file. LiftOff's setup always writes it: if its content is not among the loaded instructions, stop and say: the
+team's shared rules are not loaded here; run `claude` in this repository, open `/config`, turn "External CLAUDE.md includes" on, `/exit`, start again, and run
+this skill once more. Do nothing else until then.
+
+**Several repositories.** Build works in one repository, and this check comes before any git command. Run `plan --key <KEY>`
+(step 2). If its answer has `workspace`, stop: say that building across repositories is not supported yet, name the
+repositories the plan changes (`workspace.changed`; `.` is the configuration repository) and what they can do now: make
+each section's changes in its repository themselves, with a branch and a merge request there, or wait for the release that
+builds across repositories. A refusal naming a `section` goes to the Plan skill first, which proposes the correction. Stop
+the same way if a module folder further down holds its own `.git` and is **not** listed in the root's `.gitmodules`. Create
+no branch, commit nothing, and do not work inside those repositories.
+
+Otherwise `git status` must show a clean tree; if not, ask what to do and do nothing
+destructive.
 
 ## 2. The plan gate
 
