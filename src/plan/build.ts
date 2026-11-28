@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { commitTypeOf, type CodeHostConfig, type IssueType, type TrackerConfig } from "../config/index.js";
 import { shQuote } from "../connect/shell.js";
 import type { Ticket } from "./ticket.js";
@@ -34,7 +35,8 @@ export interface BuildInfo {
   mrCreate: string | null;
 }
 
-export function buildInfo(t: Ticket, tracker: TrackerConfig, type: IssueType | undefined, codeHost: CodeHostConfig | undefined): BuildInfo {
+// `filesAt`: the config root, given in a workspace, where the command runs from a repository below it (or the root itself).
+export function buildInfo(t: Ticket, tracker: TrackerConfig, type: IssueType | undefined, codeHost: CodeHostConfig | undefined, filesAt?: string): BuildInfo {
   const conv = codeHost?.conventions;
   const typeWord = type?.branchType ?? slugify(t.issueType || "task");
   const branch = safeBranch(fill(conv?.branchPattern ?? "{key}-{slug}", { key: t.key, slug: slugify(t.summary), type: typeWord }));
@@ -48,7 +50,7 @@ export function buildInfo(t: Ticket, tracker: TrackerConfig, type: IssueType | u
         `--source-branch ${shQuote(branch)}`,
         ...(conv?.targetBranch ? [`--target-branch ${shQuote(conv.targetBranch)}`] : []),
         `--title ${shQuote(title)}`,
-        `--description-file ${shQuote(descFile)}`,
+        `--description-file ${shQuote(filesAt === undefined ? descFile : join(filesAt, descFile))}`,
         ...labels.map((l) => `--label ${shQuote(l)}`),
         ...reviewers.map((r) => `--reviewer ${shQuote(r)}`),
         "--yes",

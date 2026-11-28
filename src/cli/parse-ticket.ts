@@ -5,8 +5,10 @@ import { connectors, projectsOf, resolvedPractices, typeOfTicket } from "../conf
 import { KEY_RE, buildInfo } from "../plan/build.js";
 import { splitCriteria } from "../plan/criteria.js";
 import { openPoints, readTicket, readWithMap } from "../plan/ticket.js";
+import { resolveReal } from "./fsutil.js";
 import { readConfigWithPin, readFailure } from "./read-config.js";
 import type { Handler, Outcome } from "./types.js";
+import { workspaceInfo } from "./workspace.js";
 
 const fail = (code: "no-tracker" | "ticket-invalid" | "usage", message: string, exitCode: 1 | 2 = 1): Outcome => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
 
@@ -39,6 +41,7 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
   }
 
   const type = typeOfTicket(project.issueTypes, ticket);
+  const workspace = workspaceInfo(root, read.config);
   const reading = readWithMap(ticket, type);
   const warnings: { code: string; message: string }[] = [];
   if (!type) warnings.push({ code: "unknown-issue-type", message: `issue type '${ticket.issueType}' is not in liftoff.yaml: read with defaults; the lead can add it with the Connect skill` });
@@ -71,6 +74,7 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
     body: {
       ok: true,
       brain: brain ?? null,
+      ...(workspace && { workspace }),
       practices: resolvedPractices(read.config),
       ticket: { key: ticket.key, url: `${tracker.url}/browse/${ticket.key}`, summary: ticket.summary, issueType: ticket.issueType, ...(ticket.status && { status: ticket.status }), description: ticket.description },
       known: type !== undefined,
@@ -78,7 +82,7 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
       reading: { acceptanceCriteria: { ...reading.acceptanceCriteria, items: splitCriteria(reading.acceptanceCriteria.text) }, fields: reading.fields },
       openPoints: open,
       warnings,
-      build: { git: read.config.build?.git ?? "assisted", ...buildInfo(ticket, tracker, type, codeHost) },
+      build: { git: read.config.build?.git ?? "assisted", ...buildInfo(ticket, tracker, type, codeHost, workspace && resolveReal(root)) },
     },
   };
 };

@@ -7,6 +7,7 @@ import { readApplied, readPersonal } from "./state.js";
 import type { Handler } from "./types.js";
 import { CONFIG_FILE } from "./validate.js";
 import { INSTALLED_VERSION, outdatedMessage } from "./version.js";
+import { parentRoot, workspaceInfo } from "./workspace.js";
 
 export type ReasonCode =
   | "config-missing"
@@ -34,7 +35,7 @@ export interface CheckResult {
   installedVersion: string;
   reasons: Reason[];
   suppressed?: Reason[]; // reasons hidden by warn_on_config_update: false
-  hint?: { nearestRoot?: string; setupGaps?: SetupGap[] };
+  hint?: { nearestRoot?: string; workspaceRoot?: string; setupGaps?: SetupGap[] };
 }
 
 // Nearest ancestor holding a liftoff.yaml or a .git: a stat only, no git call. Init uses it so that a shell that
@@ -44,6 +45,15 @@ export function nearestRoot(root: string): string | undefined {
     if (existsSync(join(dir, CONFIG_FILE)) || existsSync(join(dir, ".git"))) return dir;
   }
   return undefined;
+}
+
+// The setup one level up that a repository may adopt: none when it reads as a monorepo's. One that cannot be read is
+// offered too, so that its own problem is what gets reported.
+function adoptable(root: string): string | undefined {
+  const parent = parentRoot(root);
+  if (parent === undefined) return undefined;
+  const read = readConfigWithPin(parent);
+  return read.kind !== "ok" || workspaceInfo(parent, read.config) ? parent : undefined;
 }
 
 // Only what a finished setup never has, so that a teammate with a complete config is asked nothing.
@@ -67,7 +77,10 @@ export function checkConfig(root: string): CheckResult {
   switch (read.kind) {
     case "missing": {
       const near = nearestRoot(root);
-      return blocked([{ code: "config-missing", message: `${CONFIG_FILE} not found in ${root}` }], near === undefined ? undefined : { nearestRoot: near });
+      // A repository of a workspace: the setup one level up. The skill passes it as --root; this command switches nothing.
+      const parent = adoptable(root);
+      const hint = near === undefined && parent === undefined ? undefined : { ...(near !== undefined && { nearestRoot: near }), ...(parent !== undefined && { workspaceRoot: parent }) };
+      return blocked([{ code: "config-missing", message: `${CONFIG_FILE} not found in ${root}` }], hint);
     }
     case "invalid":
       return blocked([{ code: "config-invalid", message: `${CONFIG_FILE} is invalid (${read.errors.length} problem${read.errors.length === 1 ? "" : "s"}); see errors`, errors: read.errors }]);

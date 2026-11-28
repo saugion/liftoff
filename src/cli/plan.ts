@@ -10,8 +10,10 @@ import { approvedText, readPlan } from "../plan/file.js";
 import { atomicWrite, isInside, resolveReal } from "./fsutil.js";
 import { today } from "./lesson-add.js";
 import { readConfigWithPin, readFailure } from "./read-config.js";
+import { checkRepositories } from "./repository-check.js";
 import { ensureSelfIgnore } from "./state.js";
 import type { Handler, Outcome } from "./types.js";
+import { workspaceInfo } from "./workspace.js";
 
 const fail = (code: "plan-missing" | "plan-invalid" | "criterion-unverified" | "usage", message: string, extra: object = {}, exitCode: 1 | 2 = 1): Outcome => ({
   exitCode,
@@ -32,6 +34,13 @@ export const planCommand: Handler = ({ root, key, approve }) => {
 
   const plan = readPlan(readFileSync(real, "utf8"), key);
   if (!plan.ok) return { exitCode: 1, body: { ok: false, errors: plan.errors.map((message) => ({ code: "plan-invalid", message, file: rel })) } };
+
+  // In a workspace every section names the one repository it changes, before a draft is accepted or approved.
+  const workspace = workspaceInfo(root, read.config);
+  const repositories = workspace && checkRepositories(plan.body, workspace);
+  if (repositories && repositories.problems.length > 0) {
+    return { exitCode: 1, body: { ok: false, errors: repositories.problems.map((p) => ({ code: "plan-invalid", file: rel, ...p })) } };
+  }
 
   // Pilot metrics (only with brain.lessons.metrics): what the engineer changed in the plan between the draft and the
   // approval. Local files only; a failure here never changes the answer.
@@ -54,7 +63,10 @@ export const planCommand: Handler = ({ root, key, approve }) => {
   // verify-first (off by default): every criterion of the ticket has a check in the plan. The ticket is read from the file the Plan
   // skill saved (.liftoff/tmp/<KEY>.json); without it the criteria are unknown and only a warning is possible.
   const mode = practiceMode(read.config, "verify-first");
-  const warnings: { code: string; message: string }[] = [];
+  const warnings: { code: string; message: string }[] = [
+    ...(repositories?.leftOut ?? []).map((folder) => ({ code: "repository-left-out", message: `${folder} is left out of the workspace setup: it has no shared LiftOff settings (the plan may still change it)` })),
+    ...(repositories?.mismatches ?? []).map((message) => ({ code: "repository-mismatch", message })),
+  ];
   let verify: ReturnType<typeof checkVerify> | undefined;
   if (mode !== "off") {
     let criteria: ReturnType<typeof splitCriteria> | undefined;
@@ -102,5 +114,7 @@ export const planCommand: Handler = ({ root, key, approve }) => {
   const stale = status === "approved" && !approvedValid;
   const done = plan.sections.reduce((n, s) => n + s.done, 0);
   const total = plan.sections.reduce((n, s) => n + s.total, 0);
-  return { exitCode: 0, body: { ok: true, key, path: rel, status, approvedValid, stale, sections: plan.sections, done, total, ...(verify && { verify: { mode, ...verify } }), ...(warnings.length > 0 && { warnings }) } };
+  const named = repositories?.sections.map((s) => s.values[0]!); // one per section, in the plan's order
+  const sections = plan.sections.map((s, i) => ({ ...s, ...(named && { repository: named[i]! }) }));
+  return { exitCode: 0, body: { ok: true, key, path: rel, status, approvedValid, stale, sections, done, total, ...(workspace && { workspace: { ...workspace, changed: [...new Set(named)].sort() } }), ...(verify && { verify: { mode, ...verify } }), ...(warnings.length > 0 && { warnings }) } };
 };
