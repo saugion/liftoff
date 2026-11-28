@@ -54,16 +54,37 @@ newer. Run `check-config` and branch on `status` and every `reasons[].code`:
 |---|---|
 | exit 2, `usage`, `internal`, or stdout that is not JSON | Show `message` or stderr. Stop. |
 | `plugin-outdated` | Stop. Tell the user to update the plugin (*Claude Code: `/reload-plugins` or `/plugin marketplace update liftoff`; VS Code: update or reload the plugin*). |
+| `config-missing` with `hint.workspaceRoot` | See *Inside a repository of a workspace* below. |
 | `config-missing`, `config-invalid` | Suggest the Init skill (or show `errors`). Stop. |
 | `not-applied`, `required-changed` | Say the Init skill applies the team config; go on. The overall `status` can then read `blocked`: it only means this machine has not applied the team config yet, and Plan's commands still work (Build stops on it at its own step 1). |
 | anything else | Go on. |
+
+**Inside a repository of a workspace.** `check-config` answering `config-missing` with `hint.workspaceRoot` means the team's
+setup is one folder up: that folder is the **config root** (`<config root>`) and the one you started in is the **repository**
+(`<repo>`). Then, in this order:
+- Not Claude Code (GitHub Copilot or another agent): stop, and say to start the agent in `<config root>`; from here it
+  finds neither the shared rules nor the Jira server.
+- Run `check-config` again with `--root "<config root>"`, branch on that answer, and pass the same `--root` to every CLI call.
+- Run every git command as `git -C "<repo>" ...`.
+- Join every path the CLI names or accepts (`build.planFile`, the brain paths, `--file`, `.liftoff/...`, the config root's `AGENTS.md` and `CONSTRAINTS.md`) to the config root, never to the current directory.
+- Jira tools missing: the server is in the config root's setup but is approved folder by folder. Say to restart Claude Code
+  here and approve `liftoff-jira` when asked (after an earlier refusal, run `claude mcp reset-project-choices` here first);
+  if it is not offered, the Connect skill has to be run from `<config root>`. Never approve it yourself.
+
+**Shared rules** (only when the config root is not the folder you started in). Open no file first: look at the instructions
+already loaded in this session for the content of `<config root>/AGENTS.md` (each loaded file is listed with its path).
+Anything you get through a tool, a file read, a search or a command, does not count as loaded, so never print, read or
+search that file. LiftOff's setup always writes it: if its content is not among the loaded instructions, stop and say: the
+team's shared rules are not loaded here; run `claude` in this repository, open `/config`, turn "External CLAUDE.md includes" on, `/exit`, start again, and run
+this skill once more. Do nothing else until then.
 
 ## 2. Pick the ticket
 
 If the user gave a key (like `PROJ-123`), use it. Otherwise, if the Jira tools are available, call `jira_search`
 with the JQL `project = <the project> AND assignee = currentUser() AND resolution = Unresolved ORDER BY updated
 DESC` (`<the project>` is `tracker.project`, or a linked stream's project when the user works on a stream) and a limit of 10, show key, type and summary, and ask which one. If the Jira tools are not available, say to
-run the Connect skill and, in Claude Code, to restart the session afterwards; stop.
+run the Connect skill and, in Claude Code, to restart the session afterwards; stop
+(from a repository of a workspace, say what *Jira tools missing* in step 1 says instead).
 
 ## 3. Read it
 
@@ -91,8 +112,8 @@ the stream's own, and `stream.module` is the code module it feeds: read that mod
 
 ## 4. Understand the code
 
-Read the root `AGENTS.md` and `CONSTRAINTS.md`, the `AGENTS.md` of every module the ticket touches, then the code
-involved. Ask the engineer in **one round** for anything the ticket leaves open (scope, edge cases, constraints), and show your outline (the sections you intend to write) in the same message so the questions have context; write the plan after the answers.
+Read the root `AGENTS.md` and `CONSTRAINTS.md`, the `AGENTS.md` of every module the ticket touches (in a workspace, also
+the one at the top of each repository it touches), then the code involved. Ask the engineer in **one round** for anything the ticket leaves open (scope, edge cases, constraints), and show your outline (the sections you intend to write) in the same message so the questions have context; write the plan after the answers.
 
 **The project brain (only when `parse-ticket` answers a `brain` that is not null; otherwise skip this paragraph).**
 Before the outline, read `brain.personalHot` (your own notes, if the file exists), then `brain.hot`, then
@@ -137,6 +158,15 @@ status: draft
 - [ ] one concrete step, naming the files
 - [ ] the check that proves the section (a command from the repo's `AGENTS.md`)
 ```
+
+**A workspace** (only when `parse-ticket` answers `workspace`; otherwise skip this paragraph). The first line under every
+section heading is `Repository: <name>`: a folder of `workspace.repositories` (a module's is `workspace.modules[].repository`),
+or `.` for files of the config root itself, valid only when `workspace.rootRepository` is true. A section changes one
+repository: a step that spans two is two sections. When `plan --key` refuses with a `section` and `candidates`, say which
+section and why, propose one candidate, ask, and write the line only after their yes; never guess. Files outside every
+repository with `rootRepository` false need a configuration repository: say so, and that LiftOff's setup page offers one
+(the Init skill, "open LiftOff"). The line is part of the approved text, so an approved plan changed this way is approved
+again. Tell the engineer every `repository-left-out` and `repository-mismatch` warning.
 
 **`verify-first`** (only when `parse-ticket` answers `practices["verify-first"]` as `on` or `nudge`; with `off` skip this paragraph). Every
 acceptance criterion gets a check that is seen to **fail before the code exists**. In the section that implements criterion AC2 write the

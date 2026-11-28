@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { atomicWrite, isInside, resolveReal } from "../src/cli/fsutil.js";
+import { brainPaths } from "../src/brain/paths.js";
 import { buildInfo } from "../src/connect/info.js";
 import { inLeftOutRepo } from "../src/render/index.js";
 import type { Config } from "../src/config/index.js";
@@ -144,20 +145,41 @@ const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typ
 const readableSwitch = (v: Record<string, any> | undefined): v is Record<string, any> =>
   v !== undefined && [v.extraKnownMarketplaces, v.enabledPlugins].every((x) => x === undefined || isRecord(x));
 
-// A repository whose settings file cannot take the switch and does not already name the plugin: a person has to add it.
-export function switchUnread(root: string, repo: string): boolean {
+const readableDeny = (v: Record<string, any>) => v.permissions === undefined || (isRecord(v.permissions) && (v.permissions.deny === undefined || Array.isArray(v.permissions.deny)));
+
+// Both of what a repository gets: the switch, and the brain's rule when there is one.
+const takes = (v: Record<string, any> | undefined, rule?: string): v is Record<string, any> => readableSwitch(v) && (rule === undefined || readableDeny(v));
+
+// The brain's rule as a repository needs it: its settings are the only ones read there, and a path relative to the root
+// would not reach the root from below, so the rule names the folder wherever it is. Only where the root has its own rule.
+export function repoDenyRule(root: string, config: Config, notices: string[] = []): string | undefined {
+  if (!config.brain || !config.agents.targets.includes("claude-code")) return undefined;
+  const { raw } = brainPaths(config.brain.dir);
+  const deny = settingsAt(join(root, ".claude", "settings.json"))?.permissions?.deny;
+  if (!Array.isArray(deny) || !deny.includes(`Edit(/${raw}/**)`)) return undefined;
+  if (/[*?[\]{}()!\\\u0000-\u001f]/.test(raw)) {
+    notices.push(`The repositories got no rule protecting ${raw}: its name would change what the rule denies. Rename the brain's folder, or protect it by hand.`);
+    return undefined;
+  }
+  return `Edit(//**/${raw}/**)`;
+}
+
+// A repository whose settings file cannot take them and does not already hold them: a person has to add them.
+export function switchUnread(root: string, repo: string, rule?: string): boolean {
   const file = join(root, repo, ".claude", "settings.json");
   try {
-    if (!isInside(resolveReal(join(root, repo)), resolveReal(file)) || readableSwitch(settingsAt(file))) return false;
-    return !readFileSync(file, "utf8").includes('"liftoff@liftoff"');
+    if (!isInside(resolveReal(join(root, repo)), resolveReal(file)) || takes(settingsAt(file), rule)) return false;
+    const text = readFileSync(file, "utf8");
+    return !text.includes('"liftoff@liftoff"') || (rule !== undefined && !text.includes(JSON.stringify(rule)));
   } catch {
     return false;
   }
 }
 
 // The same switch in each repository of a workspace, so that an agent started inside one has the plugin: the root's own
-// LiftOff entry, added only where absent. A repository that cannot take it is named and never stops the others.
-export function repoSettings(root: string, assetsDir: string, repos: string[], byHand: ByHand[], notices: string[]): string[] {
+// LiftOff entry, added only where absent, and the brain's rule (`rule`) when there is one. A repository that cannot take
+// them is named and never stops the others. The Jira server is not approved here: each person does that.
+export function repoSettings(root: string, assetsDir: string, repos: string[], byHand: ByHand[], notices: string[], rule?: string): string[] {
   if (repos.length === 0) return [];
   const rel = ".claude/settings.json";
   const shipped = readJson(join(assetsDir, "marketplace-entry.json"));
@@ -176,11 +198,17 @@ export function repoSettings(root: string, assetsDir: string, repos: string[], b
         continue;
       }
       const now = settingsAt(file);
-      if (!readableSwitch(now)) {
-        byHand.push({ file: name, add: { extraKnownMarketplaces: marketplaces, enabledPlugins: plugins } });
+      if (!takes(now, rule)) {
+        byHand.push({ file: name, add: { extraKnownMarketplaces: marketplaces, enabledPlugins: plugins, ...(rule !== undefined && { permissions: { deny: [rule] } }) } });
         continue;
       }
-      const next = { ...now, extraKnownMarketplaces: { ...marketplaces, ...now.extraKnownMarketplaces }, enabledPlugins: { ...plugins, ...now.enabledPlugins } };
+      const deny: unknown[] = now.permissions?.deny ?? [];
+      const next = {
+        ...now,
+        extraKnownMarketplaces: { ...marketplaces, ...now.extraKnownMarketplaces },
+        enabledPlugins: { ...plugins, ...now.enabledPlugins },
+        ...(rule !== undefined && !deny.includes(rule) && { permissions: { ...now.permissions, deny: [...deny, rule] } }),
+      };
       if (JSON.stringify(next) === JSON.stringify(now)) continue;
       writeJson(root, name, next);
       written.push(name);

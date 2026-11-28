@@ -71,6 +71,7 @@ newer. Run `check-config` and branch on `status` and every `reasons[].code`:
 |---|---|
 | exit 2, `usage`, `internal`, or stdout that is not JSON | Show `message` or stderr. Stop. |
 | `plugin-outdated` | Stop. Tell the user to update the plugin (*Claude Code: `/reload-plugins` or `/plugin marketplace update liftoff`; VS Code: update or reload the plugin*). |
+| `config-missing` with `hint.workspaceRoot` | This folder is a repository of a workspace and the brain belongs to the setup one level up: say to start the agent in that folder and run this skill there. Change nothing. Stop. |
 | `config-missing`, `config-invalid` | Suggest the Init skill (or show `errors`). Stop. |
 | `not-applied`, `required-changed` | Say the Init skill applies the team config; go on. |
 | anything else | Go on. |

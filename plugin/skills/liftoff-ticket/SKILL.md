@@ -60,12 +60,24 @@ if you have one. Do file work with your **file tools**. Quote every path.
 
 ## 1. Environment, config, connection
 
-Root = `git rev-parse --show-toplevel`; `node --version` must be 22.12 or newer. Run `check-config`: stop on
-`plugin-outdated`, `config-missing`, `config-invalid` (as in the other skills); `not-applied` and `required-changed`
+Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.12 or newer. Run `check-config`: stop on
+`plugin-outdated`, `config-missing` (except the case below), `config-invalid` (as in the other skills); `not-applied` and `required-changed`
 say to run the Init skill, but go on. Run `connect-info`: with `tracker` null, say to run the Connect skill and
 stop. If the Jira tools are not available in this session, say to run the Connect skill (and, in Claude Code, to
-restart the session afterwards) and stop. `tracker.server.readOnly` true means no ticket can be created: say so and
+restart the session afterwards) and stop; from a repository of a workspace, say what *Jira tools missing* below says instead. `tracker.server.readOnly` true means no ticket can be created: say so and
 stop (`draft-tickets` answers `tracker-read-only`).
+
+**Inside a repository of a workspace.** `check-config` answering `config-missing` with `hint.workspaceRoot` means the team's
+setup is one folder up: that folder is the **config root** (`<config root>`) and the one you started in is the **repository**
+(`<repo>`). Then, in this order:
+- Not Claude Code (GitHub Copilot or another agent): stop, and say to start the agent in `<config root>`; from here it
+  finds neither the shared rules nor the Jira server.
+- Run `check-config` again with `--root "<config root>"`, branch on that answer, and pass the same `--root` to every CLI call.
+- Run every git command as `git -C "<repo>" ...`.
+- Join every path the CLI names or accepts (`--file`, `--review`, `.liftoff/...`, the root `AGENTS.md`, a module's folder) to the config root, never to the current directory.
+- Jira tools missing: the server is in the config root's setup but is approved folder by folder. Say to restart Claude Code
+  here and approve `liftoff-jira` when asked (after an earlier refusal, run `claude mcp reset-project-choices` here first);
+  if it is not offered, the Connect skill has to be run from `<config root>`. Never approve it yourself.
 
 ## 2. Where
 

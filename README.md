@@ -282,8 +282,9 @@ It can also do the whole first setup, in any order, and then does what the guide
 
 ## A folder holding several repositories
 
-**LiftOff is made for one repository (a monorepo).** In a folder that holds several repositories and is not one itself,
-building and merge requests do not work across them yet; the Build skill stops and says so.
+**Building is made for one repository (a monorepo).** In a folder that holds several repositories, called here a
+*workspace*, setup, tickets and plans work (from 0.8.0, see below), but building and merge requests do not work across
+repositories yet: the Build skill stops, names the repositories the plan changes and says what you can do.
 
 Both pages say so and offer to make the folder a repository **for the configuration only**. You can skip it (the choice
 stays on your computer; the offer comes back only at the point of saving). On your yes LiftOff:
@@ -312,6 +313,12 @@ plugin switch as the folder's own file. Only what is missing is added: other key
 is, and a file LiftOff cannot read is left alone and named. The product owner's part writes nothing in the repositories.
 Nothing is added for a team that does not use Claude Code.
 
+With the [project brain](#project-brain), each repository also gets a rule that keeps the brain's original sources
+read-only (`Edit(//**/brain/raw/**)`, with your folder's name), because a session started inside a repository does not
+read the folder's settings. It is added where the folder's own settings file has the brain's rule, for Claude Code only.
+From a repository the rule covers any folder of that path on the computer. The Jira server is **not** approved there:
+Claude Code asks each person.
+
 Those files, and the `AGENTS.md` and `CLAUDE.md` of a repository's modules, are not part of the configuration
 repository's save. Both pages list them, repository by repository:
 
@@ -336,7 +343,29 @@ Two things to know:
 
 - The files are on that branch only: switching back removes the new ones from the folder until the merge request is merged.
 - The first time the agent starts inside a repository it asks to approve an import from the folder above (the shared
-  rules). Accept it: a refusal is remembered, and the shared rules then never load there.
+  rules). Accept it: a refusal is remembered, and the shared rules then do not load there. To turn them back on, run
+  `/config` in that repository, switch **External CLAUDE.md includes** on, and start again.
+
+### Planning in a workspace (from 0.8.0)
+
+Start the agent in the folder, or (Claude Code only) inside one of its repositories: Plan, Build and Ticket then use the
+setup one folder up, and keep plans and state there. Plan and Build stop if the shared rules were not loaded. GitHub
+Copilot is started from the folder; Connect, Brain and changes to the setup too.
+
+Every section of a plan changes one repository and says which, on the first line under its heading:
+
+```markdown
+## 2. Show the discount
+Repository: web
+- [ ] ...
+```
+
+`.` stands for the folder itself, when it is a repository (the configuration repository above). A section with no line,
+or with a wrong one, is refused with the repositories it could be, and the agent proposes the correction. The line is
+part of what you approve. Files of a second repository named in a section get a warning.
+
+A repository counts when it is not left out, or holds a module. A folder whose only other repositories are left out and
+hold none stays a monorepo.
 
 **Leaving a repository out.** Every repository is included until you untick it (guide) or leave it out (control panel,
 under the modules). One left out gets nothing, neither the settings file nor the instruction files of a module inside
@@ -410,7 +439,7 @@ brain"), each change shown as a diff.
 page before applying a half-filled setup, and installs and updates now follow the `stable` branch. See
 [`CHANGELOG.md`](CHANGELOG.md), "0.7.1".
 
-**Tested:** 2,180 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
+**Tested:** 2,233 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
 remote. Both parts of the setup guide were driven step by step in a simulated page against the real program, the fake
 Jira and a git remote. By hand, the pages were also checked in a real browser (headless Chrome), with the real macOS
 Keychain and the real `mcp-atlassian` against the fake Jira. Agents have followed the skills against the fakes in
@@ -418,6 +447,10 @@ scripted runs.
 
 **Not tested yet:**
 
+- planning in a workspace with real agents, started in the folder or inside a repository: also that Copilot stops
+  inside one, that the Jira server connects from there once approved, and `claude mcp reset-project-choices` after a
+  refusal (from the documentation); the rule that protects the brain's sources from inside a repository, as LiftOff
+  writes it
 - sharing the setup in a real folder of repositories: the commands against a real GitLab (they were run against local
   remotes), and an agent session started inside a repository that was shared this way
 - a real Jira Data Center, a real GitLab, or a real team using LiftOff day to day

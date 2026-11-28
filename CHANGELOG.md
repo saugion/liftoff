@@ -18,7 +18,20 @@ Releases 0.1 to 0.3 are described by their tags (`v0.1.0`, `v0.3.0`) and by `doc
   included (`liftoff render` too). New section `workspace.exclude` in `liftoff.yaml`, needs
   `plugin.version` 0.8.
 - The product owner's part of the guide now writes nothing inside the repositories.
-- Building across several repositories is still not supported: Build stops there, as before.
+- Building across several repositories is still not supported: Build stops there, and now names the repositories the
+  plan changes and what you can do.
+
+### Planning in a folder of repositories
+
+- Plan, Build and Ticket can start inside a repository (Claude Code): `check-config` reports the setup one folder up as
+  `hint.workspaceRoot`. Plan and Build stop when the shared rules were not loaded there, and say how to turn them on.
+  GitHub Copilot, Connect and Brain are started from the folder.
+- Every plan section names its repository on a `Repository:` line (`.` is the configuration repository). A missing or
+  wrong line is refused with the repositories it could be. `parse-ticket` and `plan` report which module is in which
+  repository, and the merge request command names its description file by its full path.
+- **After the update, a plan already approved in a folder of repositories is refused until its sections have their
+  `Repository:` lines.** A monorepo does not change.
+- With the project brain, each repository also gets the rule that keeps the brain's original sources read-only.
 
 ## 0.7.1
 
