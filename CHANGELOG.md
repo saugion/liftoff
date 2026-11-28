@@ -3,7 +3,10 @@
 Releases 0.1 to 0.3 are described by their tags (`v0.1.0`, `v0.3.0`) and by `docs/decisions/DECISIONS.md`.
 `0.5.0` was never tagged: its content (below) ships in `0.6.0`.
 
-## 0.8.0 (not released yet)
+## 0.8.0
+
+A folder holding several repositories can now be set up, shared and planned in. Building and merge requests still work
+in one repository only.
 
 ### Sharing the setup of a folder of repositories
 
@@ -27,14 +30,18 @@ Releases 0.1 to 0.3 are described by their tags (`v0.1.0`, `v0.3.0`) and by `doc
   `hint.workspaceRoot`. Plan and Build stop when the shared rules were not loaded there, and say how to turn them on.
   GitHub Copilot, Connect and Brain are started from the folder.
 - Every plan section names its repository on a `Repository:` line (`.` is the configuration repository, `none` a
-  section that changes nothing). A missing or
-  wrong line is refused with the repositories it could be. `parse-ticket` and `plan` report which module is in which
-  repository, and the merge request command names its description file by its full path.
+  section that changes nothing). A missing or wrong line is refused with the repositories it could be. `parse-ticket`
+  and `plan` report which module is in which repository, and the merge request command names its description file by
+  its full path.
 - **After the update, a plan already approved in a folder of repositories is refused until its sections have their
   `Repository:` lines.** A monorepo does not change.
 - The setup adds `../.liftoff` to `permissions.additionalDirectories` of each repository, so that Plan and Ticket can
   write there from inside it.
 - With the project brain, each repository also gets the rule that keeps the brain's original sources read-only.
+
+### Smaller changes
+
+- The setup guide says what its Labels field is for: labels added to every merge request.
 
 ## 0.7.1
 
