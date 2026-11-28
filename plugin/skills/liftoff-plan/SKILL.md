@@ -174,6 +174,11 @@ repository with `rootRepository` false need a configuration repository: say so, 
 (the Init skill, "open LiftOff"). The line is part of the approved text, so an approved plan changed this way is approved
 again. Tell the engineer every `repository-left-out` and `repository-mismatch` warning.
 
+When the plan changes more than one repository (`workspace.changed` of `plan --key`), ask once whether one merge request
+has to be merged before another. If so, write one sentence starting `Merge order:` above the first section (for example
+`Merge order: api, then web.`). It is part of the approved text; Build copies it into the descriptions. If not, write
+nothing.
+
 **`verify-first`** (only when `parse-ticket` answers `practices["verify-first"]` as `on` or `nudge`; with `off` skip this paragraph). Every
 acceptance criterion gets a check that is seen to **fail before the code exists**. In the section that implements criterion AC2 write the
 item `- [ ] verify AC2: <command> (red first)`, with the repo's own command from `AGENTS.md`; for a bug write `- [ ] verify repro: <command>`

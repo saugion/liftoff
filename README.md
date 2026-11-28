@@ -282,9 +282,8 @@ It can also do the whole first setup, in any order, and then does what the guide
 
 ## A folder holding several repositories
 
-**Building is made for one repository (a monorepo).** In a folder that holds several repositories, called here a
-*workspace*, setup, tickets and plans work (from 0.8.0, see below), but building and merge requests do not work across
-repositories yet: the Build skill stops, names the repositories the plan changes and says what you can do.
+LiftOff works with one repository (a monorepo) and, from 0.9.0, with a folder that holds several repositories, called
+here a *workspace*: setup, tickets, plans and builds (see below).
 
 Both pages say so and offer to make the folder a repository **for the configuration only**. You can skip it (the choice
 stays on your computer; the offer comes back only at the point of saving). On your yes LiftOff:
@@ -371,6 +370,32 @@ part of what you approve. Files of a second repository named in a section get a 
 A repository counts when it is not left out, or holds a module. A folder whose only other repositories are left out and
 hold none stays a monorepo.
 
+### Building in a workspace (from 0.9.0)
+
+Start Build in the folder. Claude Code can also start it inside a repository, when the plan changes that repository
+alone.
+
+- Every repository the plan changes is checked before anything is written: no uncommitted changes, the target branch
+  is there, the branch name is free. Then one preview and one yes create the **same branch** in each. A repository the
+  plan does not name gets nothing.
+- Each section is one commit in its repository, `<KEY>: section <n>, <title>`. If a section changes another
+  repository, Build stops and asks. A new file that the configuration repository's `.gitignore` keeps out is shown with
+  the lines that let it in; it is never forced.
+- One merge request per repository, with its own description naming the others, from its own template or the folder's.
+  Each command printed starts with `cd` into the repository, so it works from anywhere. **You open them**, and you link
+  them to each other.
+- One preview and one yes push the branches, in the order of the plan or of its `Merge order:` sentence (Plan asks for
+  one when several repositories change; LiftOff does not enforce it). At the first failed push it stops and says which
+  repositories are pushed.
+- A build that stopped resumes from what git says: branches, commits, changes, what is on the server. It asks when they
+  disagree with the plan's ticks, and recreates nothing.
+- The clean review, when on, runs once per repository; a criterion is met when one review says yes and none says no.
+- All repositories share one target branch. Build does not add to the wiki or the handbook there: run the Brain skill
+  from the folder.
+- From inside a repository, the folder's `CONSTRAINTS.md` and merge request template are outside what the repository's
+  settings grant: Claude Code asks you before reading them (in auto mode it may read them without asking). A refused
+  file is named, never read another way.
+
 **Leaving a repository out.** Every repository is included until you untick it (guide) or leave it out (control panel,
 under the modules). One left out gets nothing, neither the settings file nor the instruction files of a module inside
 it, and has no entry in the list; files already written there stay. The choice is shared with the team:
@@ -439,13 +464,11 @@ brain"), each change shown as a diff.
 
 **Built:** Init, Connect, Ticket, Plan, Build and Brain, and the optional extras above.
 
-**New in `v0.8.0`:** [a folder holding several repositories](#a-folder-holding-several-repositories) can be shared and
-planned in. Each repository gets what an agent started inside it needs, Plan and Ticket work from there with Claude
-Code, and every plan section says which repository it changes. Building across repositories is not supported yet. **A
-plan already approved in such a folder has to get its `Repository:` lines and be approved again.** See
-[`CHANGELOG.md`](CHANGELOG.md), "0.8.0".
+**New in `v0.9.0`:** Build works in [a folder holding several repositories](#a-folder-holding-several-repositories):
+the same branch in each repository the plan changes, one commit per section there, one merge request per repository,
+and resume after a stop. See [`CHANGELOG.md`](CHANGELOG.md), "0.9.0".
 
-**Tested:** 2,241 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
+**Tested:** 2,300 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
 remote. Both parts of the setup guide were driven step by step in a simulated page against the real program, the fake
 Jira and a git remote. By hand, the pages were also checked in a real browser (headless Chrome), with the real macOS
 Keychain and the real `mcp-atlassian` against the fake Jira. Agents have followed the skills against the fakes in

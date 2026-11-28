@@ -199,12 +199,12 @@ describe("a folder of repositories", () => {
 });
 
 describe("what the two pages say", () => {
-  it("the control panel offers the repository, creates it on a click, and says what does not work", async () => {
+  it("the control panel offers the repository, creates it on a click, and says how the repositories are built", async () => {
     const root = workspace("panel");
     const { ui } = await server(root);
     const p = await openPanel(join(ROOT, "ui", "page.html"), ui.url);
     expect(p.text).toContain("holds 2 repositories");
-    expect(p.text).toContain("do not work across repositories yet");
+    expect(p.text).toContain("gets its own branch and merge request");
     await p.press("Create the configuration repository");
     expect(p.text).toContain("Configuration repository created");
     expect(p.text).toContain("git remote add origin");
