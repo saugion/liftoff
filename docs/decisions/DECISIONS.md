@@ -428,3 +428,7 @@ and three more requests from the walk-through led to these:
     an interactive session: manual mode asks, auto mode reads, headless refuses. A refusal is named, never worked around.
 114. **The workspace steps are a separate reference file of the Build skill** (product manager), so the monorepo text
     stays as it was.
+115. **Build's `allowed-tools` lets it read its own reference folder** (product manager). A skill's files are not
+    readable without leave, installed plugins included, so every workspace build would have started with a question and
+    a headless one stopped. Probed with and without the rule on a plugin under the cache folder. Chosen over putting
+    the text in `SKILL.md`, which every team would load. Changes one expectation of an existing test (agreed).

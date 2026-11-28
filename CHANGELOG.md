@@ -19,6 +19,8 @@ Build now works in a folder holding several repositories. A monorepo behaves as 
 - Plan asks, when a plan changes several repositories, whether one merge request has to be merged first, and writes a
   `Merge order:` sentence. Nothing enforces it.
 - Build can start inside a repository (Claude Code) only when the plan changes that repository alone.
+- The Build skill now allows itself to read its own reference files, where the workspace steps are: without that,
+  Claude Code asks, and a run that cannot ask stops.
 - Not in this release: the wiki and handbook steps of Build in a workspace (run the Brain skill from the folder), and a
   target branch per repository.
 

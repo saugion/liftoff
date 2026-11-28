@@ -133,7 +133,7 @@ claude plugin install liftoff@liftoff
 A project set up with LiftOff 0.7.0 or older names a tag in its `.claude/settings.json`
 (`extraKnownMarketplaces.liftoff.source.ref`): change it to `stable` there.
 
-To stay on one release instead, use its tag (`saugion/liftoff#v0.8.0`) and move it by hand. `v0.6.0` was the first
+To stay on one release instead, use its tag (`saugion/liftoff#v0.9.0`) and move it by hand. `v0.6.0` was the first
 release with the setup guide; `v0.5.0` was never tagged and its content shipped in `v0.6.0`. Earlier tags (up to
 `v0.4.0`) open Init's chat interview instead of the guide. `v0.6.0` can overwrite a settings file that has comments in
 it: do not stay on it.
@@ -476,8 +476,11 @@ scripted runs.
 
 **Not tested yet:**
 
-- building in a workspace: the branches, pushes and merge request commands against a real GitLab (agents ran them
-  against local remotes and a fake `glab`); GitHub Copilot building from the folder
+- building in a workspace against a real GitLab and a real repository layout; GitHub Copilot building from the folder;
+  an interactive Build session there; a push order that differs from the plan's, leaving a repository out of a preview,
+  and the resume questions other than a ticked section with no commit. Tried: headless agents, with a second agent as
+  the engineer, built across repositories against local remotes and a fake Jira (from the folder, from a repository,
+  resumed, with a refused push, in `manual` mode); the merge request commands ran against a fake `glab`
 - several repositories in one folder: the commands that share a repository's setup against a real GitLab (they were run
   against local remotes); `claude mcp reset-project-choices` after refusing the Jira server (from the documentation); the
   plugin reaching a repository from the published release. Tried: headless agents against the fakes did Plan, Build and
