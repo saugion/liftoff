@@ -12,7 +12,9 @@ describe.each(["plan", "build", "ticket"])("liftoff-%s started inside a reposito
     has(name, "hint.workspaceRoot", '--root "<config root>"', 'git -C "<repo>"', "to the config root, never to the current directory");
   });
   it("stops outside Claude Code and names the folder to start from", () => {
-    has(name, "Not Claude Code (GitHub Copilot or another agent)", "start the agent in `<config root>`");
+    has(name, "**First: only Claude Code goes on from here.**", "GitHub Copilot or any other agent stops now", "no further command", "start the agent in `<config root>`");
+    const text = skill(name);
+    expect(text.indexOf("only Claude Code goes on"), "before any further step").toBeLessThan(text.indexOf('--root "<config root>"'));
   });
   it("says how to approve a Jira server waiting in this folder", () => {
     has(name, "approved folder by folder", "claude mcp reset-project-choices");
@@ -22,6 +24,18 @@ describe.each(["plan", "build", "ticket"])("liftoff-%s started inside a reposito
 describe.each(["connect", "brain"])("liftoff-%s started inside a repository of a workspace", (name) => {
   it("says to start from the root, and changes nothing", () => {
     has(name, "hint.workspaceRoot", "start the agent in that folder");
+  });
+});
+
+describe("liftoff-ticket checks the folder before it asks anything", () => {
+  it("says so at the top of step 1", () => {
+    has("ticket", "Do this whole step first, before you ask the person anything");
+  });
+});
+
+describe("liftoff-plan sends a repository to the agent check from the table itself", () => {
+  it("says there that only Claude Code goes on", () => {
+    has("plan", "| Claude Code only: any other agent stops here.");
   });
 });
 

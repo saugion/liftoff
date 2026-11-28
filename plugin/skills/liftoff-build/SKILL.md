@@ -83,9 +83,13 @@ run Init yourself (`optional-changed`: mention it once and go on), and read the 
 
 **Inside a repository of a workspace.** `check-config` answering `config-missing` with `hint.workspaceRoot` means the team's
 setup is one folder up: that folder is the **config root** (`<config root>`) and the one you started in is the **repository**
-(`<repo>`). Then, in this order:
-- Not Claude Code (GitHub Copilot or another agent): stop, and say to start the agent in `<config root>`; from here it
-  finds neither the shared rules nor the Jira server.
+(`<repo>`).
+
+**First: only Claude Code goes on from here.** GitHub Copilot or any other agent stops now, even though the commands
+would work: no further command, no file read. Say to start the agent in `<config root>` and run this skill there, because
+from a repository it gets neither the shared rules nor the Jira server. Nothing else in this skill applies to it.
+
+Claude Code then, in this order:
 - Run `check-config` again with `--root "<config root>"`, branch on that answer, and pass the same `--root` to every CLI call.
 - Run every git command as `git -C "<repo>" ...`.
 - Join every path the CLI names or accepts (`build.planFile`, `build.mrDescriptionFile`, the brain paths, `--file`, `.liftoff/...`) to the config root, never to the current directory.
