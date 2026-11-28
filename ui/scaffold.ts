@@ -5,6 +5,7 @@ import { brainPaths } from "../src/brain/paths.js";
 import { buildInfo } from "../src/connect/info.js";
 import { inLeftOutRepo } from "../src/render/index.js";
 import type { Config } from "../src/config/index.js";
+import { LIFTOFF_DIR } from "../src/cli/state.js";
 import { INSTALLED_VERSION } from "../src/cli/version.js";
 
 // The files Init used to write by hand, written from the same templates (plugin/skills/liftoff-init/assets) with
@@ -145,10 +146,17 @@ const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typ
 const readableSwitch = (v: Record<string, any> | undefined): v is Record<string, any> =>
   v !== undefined && [v.extraKnownMarketplaces, v.enabledPlugins].every((x) => x === undefined || isRecord(x));
 
-const readableDeny = (v: Record<string, any>) => v.permissions === undefined || (isRecord(v.permissions) && (v.permissions.deny === undefined || Array.isArray(v.permissions.deny)));
+// Plans and state live in the root's .liftoff, one folder above a repository: without this the agent started inside may
+// not write there. Only that folder: the rest of the root, and the other repositories, stay outside.
+const PLANS_FROM_REPO = `../${LIFTOFF_DIR}`;
 
-// Both of what a repository gets: the switch, and the brain's rule when there is one.
-const takes = (v: Record<string, any> | undefined, rule?: string): v is Record<string, any> => readableSwitch(v) && (rule === undefined || readableDeny(v));
+const isList = (v: unknown) => v === undefined || Array.isArray(v);
+const readablePermissions = (v: Record<string, any>) => v.permissions === undefined || (isRecord(v.permissions) && isList(v.permissions.deny) && isList(v.permissions.additionalDirectories));
+
+// All a repository gets: the switch, the plans folder, and the brain's rule when there is one.
+const takes = (v: Record<string, any> | undefined): v is Record<string, any> => readableSwitch(v) && readablePermissions(v);
+
+const permissionsFor = (rule?: string) => ({ additionalDirectories: [PLANS_FROM_REPO], ...(rule !== undefined && { deny: [rule] }) });
 
 // The brain's rule as a repository needs it: its settings are the only ones read there, and a path relative to the root
 // would not reach the root from below, so the rule names the folder wherever it is. Only where the root has its own rule.
@@ -168,17 +176,18 @@ export function repoDenyRule(root: string, config: Config, notices: string[] = [
 export function switchUnread(root: string, repo: string, rule?: string): boolean {
   const file = join(root, repo, ".claude", "settings.json");
   try {
-    if (!isInside(resolveReal(join(root, repo)), resolveReal(file)) || takes(settingsAt(file), rule)) return false;
+    if (!isInside(resolveReal(join(root, repo)), resolveReal(file)) || takes(settingsAt(file))) return false;
     const text = readFileSync(file, "utf8");
-    return !text.includes('"liftoff@liftoff"') || (rule !== undefined && !text.includes(JSON.stringify(rule)));
+    return ["liftoff@liftoff", PLANS_FROM_REPO, ...(rule === undefined ? [] : [rule])].some((x) => !text.includes(JSON.stringify(x)));
   } catch {
     return false;
   }
 }
 
 // The same switch in each repository of a workspace, so that an agent started inside one has the plugin: the root's own
-// LiftOff entry, added only where absent, and the brain's rule (`rule`) when there is one. A repository that cannot take
-// them is named and never stops the others. The Jira server is not approved here: each person does that.
+// LiftOff entry, added only where absent, the root's plans folder, and the brain's rule (`rule`) when there is one. A
+// repository that cannot take them is named and never stops the others. The Jira server is not approved here: each person
+// does that.
 export function repoSettings(root: string, assetsDir: string, repos: string[], byHand: ByHand[], notices: string[], rule?: string): string[] {
   if (repos.length === 0) return [];
   const rel = ".claude/settings.json";
@@ -198,17 +207,16 @@ export function repoSettings(root: string, assetsDir: string, repos: string[], b
         continue;
       }
       const now = settingsAt(file);
-      if (!takes(now, rule)) {
-        byHand.push({ file: name, add: { extraKnownMarketplaces: marketplaces, enabledPlugins: plugins, ...(rule !== undefined && { permissions: { deny: [rule] } }) } });
+      if (!takes(now)) {
+        byHand.push({ file: name, add: { extraKnownMarketplaces: marketplaces, enabledPlugins: plugins, permissions: permissionsFor(rule) } });
         continue;
       }
-      const deny: unknown[] = now.permissions?.deny ?? [];
-      const next = {
-        ...now,
-        extraKnownMarketplaces: { ...marketplaces, ...now.extraKnownMarketplaces },
-        enabledPlugins: { ...plugins, ...now.enabledPlugins },
-        ...(rule !== undefined && !deny.includes(rule) && { permissions: { ...now.permissions, deny: [...deny, rule] } }),
-      };
+      const permissions = { ...now.permissions };
+      for (const [key, add] of Object.entries(permissionsFor(rule))) {
+        const had: unknown[] = permissions[key] ?? [];
+        permissions[key] = [...had, ...add.filter((x) => !had.includes(x))];
+      }
+      const next = { ...now, extraKnownMarketplaces: { ...marketplaces, ...now.extraKnownMarketplaces }, enabledPlugins: { ...plugins, ...now.enabledPlugins }, permissions };
       if (JSON.stringify(next) === JSON.stringify(now)) continue;
       writeJson(root, name, next);
       written.push(name);

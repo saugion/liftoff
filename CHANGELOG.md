@@ -31,6 +31,8 @@ Releases 0.1 to 0.3 are described by their tags (`v0.1.0`, `v0.3.0`) and by `doc
   repository, and the merge request command names its description file by its full path.
 - **After the update, a plan already approved in a folder of repositories is refused until its sections have their
   `Repository:` lines.** A monorepo does not change.
+- The setup adds `../.liftoff` to `permissions.additionalDirectories` of each repository, so that Plan and Ticket can
+  write there from inside it.
 - With the project brain, each repository also gets the rule that keeps the brain's original sources read-only.
 
 ## 0.7.1
