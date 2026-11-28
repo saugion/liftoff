@@ -7,8 +7,8 @@ import { shQuote } from "../src/connect/shell.js";
 import { fill, safeBranch, slugify } from "../src/plan/build.js";
 import { gitInfo } from "./detect.js";
 
-// A "workspace": a folder holding several repositories. LiftOff is made for one repository, so the pages say what does
-// not work there and offer a repository for the setup alone (ui/persist.ts makes it, on a click). Files only, no git call.
+// A "workspace": a folder holding several repositories. The pages say how LiftOff works there and offer a repository for
+// the setup alone (ui/persist.ts makes it, on a click). Files only, no git call.
 export interface ChildRepo { path: string; url?: string }
 export interface Workspace { repos: ChildRepo[]; isRepo: boolean; skipped: boolean }
 export { workspaceRepos } from "../src/cli/workspace.js";
@@ -130,7 +130,7 @@ export function workspaceDoc(repos: ChildRepo[]): string {
     "",
     ...(commands.length > 0 ? ["To set up the same folder on another computer, clone this repository, then run these commands inside it:", "", "```sh", ...commands, "```", ""] : []),
     ...(others.length > 0 ? ["Add these by hand:", "", ...others, ""] : []),
-    "LiftOff is made for one repository: its build and merge request steps do not work across several repositories yet.",
+    "LiftOff plans and builds across these repositories: each one a ticket changes gets its own branch and merge request.",
     "",
   ].join("\n");
 }

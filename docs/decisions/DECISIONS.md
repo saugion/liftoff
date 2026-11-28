@@ -412,3 +412,19 @@ and three more requests from the walk-through led to these:
     claimed to change the configuration repository, and reading another repository raised a warning. A folder called
     `none` keeps that name for itself.
 
+## Building across repositories (0.9.0)
+
+108. **From a repository, Build goes on only when the plan changes that repository alone** (product manager). Writing in
+    a sibling folder from there was not probed; the folder above can build any plan.
+109. **No wiki or handbook step in a workspace** (product manager). The brain lives in the configuration repository, and
+    writing there for a plan that does not name it would break "nothing in a repository the plan does not name".
+110. **One preview and one yes per phase** (branches, pushes), listing every repository; at the first failed push Build
+    stops (product manager).
+111. **`build` stays, `build.repositories` is added.** The command starts with `cd`, since `glab` takes the project from
+    the folder's remote (probed against a stand-in host). The CLI still starts no process.
+112. **State of a resumed build is read from git**, with the section number in each commit subject; there is no state
+    file to disagree with it.
+113. **Files of the root from a repository are read normally, never granted by the setup** (product manager). Probed in
+    an interactive session: manual mode asks, auto mode reads, headless refuses. A refusal is named, never worked around.
+114. **The workspace steps are a separate reference file of the Build skill** (product manager), so the monorepo text
+    stays as it was.

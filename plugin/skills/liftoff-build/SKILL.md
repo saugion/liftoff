@@ -104,16 +104,15 @@ search that file. LiftOff's setup always writes it: if its content is not among 
 team's shared rules are not loaded here; run `claude` in this repository, open `/config`, turn "External CLAUDE.md includes" on, `/exit`, start again, and run
 this skill once more. Do nothing else until then.
 
-**Several repositories.** Build works in one repository, and this check comes before any git command. Run `plan --key <KEY>`
-(step 2). If its answer has `workspace`, stop: say that building across repositories is not supported yet, name the
-repositories the plan changes (`workspace.changed`; `.` is the configuration repository; when `workspace.changed` is empty,
-say the plan changes none) and what they can do now: make
-each section's changes in its repository themselves, with a branch and a merge request there, or wait for the release that
-builds across repositories. A refusal naming a `section` goes to the Plan skill first, which proposes the correction. Stop
-the same way if a module folder further down holds its own `.git` and is **not** listed in the root's `.gitmodules`. Create
-no branch, commit nothing, and do not work inside those repositories.
+**Several repositories.** This check comes before any git command. Run `plan --key <KEY>` (step 2). A refusal naming a
+`section` goes to the Plan skill first, which proposes the correction. If its answer has `workspace`, read
+`references/workspace.md` (relative to the directory this SKILL.md was loaded from) **now** and follow it: it says what
+replaces the rest of this step and steps 4 to 9, and what to do when `workspace.changed` is empty.
 
-Otherwise `git status` must show a clean tree; if not, ask what to do and do nothing
+In every case, stop if a module folder further down holds its own `.git` and is neither listed in the root's
+`.gitmodules` nor one of `workspace.repositories`: create no branch, commit nothing, and do not work inside it.
+
+Without `workspace`, `git status` must show a clean tree; if not, ask what to do and do nothing
 destructive.
 
 ## 2. The plan gate
@@ -141,6 +140,8 @@ A non-null `stream` means a Kanban work stream: no sprint is involved. The ticke
 `build.transitions` only tells you the names the team uses (use them in your messages, never to act).
 
 ## 4. Dry-run 1: the branch
+
+**In a workspace** follow `references/workspace.md` from here on (its steps W1 to W8), not steps 4 to 9 below.
 
 Show what will happen: the branch `build.branch`, created from the current branch (ask which base if it is not
 `build.targetBranch`), and that each plan section will be one commit on it. **Apply on the engineer's yes only.** In

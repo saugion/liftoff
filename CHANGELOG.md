@@ -3,6 +3,25 @@
 Releases 0.1 to 0.3 are described by their tags (`v0.1.0`, `v0.3.0`) and by `docs/decisions/DECISIONS.md`.
 `0.5.0` was never tagged: its content (below) ships in `0.6.0`.
 
+## 0.9.0
+
+Build now works in a folder holding several repositories. A monorepo behaves as before.
+
+- The same branch name in every repository the plan changes, one commit per section in that section's repository, one
+  push preview and one merge request per repository. Each description names the others. You open the merge requests.
+- Everything is checked in every repository before the first write. A change in a repository the section does not name
+  stops Build. At the first failed push it stops and says what is pushed. A stopped build resumes from git.
+- `parse-ticket` in a workspace also answers `build.repositories`, one entry per repository with its template,
+  description file and merge request command. The command starts with `cd` into the repository.
+- The merge request template is looked up in each repository, then in the folder.
+- `clean-review` in a workspace reads one result per changed repository: a criterion is met with at least one `yes` and
+  no `no`.
+- Plan asks, when a plan changes several repositories, whether one merge request has to be merged first, and writes a
+  `Merge order:` sentence. Nothing enforces it.
+- Build can start inside a repository (Claude Code) only when the plan changes that repository alone.
+- Not in this release: the wiki and handbook steps of Build in a workspace (run the Brain skill from the folder), and a
+  target branch per repository.
+
 ## 0.8.0
 
 A folder holding several repositories can now be set up, shared and planned in. Building and merge requests still work

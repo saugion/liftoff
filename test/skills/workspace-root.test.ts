@@ -61,8 +61,8 @@ describe("sections that change nothing", () => {
 });
 
 describe("liftoff-build in a workspace", () => {
-  it("stops before any git command and names the repositories the plan changes", () => {
-    has("build", "building across repositories is not supported yet", "workspace.changed", "what they can do now");
+  it("goes to its workspace steps before any clean-tree check", () => {
+    has("build", "references/workspace.md", "workspace.changed");
     const text = skill("build");
     expect(text.indexOf("Several repositories")).toBeLessThan(text.indexOf("`git status` must show a clean tree"));
   });
