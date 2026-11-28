@@ -480,7 +480,8 @@ scripted runs.
   an interactive Build session there; a push order that differs from the plan's, leaving a repository out of a preview,
   and the resume questions other than a ticked section with no commit. Tried: headless agents, with a second agent as
   the engineer, built across repositories against local remotes and a fake Jira (from the folder, from a repository,
-  resumed, with a refused push, in `manual` mode); the merge request commands ran against a fake `glab`
+  resumed, with a refused push, in `manual` mode); the merge request commands ran against a fake `glab`; with the plugin
+  installed from the branch on GitHub, Claude Code let the Build skill read its workspace steps without asking
 - several repositories in one folder: the commands that share a repository's setup against a real GitLab (they were run
   against local remotes); `claude mcp reset-project-choices` after refusing the Jira server (from the documentation); the
   plugin reaching a repository from the published release. Tried: headless agents against the fakes did Plan, Build and
