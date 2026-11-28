@@ -363,7 +363,8 @@ Repository: web
 - [ ] ...
 ```
 
-`.` stands for the folder itself, when it is a repository (the configuration repository above). A section with no line,
+`.` stands for the folder itself, when it is a repository (the configuration repository above). A section that changes
+nothing (reading, checking, notes under `.liftoff/`) says `Repository: none`. A section with no line,
 or with a wrong one, is refused with the repositories it could be, and the agent proposes the correction. The line is
 part of what you approve. Files of a second repository named in a section get a warning.
 
@@ -442,7 +443,7 @@ brain"), each change shown as a diff.
 page before applying a half-filled setup, and installs and updates now follow the `stable` branch. See
 [`CHANGELOG.md`](CHANGELOG.md), "0.7.1".
 
-**Tested:** 2,237 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
+**Tested:** 2,241 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
 remote. Both parts of the setup guide were driven step by step in a simulated page against the real program, the fake
 Jira and a git remote. By hand, the pages were also checked in a real browser (headless Chrome), with the real macOS
 Keychain and the real `mcp-atlassian` against the fake Jira. Agents have followed the skills against the fakes in
@@ -452,9 +453,10 @@ scripted runs.
 
 - planning in a workspace beyond scripted runs. Headless agents against the fakes did Plan, Build and Ticket from a
   repository, could not edit the brain's sources there, and reached Jira with the approval stood in for. Copilot's
-  command line stopped inside a repository after a fix, tried on a small model only. Not tried: an interactive session
-  (the Jira approval and the folder-trust dialog included), `claude mcp reset-project-choices` after a refusal (from the
-  documentation), the plugin coming from a repository's own settings, Copilot in VS Code or IntelliJ
+  command line stopped inside a repository after a fix, tried on a small model only. By hand, on a copy of a real workspace with a local build of this version: the
+  setup, and an interactive session inside a repository (folder trust, the plugin from the repository's settings, the
+  import and Jira approvals, a plan). Not tried: `claude mcp reset-project-choices` after a refusal (from the
+  documentation), the plugin from the published release, Copilot in VS Code or IntelliJ
 - sharing the setup in a real folder of repositories: the commands against a real GitLab (they were run against local
   remotes), and an agent session started inside a repository that was shared this way
 - a real Jira Data Center, a real GitLab, or a real team using LiftOff day to day

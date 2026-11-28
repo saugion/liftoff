@@ -138,6 +138,12 @@ describe("the plans folder of the root, from each repository", () => {
   });
 });
 
+describe("the guide's labels field", () => {
+  it("says what the labels are for", () => {
+    expect(readFileSync(join(ROOT, "ui", "wizard.html"), "utf8")).toContain("Labels added to every merge request. Comma separated, optional.");
+  });
+});
+
 describe("both pages say what is written", () => {
   it.each(["page.html", "wizard.html"])("%s names the rule and how to turn a refused import back on", (file) => {
     const page = readFileSync(join(ROOT, "ui", file), "utf8");

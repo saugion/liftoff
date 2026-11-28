@@ -407,4 +407,8 @@ and three more requests from the walk-through led to these:
     `../.liftoff` to the repository's `permissions.additionalDirectories`; Claude Code applies it after the folder is
     trusted. Given up: the repository's committed settings point one level above it, wherever it was cloned. Changes
     what six tests of the repository settings expect (agreed).
+107. **`Repository: none` for a section that changes nothing** (product manager, 2026-11-28, from a try on a real
+    workspace). An investigation had to name a repository for sections that only read; the agent chose `.`, so the plan
+    claimed to change the configuration repository, and reading another repository raised a warning. A folder called
+    `none` keeps that name for itself.
 

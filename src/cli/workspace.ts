@@ -10,6 +10,8 @@ import { CONFIG_FILE } from "./validate.js";
 
 // The name of the configuration repository, the root's own, in a plan's `Repository:` line.
 export const ROOT_REPOSITORY = ".";
+// What a section that changes nothing says there: reading, checking, notes under .liftoff/. A folder of that name wins.
+export const NO_REPOSITORY = "none";
 
 // The folders .gitmodules lists: they are part of the root's repository, not repositories of the workspace.
 function submodules(root: string): Set<string> {
