@@ -468,7 +468,7 @@ brain"), each change shown as a diff.
 the same branch in each repository the plan changes, one commit per section there, one merge request per repository,
 and resume after a stop. See [`CHANGELOG.md`](CHANGELOG.md), "0.9.0".
 
-**Tested:** 2,309 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
+**Tested:** more than 2,000 automated tests, including end-to-end runs against a fake Jira, a fake `glab` and a real git
 remote. Both parts of the setup guide were driven step by step in a simulated page against the real program, the fake
 Jira and a git remote. By hand, the pages were also checked in a real browser (headless Chrome), with the real macOS
 Keychain and the real `mcp-atlassian` against the fake Jira. Agents have followed the skills against the fakes in
