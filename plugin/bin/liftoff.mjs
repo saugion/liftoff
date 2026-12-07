@@ -18755,6 +18755,11 @@ function checkTicket(raw, index, tracker, info, mods = { modules: /* @__PURE__ *
   }
   const ok = errors.length === 0;
   const additional = { ...type?.createFields ?? {}, ...isObj4(fields) ? fields : {} };
+  const criteriaMap = type?.readingMap.acceptanceCriteria;
+  if (criteriaMap && "field" in criteriaMap && typeof description === "string" && additional[criteriaMap.field] === void 0) {
+    const criteria = underHeading(description, "Acceptance criteria");
+    if (criteria) additional[criteriaMap.field] = criteria;
+  }
   if (isEpic && tracker.epicNameField && additional[tracker.epicNameField] === void 0 && typeof summary === "string") additional[tracker.epicNameField] = summary.trim();
   const allLabels = Array.isArray(labels) ? [.../* @__PURE__ */ new Set([...labels, ...type && isCustomType(type) ? [typeLabel(type)] : []])] : [];
   if (allLabels.length > 0) additional.labels = allLabels;
