@@ -3,7 +3,7 @@
 import { isCustomType, jiraTypeOf, typeLabel, type IssueType, type ProjectInfo, type TrackerConfig } from "../config/index.js";
 import { secretGuard } from "../config/secrets.js";
 import { checkPo, type PoField, type PoStatus } from "./review.js";
-import { headingTitles } from "./ticket.js";
+import { headingTitles, underHeading } from "./ticket.js";
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -94,6 +94,13 @@ export function checkTicket(raw: unknown, index: number, tracker: TrackerConfig,
 
   const ok = errors.length === 0;
   const additional: Json = { ...(type?.createFields ?? {}), ...(isObj(fields) ? fields : {}) };
+  // A type whose reading map takes the acceptance criteria from a field: the field is filled from the description's criteria section, so
+  // Plan finds them where the map says (it reads a mapped field only, never the heading). A field the draft sets itself is left as it is.
+  const criteriaMap = type?.readingMap.acceptanceCriteria;
+  if (criteriaMap && "field" in criteriaMap && typeof description === "string" && additional[criteriaMap.field] === undefined) {
+    const criteria = underHeading(description, "Acceptance criteria");
+    if (criteria) additional[criteriaMap.field] = criteria;
+  }
   if (isEpic && tracker.epicNameField && additional[tracker.epicNameField] === undefined && typeof summary === "string") additional[tracker.epicNameField] = summary.trim(); // the epic's own name: its summary, unless the draft gave `fields`
   // a type the team named itself is created as its Jira type plus a label, which is how it is recognised again
   const allLabels = Array.isArray(labels) ? [...new Set([...(labels as string[]), ...(type && isCustomType(type) ? [typeLabel(type)] : [])])] : [];
