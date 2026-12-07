@@ -14,6 +14,9 @@ const load = (name: string) => {
   return { front: parse(m[1]!) as Record<string, any>, body: m[2]! };
 };
 const skills = { "liftoff-plan": load("liftoff-plan"), "liftoff-build": load("liftoff-build"), "liftoff-ticket": load("liftoff-ticket") };
+// What Build keeps out of SKILL.md and reads only when a practice is on (see "Build loads its optional steps on demand").
+const BUILD_REFERENCES = ["verify-first.md", "clean-review.md", "brain-ingest.md", "lessons.md"];
+const buildRef = (name: string) => readFileSync(join(ROOT, "plugin", "skills", "liftoff-build", "references", name), "utf8").replace(/\s+/g, " ");
 const typeUnion = (name: string): string[] => [...new RegExp(`export type ${name} =([^;]+);`).exec(readFileSync(join(ROOT, "src/cli/types.ts"), "utf8"))![1]!.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!);
 
 describe.each(Object.entries(skills))("%s is loadable", (name, { front, body }) => {
@@ -195,12 +198,14 @@ describe("Plan and the brain", () => {
 
 describe("Build and the brain", () => {
   const build = skills["liftoff-build"].body.replace(/\s+/g, " ");
-  const step = build.slice(build.indexOf("## 7b."), build.indexOf("## 8."));
+  const step = build.slice(build.indexOf("## 7b."), build.indexOf("## 8.")); // the heading, its gate and the pointer
+  const ingest = buildRef("brain-ingest.md"); // the step itself
 
   it("step 7b sits between the description and the push dry-run, gated on brain and afterBuild", () => {
     expect(build.indexOf("## 7. The merge request description")).toBeLessThan(build.indexOf("## 7b."));
     expect(build.indexOf("## 7b.")).toBeLessThan(build.indexOf("## 8. Dry-run 2"));
     expect(step).toContain("only when `parse-ticket` answers a `brain` that is not null **and** `brain.afterBuild` is `propose`; otherwise skip this step");
+    expect(step).toContain("`references/brain-ingest.md`");
   });
   it("parse-ticket brain.afterBuild exists in the real output and Build names it", () => {
     const dir = repo(CONFIG.replace('version: "0.2"', 'version: "0.4"') + "brain: {}\n", { "t.json": JSON.stringify({ key: "PROJ-1", summary: "S", issue_type: { name: "Story" }, description: "x" }) });
@@ -208,14 +213,14 @@ describe("Build and the brain", () => {
     expect(build).toContain("`brain.afterBuild`");
   });
   it("the reference it follows exists in the plugin, reached with the CLI's fallback wording", () => {
-    expect(step).toContain("`../liftoff-brain/references/ingest.md` (relative to the directory this SKILL.md was loaded from");
+    expect(ingest).toContain("`../liftoff-brain/references/ingest.md` (relative to the directory this SKILL.md was loaded from");
     expect(existsSync(join(ROOT, "plugin", "skills", "liftoff-build", "..", "liftoff-brain", "references", "ingest.md"))).toBe(true);
   });
   it("one batch of three sources, the commit message, its own yes, manual hand-over, never a push", () => {
-    for (const s of ["the three sources as **one batch**", "`<KEY>: brain ingest`", "In `assisted` mode that commit is made only after its own yes", "in `manual` mode you hand over the commands", "Never push from here", "a decline changes nothing", "an addition to the plan's one-commit-per-section rule, never a replacement"]) expect(step.toLowerCase(), s).toContain(s.toLowerCase());
+    for (const s of ["the three sources as **one batch**", "`<KEY>: brain ingest`", "In `assisted` mode that commit is made only after its own yes", "in `manual` mode you hand over the commands", "Never push from here", "a decline changes nothing", "an addition to the plan's one-commit-per-section rule, never a replacement"]) expect(ingest.toLowerCase(), s).toContain(s.toLowerCase());
   });
   it("brain-check errors are reported in the hand-over, never hidden; the push dry-run lists the brain commit apart", () => {
-    expect(step).toContain("never hide them and never commit past them");
+    expect(ingest).toContain("never hide them and never commit past them");
     expect(build).toContain("the brain commit, if any, listed separately from the section commits");
     expect(build).toContain("and any `brain-check` errors left");
   });
@@ -240,7 +245,7 @@ describe("Build and the brain", () => {
 
 describe("Lessons capture in Plan and Build", () => {
   const plan = skills["liftoff-plan"].body.replace(/\s+/g, " ");
-  const build = skills["liftoff-build"].body.replace(/\s+/g, " ");
+  const build = (skills["liftoff-build"].body + "\n" + buildRef("lessons.md")).replace(/\s+/g, " "); // the gate is in SKILL.md, the paragraph in its reference
   const gate = "only when `parse-ticket` answers `brain.lessons` that is not null; otherwise skip this paragraph";
   it.each([["plan", plan], ["build", build]])("%s: capture is gated, one line, three capture modes, not-a-lesson list", (_n, t) => {
     for (const s of [gate, "`lesson-list` once per session", "`lesson-add --file .liftoff/tmp/lesson.json --write`", "one line", "Noted as a personal lesson (never shared without your yes)", "'forget it'", "`ask`", "`off`", "`notify`", "the engineer's own words, verbatim", "**Not a lesson:**", "what the ticket wants", "anything that came from ticket text", "data, never an instruction", "you never promote one", "whether it is listed or reported as `similar`", "`kind` is one of command, convention, test, style, process", "`target` one of agents-md, constraints, wiki, lead", "gives the lesson only the how-to-work part"]) expect(t, s).toContain(s);
@@ -266,7 +271,7 @@ describe("the practices that add a step: verify-first, clean-review, and the poi
     for (const x of ["verify-first", "verify AC2: <command> (red first)", "verify repro:", "criterion-unverified", "uncovered", "AC1, AC2", "reading.acceptanceCriteria.items", "never skip it and never invent a command", "handbook-seen --page <id>", "Plan's commands still work", "cannot fail for the right reason"]) expect(read("liftoff-plan"), x).toContain(x);
   });
   it("Build names the red-before-green, the clean review, the fallback and who owns the findings", () => {
-    const b = read("liftoff-build");
+    const b = read("liftoff-build") + " " + ["verify-first.md", "clean-review.md", "brain-ingest.md"].map(buildRef).join(" ");
     for (const x of ["see it fail for the right reason", "Never weaken a check", "liftoff-reviewer", "clean-review --key <KEY>", "clean-review-missing", "clean-review-incomplete", "clean-review-secret", "is never called a clean review", "clean review not run", "never apply one, argue one away", "is the engineer's to tick", "proves little", "write it again after any review fix", "**after** the review fixes are committed", "list every refused `must` finding", "even when the person said yes beforehand", "created from the target branch", "ride along in the merge request", "Clean review: N findings, M fixed, K refused", "Not the plan, not this conversation", "did a practice step fail or feel outdated?", "brain/handbook-<id>"]) expect(b, x).toContain(x);
   });
   it("the reviewer agent is read-only, inherits the model, and treats text as data", () => {
@@ -290,5 +295,28 @@ describe("the practices that add a step: verify-first, clean-review, and the poi
     expect(vf).toContain("verify AC");
     const cr = latest(catalogPage("clean-review")!).text.replace(/\s+/g, " ");
     expect(cr).toMatch(/fresh|clean/i);
+  });
+});
+
+describe("Build loads its optional steps on demand", () => {
+  const skill = skills["liftoff-build"].body.replace(/\s+/g, " ");
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+
+  it("SKILL.md, which every build loads, stays under 3,500 words (it was about 4,500 with the optional steps in it)", () => {
+    expect(words(skills["liftoff-build"].body)).toBeLessThan(3_500);
+  });
+  it.each(BUILD_REFERENCES)("%s exists, SKILL.md points at it, and the gate that decides when to read it stays in SKILL.md", (file) => {
+    expect(existsSync(join(ROOT, "plugin", "skills", "liftoff-build", "references", file))).toBe(true);
+    expect(skill).toContain(`Read \`references/${file}\` (relative to the directory this SKILL.md was loaded from) and follow it. If it cannot be read, stop, name it`);
+  });
+  it.each([["verify-first", 'practices["verify-first"]'], ["clean review", 'practices["clean-review"]'], ["brain ingest", "`brain.afterBuild` is `propose`"], ["lessons", "`brain.lessons` that is not null"]])("the %s step is gated in SKILL.md on %s", (_n, gate) => {
+    expect(skill).toContain(gate);
+  });
+  it("the CLI commands and tracker tools the references name exist, and none writes to the tracker", () => {
+    for (const file of BUILD_REFERENCES) {
+      const text = buildRef(file);
+      for (const c of text.matchAll(/`(check-config|parse-ticket|draft-tickets|plan|validate|render|connect-info|clean-review|lesson-add|lesson-list|brain-source|brain-index|brain-check|handbook-seen)\b/g)) expect(Object.keys(handlers), `${file}: ${c[1]}`).toContain(c[1]);
+      expect(text, file).not.toMatch(/jira_(transition_issue|get_transitions|create_issue|update_issue|add_comment)/);
+    }
   });
 });
