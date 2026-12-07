@@ -105,7 +105,7 @@ out-of-scope stay in the words and the language they used: never translate them,
 whether they want to reword them themselves. The type decides what you ask:
 Epic and Story ask **why** (who is it for, what changes for them) and **out of scope** (what we are not doing); a
 Task asks the why and takes an out-of-scope if the person has one; a Bug asks neither (its steps, expected and actual
-behaviour are the facts below). If the person's first message already answers one, quote it back to them and do not
+behaviour are the facts below). A type with a `jiraType` asks what that Jira type asks. If the person's first message already answers one, quote it back to them and do not
 ask again. If they do not answer, or say they do not know, that answer is `_TBD_`: **never write it for them**. If they hand it back ("you decide", "put whatever makes sense"), say once that this one is theirs to decide and ask again; a second hand-back is `_TBD_` too. Say
 that the ticket will carry a visible `_TBD_` and that the engineer will be asked to settle it before planning.
 
@@ -158,7 +158,7 @@ ticket in the batch, in the order of the drafts, an empty `assumptions` list whe
 Show each ticket in two groups: **what you told me** (the why and the out-of-scope, word for word) and **what I
 assumed** (the numbered list). Ask the person to answer in one message ("1 ok, 2 change to 48 hours, 3 drop"). Write each
 answer into the review file as `"answer": "confirmed"`, `"changed"` (with `"final"`: the text they want) or `"dropped"`,
-and change the description to match (a dropped assumption leaves the ticket; a changed one carries the new text). If a ticket
+and change the description to match (a dropped assumption leaves the ticket; a changed one carries the new text). Copy each assumption's `text` from the description, word for word: `draft-tickets` warns `assumption-not-in-description` for a confirmed or changed one whose text is not in it, and `assumption-still-in-description` for a dropped one that still is. If a ticket
 needs more than a handful of assumptions, say the ticket is probably too big and offer to split it before asking for
 that many confirmations. **An assumption the person did not answer is never a yes**: ask again.
 
