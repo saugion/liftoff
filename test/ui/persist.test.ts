@@ -1,12 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { previewSave, recordWritten, save } from "../../ui/persist.js";
-import { tempDir } from "../helpers.js";
+import { GIT_ISOLATION, tempDir } from "../helpers.js";
 
 // What saving the setup may do to a person's git, in the situations a real repository is in.
-const env = { ...process.env, GIT_AUTHOR_NAME: "T", GIT_AUTHOR_EMAIL: "t@e.c", GIT_COMMITTER_NAME: "T", GIT_COMMITTER_EMAIL: "t@e.c", GIT_CONFIG_NOSYSTEM: "1" };
+const env = { ...process.env, GIT_AUTHOR_NAME: "T", GIT_AUTHOR_EMAIL: "t@e.c", GIT_COMMITTER_NAME: "T", GIT_COMMITTER_EMAIL: "t@e.c", ...GIT_ISOLATION };
+// The code under test runs git with this process's own environment, so the isolation has to be there too.
+const before = Object.fromEntries(Object.keys(GIT_ISOLATION).map((k) => [k, process.env[k]]));
+beforeAll(() => void Object.assign(process.env, GIT_ISOLATION));
+afterAll(() => { for (const [k, v] of Object.entries(before)) v === undefined ? delete process.env[k] : (process.env[k] = v); });
 const git = (cwd: string, ...a: string[]) => execFileSync("git", a, { cwd, env, encoding: "utf8" }).trim();
 const put = (root: string, rel: string, text = "x\n") => {
   mkdirSync(join(root, rel, ".."), { recursive: true });
