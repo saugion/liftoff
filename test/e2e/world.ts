@@ -197,3 +197,12 @@ export class McpClient {
   }
   close() { this.proc.stdin!.end(); this.proc.kill(); }
 }
+
+// The control panel keeps the Jira token in the macOS keychain and runs `security` there; elsewhere it has no keychain.
+// These tests put a fake `security` on the PATH and run in-process on any system, so they pretend to be a Mac.
+// The returned function puts the real platform back.
+export function pretendMac(): () => void {
+  const real = Object.getOwnPropertyDescriptor(process, "platform")!;
+  Object.defineProperty(process, "platform", { value: "darwin" });
+  return () => Object.defineProperty(process, "platform", real);
+}

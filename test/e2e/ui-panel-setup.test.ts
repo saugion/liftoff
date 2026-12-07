@@ -4,24 +4,27 @@ import { execFileSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startUi, type UiServer } from "../../ui/server.js";
 import { checkConfig } from "../../src/cli/check.js";
-import { FAKES, runDir, startJira, ROOT, type FakeJira } from "./world.js";
+import { FAKES, pretendMac, runDir, startJira, ROOT, type FakeJira } from "./world.js";
 import { openPanel } from "./page-driver.js";
 
 // The control panel as the first setup: it must do what the guide does, on a folder that already holds projects.
 const TOKEN = "panel-PAT-9f8e7d6c-do-not-leak";
 const PAGE = join(ROOT, "ui", "page.html");
 let jira: FakeJira, dir: string;
+let restorePlatform: () => void = () => {};
 const saved = { PATH: process.env.PATH, FAKE_KEYCHAIN_FILE: process.env.FAKE_KEYCHAIN_FILE, LIFTOFF_JIRA_TOKEN: process.env.LIFTOFF_JIRA_TOKEN };
 const open: UiServer[] = [];
 
 beforeAll(async () => {
   dir = runDir("ui-panel-setup");
   process.env.PATH = `${FAKES}:${process.env.PATH}`;
+  restorePlatform = pretendMac();
   process.env.FAKE_KEYCHAIN_FILE = join(dir, "keychain");
   delete process.env.LIFTOFF_JIRA_TOKEN; // the person has no token on this computer yet
   jira = await startJira(dir, [TOKEN], { fresh: false });
 });
 afterAll(async () => {
+  restorePlatform();
   Object.assign(process.env, saved);
   for (const k of ["FAKE_KEYCHAIN_FILE", "LIFTOFF_JIRA_TOKEN"] as const) if (saved[k] === undefined) delete process.env[k];
   for (const u of open) await u.close();

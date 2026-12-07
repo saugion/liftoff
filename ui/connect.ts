@@ -43,16 +43,21 @@ const run = (cmd: string, args: string[], input?: string): Promise<{ code: numbe
 // Whether the environment already holds a token. The pages are told only this, never the value.
 export const tokenInEnv = () => Boolean(process.env[TOKEN_ENV]);
 
+// Only macOS has the keychain LiftOff uses. Elsewhere (Linux, Windows) the supported way to give LiftOff the Jira token
+// is the LIFTOFF_JIRA_TOKEN environment variable, and nothing is ever saved: no `security` is run, no silent failure.
+export const hasKeychain = () => process.platform === "darwin";
+
 // The token already on this machine: the environment first, then the keychain. Nothing else.
 export async function storedToken(u: URL): Promise<string | undefined> {
   const env = process.env[TOKEN_ENV];
   if (env) return env;
+  if (!hasKeychain()) return undefined;
   const r = await run("security", ["find-generic-password", "-a", userInfo().username, "-s", service(u), "-w"]);
   return r.code === 0 && r.out.trim() ? r.out.replace(/\r?\n$/, "") : undefined;
 }
 
 export async function saveToken(u: URL, token: string): Promise<boolean> {
-  if (!TOKEN_OK.test(token)) return false;
+  if (!TOKEN_OK.test(token) || !hasKeychain()) return false;
   // `security -i` takes its commands from stdin, so the secret is in no process argument
   const r = await run("security", ["-i"], `add-generic-password -U -a "${userInfo().username}" -s "${service(u)}" -w "${token}"\n`);
   return r.code === 0;
@@ -96,7 +101,7 @@ function get(u: URL, path: string, token: string, insecure: boolean): Promise<Re
 
 // One GET, with a failure told in the user's terms. `token` may come from the page (first time) or the keychain.
 async function ask(u: URL, path: string, token: string | undefined, insecure: boolean): Promise<Result<{ reply: Reply }>> {
-  if (!token) return fail("no-token", "No Jira token yet.");
+  if (!token) return fail("no-token", hasKeychain() ? "No Jira token yet." : `This computer has no keychain for LiftOff to use. Set the ${TOKEN_ENV} environment variable to your Jira token where you start Claude Code and this page, then start this page again.`);
   try {
     return { ok: true, reply: await get(u, path, token, insecure) };
   } catch (e) {

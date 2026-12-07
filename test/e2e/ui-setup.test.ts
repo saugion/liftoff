@@ -4,13 +4,14 @@ import { parse, stringify } from "yaml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { validateConfig } from "../../src/config/index.js";
 import { startUi, type UiServer } from "../../ui/server.js";
-import { FAKES, git, liftoff, startJira, runDir, write, ROOT, textFiles, type FakeJira } from "./world.js";
+import { FAKES, pretendMac, git, liftoff, startJira, runDir, write, ROOT, textFiles, type FakeJira } from "./world.js";
 
 // The guided setup, end to end: a product owner who knows nothing technical, then the technical lead. A real git
 // repo with a bare remote, the fake Jira over HTTPS with a certificate nobody trusts, the fake keychain.
 const TOKEN = "setup-PAT-9b1d7e42-do-not-leak";
 const ASSETS = join(ROOT, "plugin", "skills", "liftoff-init", "assets");
 let dir: string, root: string, remote: string, jira: FakeJira, ui: UiServer, base: string, token: string, keychain: string;
+let restorePlatform: () => void = () => {};
 const saved = { PATH: process.env.PATH, FAKE_KEYCHAIN_FILE: process.env.FAKE_KEYCHAIN_FILE, LIFTOFF_JIRA_TOKEN: process.env.LIFTOFF_JIRA_TOKEN };
 
 const call = async (method: string, path: string, body?: unknown) => {
@@ -23,6 +24,7 @@ beforeAll(async () => {
   dir = runDir("ui-setup");
   keychain = join(dir, "keychain");
   process.env.PATH = `${FAKES}:${process.env.PATH}`; // the fake `security` (the real one would touch the developer's keychain)
+  restorePlatform = pretendMac();
   process.env.FAKE_KEYCHAIN_FILE = keychain;
   delete process.env.LIFTOFF_JIRA_TOKEN;
   jira = await startJira(dir, [TOKEN], { fresh: false });
@@ -46,6 +48,7 @@ beforeAll(async () => {
   token = u.searchParams.get("t")!;
 });
 afterAll(async () => {
+  restorePlatform();
   Object.assign(process.env, saved);
   for (const k of ["FAKE_KEYCHAIN_FILE", "LIFTOFF_JIRA_TOKEN"] as const) if (saved[k] === undefined) delete process.env[k];
   await ui.close();
