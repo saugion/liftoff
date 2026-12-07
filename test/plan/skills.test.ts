@@ -14,9 +14,10 @@ const load = (name: string) => {
   return { front: parse(m[1]!) as Record<string, any>, body: m[2]! };
 };
 const skills = { "liftoff-plan": load("liftoff-plan"), "liftoff-build": load("liftoff-build"), "liftoff-ticket": load("liftoff-ticket") };
-// What Build keeps out of SKILL.md and reads only when a practice is on (see "Build loads its optional steps on demand").
-const BUILD_REFERENCES = ["verify-first.md", "clean-review.md", "brain-ingest.md", "lessons.md"];
+// What Build keeps out of SKILL.md and reads only when a practice is on or something leaves the straight path (see "Build loads its optional steps on demand").
+const BUILD_REFERENCES = ["verify-first.md", "clean-review.md", "brain-ingest.md", "lessons.md", "inside-repository.md", "edge-cases.md"];
 const buildRef = (name: string) => readFileSync(join(ROOT, "plugin", "skills", "liftoff-build", "references", name), "utf8").replace(/\s+/g, " ");
+const buildFlat = () => (skills["liftoff-build"].body.replace(/\s+/g, " ") + " " + BUILD_REFERENCES.map(buildRef).join(" ")); // SKILL.md and what it reads on demand
 const typeUnion = (name: string): string[] => [...new RegExp(`export type ${name} =([^;]+);`).exec(readFileSync(join(ROOT, "src/cli/types.ts"), "utf8"))![1]!.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]!);
 
 describe.each(Object.entries(skills))("%s is loadable", (name, { front, body }) => {
@@ -79,11 +80,11 @@ describe("the rules are written", () => {
     for (const s of ["no tracker write", "invent acceptance criteria", "One approval for the whole plan", "only the engineer's yes counts", "departs from a criterion"]) expect(flat("liftoff-plan"), s).toContain(s);
   });
   it("Build: gate, dry-runs, no merge request, no ticket writes", () => {
-    for (const s of ["build only from an approved, unchanged plan", "Dry-run 1", "Dry-run 2", "Never:", "merge", "force-push", "open the merge request (not even with `build.mrCreate`", "move, transition, comment on or edit the ticket", "write to the tracker at all", "Never run `build.mrCreate` yourself and never touch the ticket"]) expect(flat("liftoff-build"), s).toContain(s);
-    for (const s of ["no force-push, no other remote or branch name", "Retrying the same push needs a new yes", "the configured template is missing", "contradicts an acceptance criterion", "anything that contradicts a criterion", "decline in one line (it is in the Never list)", "change git config", "a push that failed", "mr-template-missing", "mention it once and go on", "records a deviation only", "the same advice holds", "also when the file exists", "the saved file can be stale", "Do the same read and comparison again before the push dry-run"]) expect(flat("liftoff-build"), s).toContain(s);
+    for (const s of ["build only from an approved, unchanged plan", "Dry-run 1", "Dry-run 2", "Never:", "merge", "force-push", "open the merge request (not even with `build.mrCreate`", "move, transition, comment on or edit the ticket", "write to the tracker at all", "Never run `build.mrCreate` yourself and never touch the ticket"]) expect(buildFlat(), s).toContain(s);
+    for (const s of ["no force-push, no other remote or branch name", "Retrying the same push needs a new yes", "the configured template is missing", "contradicts an acceptance criterion", "anything that contradicts a criterion", "decline in one line (it is in the Never list)", "change git config", "a push that failed", "mr-template-missing", "mention it once and go on", "records a deviation only", "the same advice holds", "also when the file exists", "the saved file can be stale", "Do the same read and comparison again before the push dry-run"]) expect(buildFlat(), s).toContain(s);
   });
   it("Build: a broken repo check, a check-only section, a Note: line", () => {
-    const f = flat("liftoff-build");
+    const f = buildFlat();
     for (const x of ["closest equivalent", "never make an empty one", "does not count as content", "accept the equivalent command", "one combined commit", "decline in one line", "intentionally red commit", "never insist", "create the folder if it does not exist", "before starting each section and before each commit", "Never approve a plan yourself", "a resume"]) expect(f, x).toContain(x);
   });
   it("Plan: writes the plan after the answers, shows the outline with the questions, handles field-missing", () => {
@@ -233,9 +234,11 @@ describe("Build and the brain", () => {
     expect(build).toContain("rewrite history (squash, rebase, amend)");
     expect(build).toContain("**If the engineer asks you to squash, rebase or amend commits**, decline in one line: rewriting history is theirs (in every git mode)");
   });
-  it("a section commit whose repo check needs a later section is not a surprise", () => {
-    expect(build).toContain("when a repo check can only pass after a later section (it needs a file that section creates)");
-    expect(build).toContain("say so in the push dry-run or the hand-over");
+  it("a section commit whose repo check needs a later section is not a surprise (the rule is in the reference step 5 sends to)", () => {
+    const edge = buildRef("edge-cases.md");
+    expect(edge).toContain("when a repo check can only pass after a later section (it needs a file that section creates)");
+    expect(edge).toContain("say so in the push dry-run or the hand-over");
+    expect(build).toContain("the plan starts with failing tests, or a repo check can only pass after a later section");
   });
   it("the brain commands it names exist", () => {
     for (const c of ["brain-source", "brain-index", "brain-check"]) expect(Object.keys(handlers)).toContain(c);
@@ -302,14 +305,14 @@ describe("Build loads its optional steps on demand", () => {
   const skill = skills["liftoff-build"].body.replace(/\s+/g, " ");
   const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
 
-  it("SKILL.md, which every build loads, stays under 3,500 words (it was about 4,500 with the optional steps in it)", () => {
-    expect(words(skills["liftoff-build"].body)).toBeLessThan(3_500);
+  it("SKILL.md, which every build loads, stays under 2,900 words (it was about 4,500 with the optional steps in it)", () => {
+    expect(words(skills["liftoff-build"].body)).toBeLessThan(2_900);
   });
   it.each(BUILD_REFERENCES)("%s exists, SKILL.md points at it, and the gate that decides when to read it stays in SKILL.md", (file) => {
     expect(existsSync(join(ROOT, "plugin", "skills", "liftoff-build", "references", file))).toBe(true);
     expect(skill).toContain(`Read \`references/${file}\` (relative to the directory this SKILL.md was loaded from) and follow it. If it cannot be read, stop, name it`);
   });
-  it.each([["verify-first", 'practices["verify-first"]'], ["clean review", 'practices["clean-review"]'], ["brain ingest", "`brain.afterBuild` is `propose`"], ["lessons", "`brain.lessons` that is not null"]])("the %s step is gated in SKILL.md on %s", (_n, gate) => {
+  it.each([["verify-first", 'practices["verify-first"]'], ["clean review", 'practices["clean-review"]'], ["brain ingest", "`brain.afterBuild` is `propose`"], ["lessons", "`brain.lessons` that is not null"], ["inside a repository of a workspace", "`hint.workspaceRoot`"], ["off the straight path", "**Off the straight path (only when one of these happens:"]])("the %s step is gated in SKILL.md on %s", (_n, gate) => {
     expect(skill).toContain(gate);
   });
   it("the CLI commands and tracker tools the references name exist, and none writes to the tracker", () => {
