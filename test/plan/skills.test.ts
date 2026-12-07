@@ -114,6 +114,16 @@ describe("liftoff-ticket: what a smoke test found in its wording", () => {
   });
 });
 
+describe("liftoff-ticket: assumptions and modules", () => {
+  const ticket = () => skills["liftoff-ticket"].own.replace(/\s+/g, " ");
+  it("a criterion inferred from what the person gave is an assumption", () => {
+    for (const x of ["only if they said it or it restates what they said without adding a condition", "inferred from the steps or scenarios they gave is an assumption"]) expect(ticket(), x).toContain(x);
+  });
+  it("modules are set only when named, or the only one and the work is code", () => {
+    for (const x of ["only when the person named one", "lists exactly one and the work concerns code (say so in the preview)"]) expect(ticket(), x).toContain(x);
+  });
+});
+
 describe("liftoff-ticket", () => {
   const b = () => skills["liftoff-ticket"].body;
   const flat = () => b().replace(/\s+/g, " ");

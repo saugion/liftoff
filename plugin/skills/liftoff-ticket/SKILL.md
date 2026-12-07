@@ -127,7 +127,7 @@ stories under an epic created **in the same batch**, put the epic first and give
 of the epic in `tickets`); `fields` carries any picker value
 the team needs beyond the type's `createFields` (those are added for you). Put the person's why and out-of-scope in the description, in the section of the template that fits best (if there is none, as
 `Why:` and `Out of scope:` lines at the top of the first section, and say so **before** you draft), **as they said them**: only the format may change, never the words. Save the batch to
-`.liftoff/tmp/drafts-<n>.json` (the next free number: look at what is already there) with your file tools (add `modules`, the ids from `connect-info`'s `modules` the ticket is about, whenever it concerns code; they only route the
+`.liftoff/tmp/drafts-<n>.json` (the next free number: look at what is already there) with your file tools (add `modules`, the ids from `connect-info`'s `modules`, only when the person named one, or when it lists exactly one and the work concerns code (say so in the preview); they only route the
 ticket to the right project and are not sent to Jira: put the module names in `labels` if the team labels by module), as
 
 ```json
@@ -147,7 +147,7 @@ promise a section the template does not have.
 ## 5. Review and approve (one approval)
 
 **First, the assumptions.** Every sentence you added that the person did not say (acceptance criteria you proposed, edge
-cases, defaults, technical constraints you took from `AGENTS.md`) is an assumption. Number them, per ticket, and write
+cases, defaults, technical constraints you took from `AGENTS.md`) is an assumption; a sentence is the person's only if they said it or it restates what they said without adding a condition, so a criterion you inferred from the steps or scenarios they gave is an assumption. Number them, per ticket, and write
 them to `.liftoff/tmp/review-<n>.json` (the same number as the drafts) with your file tools (make sure `.liftoff/.gitignore` holds `*`), one entry per
 ticket in the batch, in the order of the drafts, an empty `assumptions` list when you added nothing:
 
