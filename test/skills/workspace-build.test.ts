@@ -8,7 +8,7 @@ const PLUGIN = join(__dirname, "..", "..", "plugin");
 const read = (...rel: string[]) => readFileSync(join(PLUGIN, ...rel), "utf8").replace(/\s+/g, " ");
 const skill = read("skills", "liftoff-build", "SKILL.md");
 const guide = read("skills", "liftoff-build", "references", "workspace.md");
-const plan = read("skills", "liftoff-plan", "SKILL.md");
+const plan = ["SKILL.md", "workspace.md"].map((f) => read("skills", "liftoff-plan", f === "SKILL.md" ? f : `references/${f}`)).join(" "); // Plan reads its workspace steps from a reference
 const reviewer = read("agents", "liftoff-reviewer.md");
 const has = (text: string, ...phrases: string[]) => {
   for (const p of phrases) expect(text, p).toContain(p);
