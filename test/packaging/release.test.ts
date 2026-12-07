@@ -87,8 +87,9 @@ describe("release: the happy path", () => {
     expect(r.calls.some((c) => c.startsWith("git push"))).toBe(false);
     expect(JSON.parse(readFileSync(join(cwd, "plugin/.claude-plugin/plugin.json"), "utf8")).version).toBe("0.2.0");
     expect(r.logs.join("\n")).toMatch(/git push origin main && git push origin v0\.2\.0/);
-    // everyone follows `stable`: it moves last, and only to a tag whose check passed
-    expect(r.logs.at(-1)).toMatch(/release check .*v0\.2\.0 is green.*git push origin 'v0\.2\.0\^\{\}:refs\/heads\/stable'/);
+    // everyone follows `stable`: the release check moves it, only to a tag whose check passed, and the script moves nothing
+    expect(r.logs.at(-1)).toMatch(/release check on the tag v0\.2\.0 then moves `stable` to it by itself, once it is green \(fast-forward only\)/);
+    expect(r.calls.some((c) => c.includes("stable"))).toBe(false);
   });
 
   it("the tests run before anything is committed or tagged (a failing build or test tags nothing)", () => {

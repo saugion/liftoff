@@ -1,8 +1,9 @@
 name: Release check
 
-# Teams get a release through the `stable` branch, which is moved to a tag only after this check passed; some still name
-# a tag. So a tag whose artifact is stale or whose version disagrees with its name must be caught at once. If this fails,
-# do not move `stable`, and delete the tag before anyone pins it:
+# Teams get a release through the `stable` branch; some still name a tag. So a tag whose artifact is stale or whose
+# version disagrees with its name must be caught at once. When every step of `check` passes, the `stable` job moves
+# `stable` to the tagged commit (fast-forward only: it never rewrites what teams already have). If `check` fails,
+# `stable` does not move: delete the tag before anyone pins it:
 #   git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z
 
 on:
@@ -35,3 +36,27 @@ jobs:
       - name: No generated plugin file is untracked
         run: test -z "$(git status --porcelain -- plugin)"
       - run: npm test
+
+  # The only write of this workflow, and only for this job. No third-party action: the GitHub CLI of the runner moves the
+  # branch through the API. `force=false` makes the API refuse anything but a fast-forward (an older tag, a rewritten branch).
+  stable:
+    name: Move stable to this release
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fast-forward the stable branch to the tagged commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          move() {
+            sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)"
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/stable" >/dev/null 2>&1; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/stable" -f sha="$sha" -F force=false >/dev/null
+            else
+              gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/heads/stable -f sha="$sha" >/dev/null
+            fi
+            echo "stable is now $sha ($GITHUB_REF_NAME)"
+          }
+          move || { echo "::error::stable did not move. By hand: git push origin '$GITHUB_REF_NAME^{}:refs/heads/stable'"; exit 1; }

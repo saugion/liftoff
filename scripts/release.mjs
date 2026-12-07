@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 // npm run release <x.y.z> [--dry-run]
 // Bumps both versions, builds from a clean install, runs the tests, commits and tags. Pushing stays manual, and
 // nothing is tagged unless the build and the tests passed: a published tag is immutable. Teams follow the `stable`
-// branch, moved by hand to a tag once its release check passed: that move is what updates them.
+// branch: the release check on the pushed tag moves it to that tag when it is green (.github/workflows/release-check.yml).
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const parts = (v) => v.split(".").map(Number);
@@ -60,7 +60,7 @@ export function release({ version, cwd = process.cwd(), dryRun = false, exec = d
   step("git", ["commit", "-m", `release: v${version}`]);
   step("git", ["tag", "-a", `v${version}`, "-m", `LiftOff v${version}`]);
   log(`Done. Review it, then publish: git push origin main && git push origin v${version}`);
-  log(`When the release check on the tag v${version} is green, give it to everyone: git push origin 'v${version}^{}:refs/heads/stable'`);
+  log(`The release check on the tag v${version} then moves \`stable\` to it by itself, once it is green (fast-forward only). If it fails nothing moves: delete the tag, see .github/workflows/release-check.yml.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
