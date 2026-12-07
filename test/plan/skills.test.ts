@@ -100,6 +100,20 @@ describe("the rules are written", () => {
   });
 });
 
+describe("liftoff-ticket: what a smoke test found in its wording", () => {
+  const ticket = () => skills["liftoff-ticket"].own.replace(/\s+/g, " ");
+  const modes = () => readFileSync(join(ROOT, "plugin", "skills", "liftoff-ticket", "references", "po-review-modes.md"), "utf8").replace(/\s+/g, " ");
+  it("nudge writes no review file, and the reference says what to expect", () => {
+    for (const x of ["Write **no review file**", "`review-skipped`", "still write no file", "`assumption-unanswered`"]) expect(modes(), x).toContain(x);
+  });
+  it("an assumption's text is copied from the description, and the two warnings are named", () => {
+    for (const x of ["Copy each assumption's `text` from the description, word for word", "`assumption-not-in-description`", "`assumption-still-in-description`"]) expect(ticket(), x).toContain(x);
+  });
+  it("a type with a jiraType asks what its Jira type asks", () => {
+    expect(ticket()).toContain("A type with a `jiraType` asks what that Jira type asks.");
+  });
+});
+
 describe("liftoff-ticket", () => {
   const b = () => skills["liftoff-ticket"].body;
   const flat = () => b().replace(/\s+/g, " ");
