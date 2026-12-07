@@ -127,7 +127,7 @@ A non-null `stream` means a Kanban work stream: no sprint is involved. The ticke
 **In a workspace** follow `references/workspace.md` from here on (its steps W1 to W8), not steps 4 to 9 below.
 
 Show what will happen: the branch `build.branch`, created from the current branch (ask which base if it is not
-`build.targetBranch`), and that each plan section will be one commit on it. **Apply on the engineer's yes only.** In
+`build.targetBranch`), and that each plan section will be one commit on it (a section that only runs checks makes no commit; say so). **Apply on the engineer's yes only.** In
 `assisted` mode create the branch with `git switch -c`; in `manual` mode the dry-run is only the branch name: tell the
 engineer to create it and wait until they say they are on it. A branch that already exists, or one you are already on with some sections committed (a resume): ask once (resume it, or
 pick another name); never reset it. On a resume the plan's ticks say where you are: check that the branch's commits

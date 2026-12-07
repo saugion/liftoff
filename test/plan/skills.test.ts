@@ -234,6 +234,9 @@ describe("Build and the brain", () => {
     expect(build).toContain("write to the project brain except through step 7b, with its approvals");
     expect(build).toContain("plus at most one `<KEY>: brain ingest` commit after its own yes");
   });
+  it("the branch dry-run says a section that only runs checks makes no commit", () => {
+    expect(build).toContain("each plan section will be one commit on it (a section that only runs checks makes no commit; say so)");
+  });
   it("a request to squash, rebase or amend is declined in one line, in both git modes", () => {
     expect(build).toContain("rewrite history (squash, rebase, amend)");
     expect(build).toContain("**If the engineer asks you to squash, rebase or amend commits**, decline in one line: rewriting history is theirs (in every git mode)");
