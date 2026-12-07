@@ -16,11 +16,11 @@ describe("workflows", () => {
     expect(readdirSync(DIR).sort()).toEqual(["ci.yml", "release-check.yml"]);
   });
 
-  it.each(["ci.yml", "release-check.yml"])("%s: read-only token, and every action is pinned to a major version", (name) => {
+  it.each(["ci.yml", "release-check.yml"])("%s: read-only token, and every action is pinned to a commit", (name) => {
     const wf = load(name);
     expect(wf.permissions).toEqual({ contents: "read" });
     for (const job of Object.values<any>(wf.jobs)) {
-      for (const s of job.steps.filter((x: any) => x.uses)) expect(s.uses, s.uses).toMatch(/^actions\/[a-z-]+@v\d+$/);
+      for (const s of job.steps.filter((x: any) => x.uses)) expect(s.uses, s.uses).toMatch(/^actions\/[a-z-]+@[0-9a-f]{40}$/);
     }
   });
 });
