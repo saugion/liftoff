@@ -295,7 +295,8 @@ const TOKEN_HOW = "In Jira, click your picture, then <b>Profile</b>, <b>Personal
 const tokenBox = () => {
   const input = `<input id="k-token" class="in" type="password" data-tk="" value="${esc(TK.token)}" autocomplete="off">`;
   const swap = (a, label) => `<button class="btn sm" style="align-self:flex-start" data-a="${a}">${label}</button>`;
-  const body = !S.tokenInEnv ? `<label for="k-token">Personal access token</label><span class="hint">${TOKEN_HOW} Leave it empty to use the one already in the keychain.</span>${input}`
+  const body = !S.tokenInEnv && !S.keychain ? `<span class="lab">Personal access token</span><div class="note n-warn"><b>This computer has no keychain for LiftOff.</b> Set the <b>LIFTOFF_JIRA_TOKEN</b> environment variable to your Jira token (Jira: your picture, <b>Profile</b>, <b>Personal Access Tokens</b>, <b>Create token</b>), in the terminal where you start Claude Code and this page, then start this page again. LiftOff never saves the token on this computer.</div>`
+    : !S.tokenInEnv ? `<label for="k-token">Personal access token</label><span class="hint">${TOKEN_HOW} Leave it empty to use the one already in the keychain.</span>${input}`
     : TK.own ? `<label for="k-token">Personal access token</label><span class="hint">${TOKEN_HOW} While <b>LIFTOFF_JIRA_TOKEN</b> is set, it is used instead of the one you type here.</span>${input}${swap("envtoken", "Use LIFTOFF_JIRA_TOKEN instead")}`
     : `<span class="lab">Personal access token</span><div class="note n-ok"><b>A token is already set in LIFTOFF_JIRA_TOKEN.</b> LiftOff uses it: you type nothing, and nothing is saved in the keychain.</div>${swap("owntoken", "Type a different token")}`;
   return `<div class="f">${body}

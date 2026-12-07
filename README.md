@@ -91,7 +91,7 @@ Stop the fake Jira with `scripts/fake-setup.sh --down`. The full walk-through, a
 
 ### Requirements
 
-- macOS (the Jira token is kept in the macOS Keychain; Linux and Windows are not supported yet).
+- macOS, Linux or Windows. On macOS the Jira token is kept in the Keychain; on Linux and Windows you give it through the `LIFTOFF_JIRA_TOKEN` environment variable (see "The Jira token" below). Jira Data Center only; Jira Cloud is not supported.
 - Node 22.12 or newer, and git.
 - Claude Code, or GitHub Copilot in VS Code, IntelliJ or on the command line.
 - Jira Server or Data Center (not Jira Cloud) and a personal access token. GitLab, for merge requests.
@@ -244,6 +244,9 @@ the files were saved offers to save them first.
 **The Jira token.** You type it into the page once. It goes into the macOS Keychain, never into a file, a log or the
 page's answers. If `LIFTOFF_JIRA_TOKEN` is already set, both pages say so and ask for nothing: they use it and save
 nothing in the Keychain. You can still type a different one, which is saved there, but the variable wins while it is set.
+On Linux and Windows there is no Keychain, so the variable is the way: set `LIFTOFF_JIRA_TOKEN` in the terminal where you
+start Claude Code and the pages, and both pages use it and save nothing. Without it they say so and ask for nothing else, instead
+of failing; LiftOff never writes the token to a file on those systems.
 
 **A Jira whose certificate this computer does not know.** If Jira runs on this computer (a test Jira on `127.0.0.1`,
 `localhost` or `::1`), the page offers one click to skip the certificate check for it. For any other address it never

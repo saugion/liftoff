@@ -3,12 +3,13 @@ import { join } from "node:path";
 import { parse } from "yaml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startUi, type UiServer } from "../../ui/server.js";
-import { FAKES, git, runDir, startJira, write, ROOT, type FakeJira } from "./world.js";
+import { FAKES, pretendMac, git, runDir, startJira, write, ROOT, type FakeJira } from "./world.js";
 import { openPage } from "./page-driver.js";
 
 // The setup page itself, step by step as a person goes through it, against the real server, the fake Jira and a real git remote.
 const TOKEN = "page-PAT-1f2e3d4c-do-not-leak";
 let dir: string, root: string, remote: string, jira: FakeJira, ui: UiServer;
+let restorePlatform: () => void = () => {};
 const saved = { PATH: process.env.PATH, FAKE_KEYCHAIN_FILE: process.env.FAKE_KEYCHAIN_FILE, LIFTOFF_JIRA_TOKEN: process.env.LIFTOFF_JIRA_TOKEN };
 const yaml = () => parse(readFileSync(join(root, "liftoff.yaml"), "utf8"));
 const page = () => openPage(join(ROOT, "ui", "wizard.html"), ui.url);
@@ -16,6 +17,7 @@ const page = () => openPage(join(ROOT, "ui", "wizard.html"), ui.url);
 beforeAll(async () => {
   dir = runDir("ui-page");
   process.env.PATH = `${FAKES}:${process.env.PATH}`;
+  restorePlatform = pretendMac();
   process.env.FAKE_KEYCHAIN_FILE = join(dir, "keychain");
   delete process.env.LIFTOFF_JIRA_TOKEN;
   jira = await startJira(dir, [TOKEN], { fresh: false });
@@ -34,6 +36,7 @@ beforeAll(async () => {
   ui = await startUi({ root, page: "<p>panel</p>", wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"), assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets") });
 });
 afterAll(async () => {
+  restorePlatform();
   Object.assign(process.env, saved);
   for (const k of ["FAKE_KEYCHAIN_FILE", "LIFTOFF_JIRA_TOKEN"] as const) if (saved[k] === undefined) delete process.env[k];
   await ui.close();
