@@ -14285,15 +14285,124 @@ var page_default = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="ut
 var wizard_default = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>LiftOff setup</title>\n<style>\n:root{--ink:#0E1726;--mut:#46526A;--line:#D5DBE6;--bg:#F3F5F8;--card:#fff;--acc:#1F4FD8;--bad:#B42318;--ok:#0B6B3A;--ring:#BFD0FF}\n@media (prefers-color-scheme:dark){:root{--ink:#E6ECF7;--mut:#A9B5CC;--line:#2B3750;--bg:#0B1220;--card:#121B2E;--acc:#7AA2FF;--bad:#FF8A80;--ok:#4ADE80;--ring:#27407F}}\n*{box-sizing:border-box}\nbody{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}\nbutton,input,select,textarea{font:inherit;color:inherit}\nbutton{cursor:pointer}\nheader{padding:16px 32px;background:#0E1726;color:#fff;display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}\nheader small{color:#B6C0D4}\nheader a{color:#B6C0D4;font-size:13px}\nmain{max-width:760px;margin:0 auto;padding:28px 20px 60px}\n.dots{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}\n.dot{height:6px;flex:1 1 40px;border-radius:3px;background:var(--line)}.dot.on{background:var(--acc)}.dot.done{background:var(--ok)}\n.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:18px}\nh1{margin:0;font-size:26px;letter-spacing:-.02em}\n.eyebrow{font-size:13px;font-weight:600;color:var(--acc);letter-spacing:.04em;text-transform:uppercase}\n.lede,.hint{color:var(--mut)}.hint{font-size:14px}\n.f{display:flex;flex-direction:column;gap:6px}\n.f>label,.lab{font-weight:600;font-size:15px}\n.in{width:100%;min-height:44px;padding:8px 14px;border:1px solid #C3CAD6;border-radius:10px;background:var(--card)}\ntextarea.in{min-height:150px;line-height:1.55;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}\n.in:focus,button:focus-visible{outline:3px solid var(--ring);outline-offset:1px;border-color:var(--acc)}\n.row{display:flex;flex-wrap:wrap;gap:12px}.row>*{flex:1 1 200px}\n.btn{height:44px;padding:0 20px;border-radius:10px;border:1px solid #C3CAD6;background:var(--card);font-weight:600}\n.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn[disabled]{opacity:.45;cursor:not-allowed}\n.btn.sm{height:36px;font-size:13px;padding:0 14px}\n.foot{display:flex;gap:12px;justify-content:space-between;padding-top:18px;border-top:1px solid var(--line);flex-wrap:wrap}\n.note{padding:14px 16px;border-radius:12px;font-size:15px}\n.n-info{background:#E7EEFF;color:#173DAA}.n-warn{background:#FFF4E5;color:#7A2E0E}.n-bad{background:#FDE8E6;color:#8F1D12}.n-ok{background:#E3F5EA;color:#0A4D2A}\n.opt{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}\n.opt input{margin-top:5px}\n.sub{border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}\n.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;word-break:break-all}\nul.files{margin:0;padding-left:20px}\n</style>\n</head>\n<body>\n<header><div><b>LiftOff</b> <small id="who">Setup</small></div><a id="panel" href="#">Open the full control panel</a></header>\n<main><div class="dots" id="dots"></div><section class="card" id="app">Loading\u2026</section></main>\n<script>\n"use strict";\nconst TOKEN = "__TOKEN__";\nhistory.replaceState(null, "", location.pathname);\ndocument.getElementById("panel").href = "/?t=" + TOKEN + "&view=panel";\n\nasync function api(method, path, body) {\n  const r = await fetch(path, { method, headers: Object.assign({ "x-liftoff-token": TOKEN }, body !== undefined ? { "content-type": "application/json" } : {}), body: body !== undefined ? JSON.stringify(body) : undefined });\n  const j = await r.json().catch(() => ({ ok: false, message: "The panel did not answer." }));\n  return Object.assign({ status: r.status }, j);\n}\nconst esc = (s) => String(s ?? "").replace(/[&<>"\']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", \'"\': "&quot;", "\'": "&#39;" }[c]));\nconst csv = (s) => String(s || "").split(",").map((x) => x.trim()).filter(Boolean);\nconst heads = (t) => [...String(t).matchAll(/^#{1,6}\\s+(.+?)\\s*$/gm)].map((m) => m[1]);\nconst guessAc = (t) => { const h = heads(t); return h.find((x) => /accept/i.test(x)) || h[0] || "Acceptance criteria"; };\n// What kind of change a ticket type usually is, in the words of conventional commits (the start of a merge request title).\nconst COMMITS = [["feat", "A new feature"], ["fix", "A bug fix"], ["chore", "Maintenance or a task"], ["docs", "Documentation"], ["refactor", "A refactoring"], ["test", "Tests"]];\nconst guessCommit = (n) => (/bug|fix|defect|incident/i.test(n) ? "fix" : /task|chore|maint|support|e2e|test/i.test(n) ? "chore" : "feat");\nconst branchOf = (commit) => (commit === "feat" ? "feature" : commit === "fix" ? "bugfix" : "chore");\nconst commitOf = (t) => t.commitType || (t.branchType === "feature" ? "feat" : t.branchType === "bugfix" ? "fix" : "chore");\n\nlet S = null;          // what the panel knows\nlet W = null;          // the wizard\'s own state\nlet step = 0, busy = false, msg = null, constraints = "";\n\nfunction init(s) {\n  S = s;\n  const c = s.config || {}, d = s.detected || {};\n  W = {\n    stage: s.stage,\n    name: c.project?.name || d.name || "", purpose: "",\n    url: c.tracker?.url || "", project: c.tracker?.project || "", token: "", own: false, wsMade: false, insecure: c.tracker?.server?.sslVerify === false, projects: null, manual: false, filter: "", local: false, found: [], typesFor: "", later: false, saveOnly: false, saveStage: "", brain: "off", addName: "", addBase: "", typesNote: "", loadedTl: false,\n    types: [],\n    modules: (d.modules || []).map((m) => ({ id: m.id, path: m.path, languages: (m.languages || []).join(", "), frameworks: (m.frameworks || []).join(", "), build: m.build || "", test: m.test || "", lint: m.lint || "" })),\n    languages: (c.stack?.languages || d.languages || []).join(", "), frameworks: (c.stack?.frameworks || d.frameworks || []).join(", "),\n    targets: c.agents?.targets || ["claude-code"], git: c.build?.git || "assisted",\n    host: c.codeHost?.host || d.git?.host || "", conv: { targetBranch: c.codeHost?.conventions?.targetBranch || d.git?.defaultBranch || "main", branchPattern: c.codeHost?.conventions?.branchPattern || "{type}/{key}-{slug}", titlePattern: c.codeHost?.conventions?.titlePattern || "{commitType}({key}): {summary}", labels: "", reviewers: "" },\n    created: null, preview: null, saved: null,\n    excl: [...(c.workspace?.exclude || [])], // repositories of a workspace LiftOff leaves alone\n  };\n  if (c.modules?.items?.length) W.modules = c.modules.items.map((m) => Object.assign({ languages: "", frameworks: "", build: "", test: "", lint: "" }, { id: m.id, path: m.path }));\n  if (s.stage === "tl") W.types = fromConfigTypes();\n  document.getElementById("who").textContent = s.stage === "po" ? "Setup, step 1 of 2: the project and its tickets" : s.stage === "tl" ? "Setup, step 2 of 2: the technical side" : "Setup";\n}\n\n// ---------- steps\nconst PO = ["welcome", "project", "jira", "types", "templates", "review", "save"];\nconst TL = ["welcome", "tech", "agents", "types", "templates", "gitlab", "quality", "brain", "review", "save"];\nconst steps = () => (W.stage === "po" ? PO : TL.filter((x) => x !== "templates" || W.types.some((t) => t.on && !t.locked)));\n\nfunction dots() {\n  document.getElementById("dots").innerHTML = steps().map((_, i) => `<div class="dot ${i < step ? "done" : i === step ? "on" : ""}"></div>`).join("");\n}\nconst older = (have, need) => { const [a, b] = [have, need].map((v) => String(v).split(".").map(Number)); return a[0] < b[0] || (a[0] === b[0] && (a[1] || 0) < (b[1] || 0)); };\nconst note = () => (msg ? `<div class="note n-${msg.kind}" role="status">${esc(msg.text)}</div>` : "");\nconst nav = (next, label = "Continue", ok = true) => `<div class="foot">${step > 0 ? `<button class="btn" data-act="back">Back</button>` : "<span></span>"}${next ? `<button class="btn pri" data-act="${next}" ${ok && !busy ? "" : "disabled"}>${busy ? "One moment\u2026" : label}</button>` : ""}</div>`;\nconst titleFor = (t) => String(W.conv.titlePattern).replaceAll("{commitType}", commitOf(t)).replaceAll("{key}", (S.config?.tracker?.project || "PROJ") + "-123").replaceAll("{summary}", "Reset the password").replaceAll("{type}", t.name);\nconst field = (label, key, extra = {}) => `<div class="f"><label for="${key}">${label}</label>${extra.hint ? `<span class="hint">${extra.hint}</span>` : ""}<input class="in" id="${key}" data-bind="${key}" type="${extra.type || "text"}" value="${esc(extra.value ?? "")}" ${extra.ph ? `placeholder="${esc(extra.ph)}"` : ""} autocomplete="off"></div>`;\n\n// With a token already in the environment nothing is asked: typing another one is the person\'s choice.\nconst tokenField = () => {\n  const how = "In Jira, click your picture, then <b>Profile</b>, then <b>Personal Access Tokens</b>, then <b>Create token</b>. Paste it here. It is kept in your Mac\'s keychain, never in the project and never shared.";\n  const input = `<input class="in" id="token" data-bind="token" type="password" autocomplete="off" placeholder="${W.projects !== null && !W.token && !S.tokenInEnv ? "Saved on this computer" : ""}">`;\n  const swap = (act, label) => `<button class="btn sm" style="align-self:flex-start" data-act="${act}">${label}</button>`;\n  if (!S.tokenInEnv && !S.keychain) return `<div class="f"><span class="lab">Personal access token</span><div class="note n-warn"><b>This computer has no keychain for LiftOff.</b> Set the <b>LIFTOFF_JIRA_TOKEN</b> environment variable to your Jira token (Jira: your picture, <b>Profile</b>, <b>Personal Access Tokens</b>, <b>Create token</b>), in the terminal where you start Claude Code and this page, then start this page again. LiftOff never saves the token on this computer.</div></div>`;\n  if (!S.tokenInEnv) return `<div class="f"><label for="token">Personal access token</label><span class="hint">${how}</span>${input}</div>`;\n  if (W.own) return `<div class="f"><label for="token">Personal access token</label><span class="hint">${how} While <b>LIFTOFF_JIRA_TOKEN</b> is set, it is used instead of the one you type here.</span>${input}${swap("envToken", "Use LIFTOFF_JIRA_TOKEN instead")}</div>`;\n  return `<div class="f"><span class="lab">Personal access token</span><div class="note n-ok"><b>A token is already set in LIFTOFF_JIRA_TOKEN.</b> LiftOff uses it: you type nothing, and nothing is saved in the keychain.</div>${swap("ownToken", "Type a different token")}</div>`;\n};\n\n// A folder of repositories: what does not work there, and a repository for the setup alone. `again` is the place where\n// saving needs it, so it is offered even after "Skip".\nconst wsView = (again) => {\n  const w = S.workspace;\n  if (W.wsMade) return `<div class="note n-ok"><b>Configuration repository created.</b> Nothing is committed yet: the last step saves the setup here. To send it to your team, first create an empty project on your GitLab, then run <span class="mono">git remote add origin &lt;its address&gt;</span> in this folder (an engineer can do it).</div>`;\n  if (!w || w.isRepo || (w.skipped && !again)) return "";\n  const n = w.repos.length;\n  const head = again ? "This folder holds several repositories and is not one itself." : `This folder holds ${n === 1 ? "1 repository" : n + " repositories"} and is not one itself.`;\n  return `<div class="note n-warn"><b>${head}</b><br>LiftOff plans and builds across them: each repository a ticket changes gets its own branch and merge request.<br>To share the setup, LiftOff can make this folder a repository for the configuration only: it runs <span class="mono">git init</span>, writes a <span class="mono">.gitignore</span> that ignores everything except the files LiftOff writes (your other files and the repositories stay out), and writes the clone addresses in <span class="mono">WORKSPACE.md</span>. Nothing is committed or sent, and the repositories are not touched.</div>\n    ${again ? note() : ""}<div class="row"><button class="btn pri" data-act="wsInit">Create the configuration repository</button>${again ? "" : `<button class="btn" data-act="wsSkip">Skip</button>`}</div>`;\n};\nconst ignoredView = (p) => ((p && p.ignored) || []).length ? `<div class="note n-warn"><b>Ignored by <span class="mono">.gitignore</span>, so not in this save:</b><br>${p.ignored.map((f) => `<span class="mono">${esc(f)}</span>`).join("<br>")}<br>To share one, add a line <span class="mono">!/its/path</span> at the end of <span class="mono">.gitignore</span>.</div>` : "";\nconst elsewhereView = (p) => {\n  const others = ((p && p.elsewhere) || []).filter((e) => !(p.repositories || []).includes(e.repo)); // the workspace\'s own have their list\n  return others.length ? `<div class="note n-info"><b>These files are in other repositories, not in this save. Commit them there:</b><br>${others.map((e) => e.files.map((f) => `<span class="mono">${esc(e.repo + "/" + f)}</span>`).join("<br>")).join("<br>")}</div>` : "";\n};\n\n// A workspace: what each repository still has to share of what LiftOff wrote in it. An engineer runs the commands.\nconst reposView = (list) => {\n  if (!(list || []).length) return "";\n  const names = (files) => files.map((f) => `<span class="mono">${esc(f)}</span>`).join("<br>");\n  const block = (text) => `<pre class="mono" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0">${esc(text)}</pre>`; // wraps on screen only: what is copied keeps its lines\n  const repo = (e) => `<div class="note n-info"><b class="mono">${esc(e.repo)}</b>${e.branch ? ` on <span class="mono">${esc(e.branch)}</span>` : ""}\n    ${e.warning ? `<br><b>${esc(e.warning)}</b>` : ""}${e.files.length ? `<br>${names(e.files)}` : ""}\n    ${e.review.length ? `<br><b>Not in the commands, because they may hold changes of yours:</b><br>${names(e.review)}<br>${e.setup ? `Check them, then commit and push them yourself on <span class="mono">${esc(e.branch)}</span>.` : e.commands ? "Check them, then commit and push them yourself on the new branch, after the commands." : "Check them, then commit and push them yourself."}` : ""}\n    ${e.ignored.map((i) => `<br><b>Ignored by <span class="mono">.gitignore</span>, so not in the commands:</b> <span class="mono">${esc(i.file)}</span><br>To share it, add at the end of <span class="mono">${esc(e.repo)}/.gitignore</span>:${block(i.lines.join("\\n"))}`).join("")}\n    ${e.setup && e.files.length > e.review.length ? `<br>Commit and push what is left on <span class="mono">${esc(e.branch)}</span>.` : ""}\n    ${e.unread ? `<br><b><span class="mono">${esc(e.repo)}/.claude/settings.json</span> could not be read</b> (comments, a trailing comma or a typo?), so LiftOff did not switch its plugin on here, or add its other settings, and the file is not in the commands. Copy <span class="mono">extraKnownMarketplaces</span> and <span class="mono">enabledPlugins</span> into it, add <span class="mono">"../.liftoff"</span> to <span class="mono">permissions.additionalDirectories</span> and, with the project brain, the <span class="mono">permissions.deny</span> rule that ends in <span class="mono">/raw/**)</span> (written there as <span class="mono">//**/</span> followed by the folder), from the <span class="mono">.claude/settings.json</span> of this folder, then commit and push it yourself.` : ""}\n    ${e.commands ? block(e.commands.join("\\n")) : ""}${e.why ? `<br>${esc(e.why)}` : ""}</div>`;\n  return `<h2>Share the setup in each repository</h2>\n    <p class="hint">For an engineer. LiftOff wrote these files inside the repositories and commits nothing there: each repository needs its own branch and merge request. Type a ticket key to see the commands, to be run in this folder. Paste the lines of one repository together: they stop at the first one that fails. LiftOff runs none of them.</p>\n    <div class="row"><input class="in" id="shareKey" data-bind="shareKey" aria-label="Ticket key for the commands" placeholder="Ticket key, such as ${esc(S.config?.tracker?.project || W.project || "PROJ")}-123" value="${esc(W.shareKey || "")}" autocomplete="off"><button class="btn" data-act="showCommands">Show the commands</button></div>\n    ${W.shared && W.shared.keyError ? `<div class="note n-warn">${esc(W.shared.keyError)}</div>` : ""}\n    ${list.map(repo).join("")}\n    <p class="hint">The files are on the new branch only: switching back removes the new ones from the folder until the merge request is merged.<br>The first time the agent starts inside a repository it asks to approve an import from the folder above (the shared rules). Accept it: a refusal is remembered, and the shared rules then do not load there. To turn them back on, run <span class="mono">/config</span> inside that repository, switch <span class="mono">External CLAUDE.md includes</span> on and restart the agent.</p>`;\n};\n// What the save step says about other repositories: the list above, and for any other repository (a submodule) its files.\nconst reposOf = (p) => reposView(W.shared ? W.shared.onboarding : p && p.onboarding);\nconst noticesView = (list) => (list || []).map((x) => `<div class="note n-warn">${esc(x)}</div>`).join("");\n\nconst byHandView = (list) => (list || []).length ? `<div class="note n-warn"><b>These files were left as they are.</b> LiftOff could not read them (comments, a trailing comma or a typo?), so it did not write over them. Check that each holds what follows:${list.map((x) => `<br><span class="mono">${esc(x.file)}</span><pre class="mono" style="white-space:pre-wrap;word-break:break-all;margin:6px 0">${esc(JSON.stringify(x.add, null, 2))}</pre>`).join("")}</div>` : "";\n\nconst VIEWS = {\n  welcome() {\n    if (W.stage === "po") return `<div class="eyebrow">Welcome</div><h1>Let\'s set up LiftOff for your project</h1>\n      <p class="lede">LiftOff makes your team\'s AI assistants work the way your team works, and write tickets the way your team writes them.</p>\n      <p>You will: <b>describe the project</b>, <b>connect Jira</b> and <b>decide how your tickets are written</b>. It takes about 10 minutes. You do not need to know anything technical: a colleague will take care of that part afterwards.</p>\n      <div class="note n-info">Nothing leaves this computer until the last step, where you decide whether to save and share it with your team.</div>${wsView(false)}${W.wsMade ? "" : note()}${nav("next", "Start")}`;\n    return `<div class="eyebrow">Welcome back</div><h1>The technical side</h1>\n      <p class="lede">The project owner has already described <b>${esc(S.config?.project?.name)}</b> and its Jira tickets (${esc((S.config?.tracker?.issueTypes || []).map((t) => t.name).join(", ") || "no ticket types yet")}).</p>\n      <p>Now you confirm what LiftOff found about the code: its parts, the assistants your team uses, how git is used and how the quality bar reads. Everything is a suggestion you can change.</p>${wsView(false)}${W.wsMade ? "" : note()}${nav("next", "Start")}`;\n  },\n  project() {\n    return `<div class="eyebrow">The project</div><h1>What is this project?</h1>\n      ${field("Project name", "name", { value: W.name })}\n      <div class="f"><label for="purpose">What is it for?</label><span class="hint">One or two sentences. Your team\'s assistants read this to understand the project.</span><textarea class="in" style="min-height:90px;font-family:inherit" id="purpose" data-bind="purpose">${esc(W.purpose)}</textarea></div>\n      ${nav("next", "Continue", W.name.trim() !== "")}`;\n  },\n  jira() {\n    const list = W.projects || [];\n    const pick = W.projects !== null && !W.manual;\n    const options = list.filter((x) => !W.filter || (x.key + " " + x.name).toLowerCase().includes(W.filter.toLowerCase()));\n    return `<div class="eyebrow">Jira</div><h1>Connect to Jira</h1>\n      <p class="lede">LiftOff reads your Jira to learn which tickets you use, and later writes tickets there for you, always asking first.</p>\n      ${field("Jira address", "url", { value: W.url, ph: "https://jira.yourcompany.com", hint: "The address you type in the browser to open Jira. For example <b>https://jira.yourcompany.com</b>" })}\n      ${tokenField()}\n      ${note()}\n      ${W.local ? `<div class="sub"><b>Is this a Jira on your own computer?</b>\n        <span>Jira\'s security certificate is not known to this computer. For a test Jira that runs on this very computer you can skip that check. For a real company Jira, do not: ask your IT to install the company certificate, or ask the technical lead.</span>\n        <div class="row"><button class="btn pri" data-act="local">Yes, it is a local test Jira: skip the check</button></div></div>` : ""}\n      ${pick ? `<div class="f"><label for="project">Which Jira project does your team use?</label>\n          <span class="hint">These are the projects your token can see. LiftOff uses an existing project and never creates one.</span>\n          ${list.length > 8 ? `<input class="in" id="filter" data-bind="filter" placeholder="Search by name or key" value="${esc(W.filter)}">` : ""}\n          <select class="in" id="project" data-bind="project"><option value="">Choose a project\u2026</option>${options.map((x) => `<option value="${esc(x.key)}" ${x.key === W.project ? "selected" : ""}>${esc(x.name)} (${esc(x.key)})</option>`).join("")}</select>\n          <button class="btn sm" data-act="manual" style="align-self:flex-start">My project is not in the list</button></div>` : ""}\n      ${W.manual ? field("Project key", "project", { value: W.project, ph: "PROJ", hint: "The capital letters in front of your ticket numbers: in PROJ-123 it is PROJ." }) : ""}\n      <div class="foot"><button class="btn" data-act="back">Back</button>${W.projects !== null ? `<button class="btn pri" data-act="pickProject" ${busy || !W.project ? "disabled" : ""}>${busy ? "One moment\u2026" : "Continue"}</button>` : `<button class="btn pri" data-act="connect" ${busy || !W.url.trim() ? "disabled" : ""}>${busy ? "Checking\u2026" : "Connect"}</button>`}</div>`;\n  },\n  types() {\n    const tl = W.stage === "tl";\n    return `<div class="eyebrow">Tickets</div><h1>${tl ? "Which kinds of ticket does your team have?" : "Which kinds of ticket does your team use?"}</h1>\n      <p class="lede">${tl ? `These are already set up. You can add the ones Jira has that the team does not use yet, or a kind of your own.` : `These are the ticket types Jira has for ${esc(W.project)}. Pick the ones your team really uses, and add your own if you want one Jira does not have.`}</p>\n      ${W.types.map((t, i) => `<div class="opt"><input type="checkbox" data-check="${i}" ${t.on ? "checked" : ""} ${t.locked ? "disabled" : ""}><span style="flex:1"><b>${esc(t.name)}</b>${t.jira ? ` <span class="hint">a ${esc(t.jira)} in Jira</span>` : ""}${t.locked ? ` <span class="hint">already set up</span>` : ""}</span>${!t.locked && t.jira ? `<button class="btn sm" data-act="removeType" data-i="${i}">Remove</button>` : ""}</div>`).join("")}\n      ${W.typesNote ? `<div class="note n-warn">${esc(W.typesNote)}</div>` : ""}\n      <div class="sub"><b>Add a ticket type of your own</b>\n        <span class="hint">For example "e2e" or "support prio". Jira creates it as one of its own types, which you choose here; LiftOff adds a label to tell them apart.</span>\n        <div class="row"><div class="f"><label for="addName">Name</label><input class="in" id="addName" data-bind="addName" value="${esc(W.addName)}" placeholder="e2e"></div>\n        <div class="f"><label for="addBase">It is a \u2026 in Jira</label>${W.found.length ? `<select class="in" id="addBase" data-bind="addBase"><option value="">Choose\u2026</option>${W.found.map((n) => `<option ${n === W.addBase ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>` : `<input class="in" id="addBase" data-bind="addBase" value="${esc(W.addBase)}" placeholder="Task">`}</div></div>\n        <button class="btn sm" data-act="addType" style="align-self:flex-start">Add this type</button></div>\n      ${note()}${nav("next", "Continue", W.types.some((t) => t.on))}`;\n  },\n  templates() {\n    const on = W.types.filter((t) => t.on && !t.locked);\n    return `<div class="eyebrow">Tickets</div><h1>How should each ticket be written?</h1>\n      <p class="lede">A template is the list of sections a ticket has. When anyone asks their assistant to write a ticket, it follows this. One section must hold the <b>acceptance criteria</b>: what has to be true for the ticket to be done.</p>\n      ${note()}\n      ${on.map((t) => { const i = W.types.indexOf(t), h = heads(t.template); return `<div class="sub"><b>${esc(t.name)}</b>\n        <div class="f"><label>Start from</label>\n          <label class="opt"><input type="radio" name="src${i}" data-src="${i}" value="default" ${t.src === "default" ? "checked" : ""}><span>A ready-made template <span class="hint">(recommended)</span></span></label>\n          <label class="opt"><input type="radio" name="src${i}" data-src="${i}" value="sample" ${t.src === "sample" ? "checked" : ""}><span>A ticket we already have in Jira</span></label>\n          <label class="opt"><input type="radio" name="src${i}" data-src="${i}" value="own" ${t.src === "own" ? "checked" : ""}><span>My own sections</span></label></div>\n        ${t.src === "sample" ? `<div class="row"><input class="in" data-tbind="${i}.key" placeholder="PROJ-123" value="${esc(t.key)}"><button class="btn sm" data-act="sample" data-i="${i}">Use its sections</button></div>` : ""}\n        ${t.src === "own" ? `<div class="row"><input class="in" data-tbind="${i}.own" placeholder="Context, Steps to reproduce, Acceptance criteria" value="${esc(t.own)}"><button class="btn sm" data-act="own" data-i="${i}">Use these sections</button></div><span class="hint">Separate the sections with commas.</span>` : ""}\n        <div class="f"><label>The sections (you can edit them)</label><textarea class="in" data-tbind="${i}.template">${esc(t.template)}</textarea></div>\n        <div class="f"><label>Which section holds the acceptance criteria?</label><select class="in" data-tbind="${i}.ac">${h.map((x) => `<option ${x === t.ac ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></div>\n        <div class="f"><label>What kind of change is a ${esc(t.name)} ticket?</label><span class="hint">It starts the merge request title, like <b>${esc(t.commit)}(${esc(W.project || "PROJ")}-123): \u2026</b></span>\n          <select class="in" data-tbind="${i}.commit">${COMMITS.map(([v, l]) => `<option value="${v}" ${v === t.commit ? "selected" : ""}>${l} (${v})</option>`).join("")}</select></div></div>`; }).join("")}\n      ${nav("next", "Continue", on.every((t) => heads(t.template).length > 0 && heads(t.template).includes(t.ac)))}`;\n  },\n  review() {\n    const creates = (W.creates || []).length ? `<div class="note n-info"><b>These files do not exist yet (or are empty). LiftOff creates them from its templates:</b><br>${W.creates.map((f) => `<span class="mono">${esc(f)}</span>`).join("<br>")}<br>A file that already has content is never replaced.</div>` : "";\n    if (W.stage === "po") {\n      const on = W.types.filter((t) => t.on);\n      return `<div class="eyebrow">Check</div><h1>Here is what LiftOff will set up</h1>\n        <div class="sub"><div><b>Project:</b> ${esc(W.name)}</div><div><b>Jira:</b> ${esc(W.url)}, project ${esc(W.project)}</div>\n        <div><b>Tickets:</b> ${on.map((t) => `${esc(t.name)} (acceptance criteria in \u201C${esc(t.ac)}\u201D)`).join("; ")}</div></div>\n        <p class="hint">Next LiftOff creates a few files in your project folder (settings and instructions for the assistants). You will see the list before anything is shared.</p>\n        ${creates}${note()}${nav("create", "Create the files")}`;\n    }\n    return `<div class="eyebrow">Check</div><h1>Here is what LiftOff will set up</h1>\n      <div class="sub"><div><b>Parts of the code:</b> ${W.modules.length ? W.modules.map((m) => esc(m.id)).join(", ") : "a single application"}</div>\n      <div><b>Assistants:</b> ${W.targets.map((t) => (t === "copilot" ? "GitHub Copilot (VS Code, IntelliJ, CLI)" : "Claude Code")).join(", ")}</div>\n      <div><b>Git:</b> ${W.git === "manual" ? "assistants never run git for you" : "assistants prepare git steps and ask you at each one"}</div>\n      ${W.excl.length ? `<div><b>Left alone:</b> ${W.excl.map(esc).join(", ")}</div>` : ""}<div><b>GitLab:</b> ${esc(W.host || "not set")}</div><div><b>Project brain:</b> ${S.config && S.config.brain ? "already on" : W.brain === "off" ? "off" : W.brain === "lessons" ? "on, with lessons" : "on"}</div>${W.types.some((t) => t.on && !t.locked) ? `<div><b>New ticket types:</b> ${W.types.filter((t) => t.on && !t.locked).map((t) => esc(t.name)).join(", ")}</div>` : ""}</div>${creates}${note()}${nav("create", "Create the files")}`;\n  },\n  tech() {\n    return `<div class="eyebrow">The code</div><h1>The parts of the project</h1>\n      <p class="lede">LiftOff looked at the folders. Fix anything it got wrong. A project with a single application has no parts: leave the list empty.</p>\n      ${W.modules.map((m, i) => `<div class="sub"><div class="row"><div class="f"><label>Name</label><input class="in" data-mbind="${i}.id" value="${esc(m.id)}"></div><div class="f"><label>Folder</label><input class="in" data-mbind="${i}.path" value="${esc(m.path)}"></div></div>\n        <div class="row"><div class="f"><label>Languages</label><input class="in" data-mbind="${i}.languages" value="${esc(m.languages)}" placeholder="Java"></div><div class="f"><label>Frameworks</label><input class="in" data-mbind="${i}.frameworks" value="${esc(m.frameworks)}" placeholder="Spring Boot"></div></div>\n        <div class="row"><div class="f"><label>Build command</label><input class="in" data-mbind="${i}.build" value="${esc(m.build)}"></div><div class="f"><label>Test command</label><input class="in" data-mbind="${i}.test" value="${esc(m.test)}"></div><div class="f"><label>Lint command</label><input class="in" data-mbind="${i}.lint" value="${esc(m.lint)}"></div></div>\n        <button class="btn sm" data-act="rm" data-i="${i}">Remove this part</button></div>`).join("")}\n      <button class="btn" data-act="addmod">Add a part</button>\n      ${W.modules.length === 0 ? `<div class="row">${field("Languages", "languages", { value: W.languages, hint: "Comma separated." })}${field("Frameworks", "frameworks", { value: W.frameworks, hint: "Comma separated." })}</div>` : `<p class="hint">The project\'s languages and frameworks are what its parts add up to.</p>`}\n      ${VIEWS.repos()}${nav("next")}`;\n  },\n  repos() {\n    if (!(S.repos || []).length) return "";\n    const names = [...new Set([...S.repos, ...W.excl])].sort();\n    return `<h1 style="font-size:20px;margin-top:8px">Repositories LiftOff writes in</h1>\n      <p class="hint">In each ticked repository LiftOff switches its plugin on, so that an assistant started inside it has LiftOff, and lets Claude Code work in this folder\'s <span class="mono">.liftoff</span> (plans and local state) from there. With the project brain on, it also adds a rule that keeps the brain\'s original sources read-only (Claude Code only; from there it covers any folder of that path on the computer). Untick one to leave it alone: LiftOff writes nothing in it, not even the instructions of a part inside it. The choice is shared with the team.</p>\n      ${names.map((r) => `<label class="opt"><input type="checkbox" data-repo="${esc(r)}" ${W.excl.includes(r) ? "" : "checked"}><span><span class="mono">${esc(r)}</span>${(S.repos || []).includes(r) ? "" : \' <span class="hint">not in this folder</span>\'}</span></label>`).join("")}\n      ${older(S.version, "0.8") && W.excl.length ? `<div class="note n-warn">Leaving a repository out needs LiftOff 0.8, and this is ${esc(S.version)}: update the plugin first.</div>` : ""}`;\n  },\n  agents() {\n    const on = (t) => (W.targets.includes(t) ? "checked" : "");\n    return `<div class="eyebrow">Assistants and git</div><h1>Which AI assistants does the team use?</h1>\n      <label class="opt"><input type="checkbox" data-target="claude-code" ${on("claude-code")}><span><b>Claude Code</b></span></label>\n      <label class="opt"><input type="checkbox" data-target="copilot" ${on("copilot")}><span><b>GitHub Copilot</b> in VS Code, IntelliJ or on the command line</span></label>\n      <h1 style="font-size:20px;margin-top:8px">Who runs git when an assistant builds something?</h1>\n      <label class="opt"><input type="radio" name="git" data-git value="assisted" ${W.git === "assisted" ? "checked" : ""}><span><b>The assistant, with your approval.</b> It shows each step (new branch, commit, push) and waits for a yes. <span class="hint">Recommended.</span></span></label>\n      <label class="opt"><input type="radio" name="git" data-git value="manual" ${W.git === "manual" ? "checked" : ""}><span><b>Only you.</b> The assistant never changes git; it hands you the commands.</span></label>\n      ${nav("next", "Continue", W.targets.length > 0)}`;\n  },\n  gitlab() {\n    return `<div class="eyebrow">GitLab</div><h1>Where does the code live?</h1>\n      <p class="lede">Leave the address empty if the team does not use GitLab.</p>\n      ${field("GitLab address", "host", { value: W.host, ph: "gitlab.yourcompany.com", hint: W.host && S.detected?.git?.host === W.host ? "Taken from this project\'s git settings." : "The address or just the host." })}\n      <div class="row">${field("Branch that merge requests go to", "c.targetBranch", { value: W.conv.targetBranch })}${field("Branch names", "c.branchPattern", { value: W.conv.branchPattern, hint: "{type}, {key} and {slug} are filled in." })}</div>\n      <div class="row">${field("Merge request titles", "c.titlePattern", { value: W.conv.titlePattern, hint: "{commitType} (feat, fix, chore\u2026, set for each ticket type), {key} and {summary} are filled in." })}</div>\n      <div class="note n-info"><b>What a title will look like</b><br>${(S.config?.tracker?.issueTypes || []).map((t) => `${esc(t.name)}: <span class="mono">${esc(titleFor(t))}</span>`).join("<br>") || "Set the ticket types first."}</div>\n      <div class="row">${field("Labels", "c.labels", { value: W.conv.labels, hint: "Labels added to every merge request. Comma separated, optional." })}${field("Reviewers", "c.reviewers", { value: W.conv.reviewers, hint: "GitLab usernames, comma separated, optional." })}</div>\n      ${nav("next")}`;\n  },\n  quality() {\n    return `<div class="eyebrow">Quality</div><h1>The quality bar</h1>\n      <p class="lede">What every change must meet. The assistants follow it and never lower it on their own. This is a normal file in the project; edit it freely.</p>\n      <textarea class="in" style="min-height:300px" data-bind="constraints">${esc(constraints)}</textarea>${nav("next")}`;\n  },\n  brain() {\n    if (S.config && S.config.brain) return `<div class="eyebrow">Project brain</div><h1>The project brain is already on</h1><p class="lede">This project already keeps a shared brain. Nothing changes here: it is managed with the Brain skill.</p>${nav("next")}`;\n    return `<div class="eyebrow">Project brain</div><h1>Should the team keep a shared \u201Cbrain\u201D for this project?</h1>\n      <p class="lede">A set of notes inside the project that the AI assistants read before they plan, and keep up to date as they work. Everything they add goes through a merge request like code, and every fact quotes its source. This is your decision as technical lead.</p>\n      <label class="opt"><input type="radio" name="brain" data-brain value="off" ${W.brain === "off" ? "checked" : ""}><span><b>Not now.</b> <span class="hint">You can turn it on later.</span></span></label>\n      <label class="opt"><input type="radio" name="brain" data-brain value="on" ${W.brain !== "off" ? "checked" : ""}><span><b>Yes, turn it on.</b> It creates a <span class="mono">brain/</span> folder, adds a short pointer to <span class="mono">AGENTS.md</span>, a rule that keeps the original sources read-only, and a merge rule for its log. You see every file before anything is saved.</span></label>\n      ${W.brain !== "off" ? `<label class="opt"><input type="checkbox" data-lessons ${W.brain === "lessons" ? "checked" : ""}><span>Also let each person\'s assistant learn from their corrections. These stay personal until someone proposes a rule and the team reviews it.</span></label>` : ""}\n      <div class="note n-info">New in this version and not tried on a real project yet. \u201CNot now\u201D is the safe choice for a first try.</div>\n      ${nav("next")}`;\n  },\n  save() {\n    const p = W.preview, st = W.saveStage || W.stage, left = byHandView(W.created && W.created.byHand) + noticesView(W.created && W.created.notices);\n    if (W.saved) {\n      const r = W.saved;\n      return `<div class="eyebrow">Done</div><h1>${r.pushed ? "Saved and shared" : "Saved"}</h1>\n        <div class="note n-ok">Your setup is in ${r.first ? "the first commit, on" : "the branch"} <b>${esc(r.branch)}</b>${r.pushed ? ", pushed to your team\'s repository" : ""}.${r.note ? " " + esc(r.note) : ""}</div>${left}${elsewhereView(p)}${ignoredView(p)}${reposOf(p)}\n        <p>${r.first ? (st === "po" ? "Next: ask the technical lead to open this repository with LiftOff to finish the technical part." : "Next: your team gets it by cloning this repository.") : st === "po" ? "Next: ask the technical lead to open this project with LiftOff to finish the technical part. They will also review your branch and merge it, which is how the team gets it." : "Next: open a merge request for this branch. When it is merged, the whole team can use LiftOff."}</p>\n        <p class="hint">You can close this page.</p>`;\n    }\n    if (W.later) return `<div class="eyebrow">Not saved yet</div><h1>Your setup is not saved</h1>\n      <div class="note n-warn">The files are in your project folder, but your team cannot see them yet. Nothing was sent anywhere.</div>\n      <div class="foot"><button class="btn" data-act="back">Back</button><button class="btn pri" data-act="saveNow">Save now</button></div>`;\n    if (!p) return `<h1>Almost there</h1>${left}<p>Loading\u2026</p>`;\n    if (!p.git) {\n      const ask = S.workspace ? wsView(true) : `<div class="note n-warn">The files are created and safe in the folder. To share them, someone needs to run <span class="mono">git init</span> here (an engineer can do it in a minute), and then you can open this page again.</div>`;\n      return `<div class="eyebrow">Share</div><h1>This folder is not under git yet</h1>${left}${ask}${elsewhereView(p)}${reposOf(p)}${W.saveOnly ? "" : nav()}`;\n    }\n    return `<div class="eyebrow">Share</div><h1>${W.saveOnly ? "Some setup files are not saved yet" : "Save and share with your team"}</h1>\n      ${W.wsMade ? wsView(true) : ""}\n      ${left}\n      ${p.note ? `<div class="note n-warn">${esc(p.note)}</div>` : ""}\n      <p>${p.first ? `These files become the repository\'s <b>first commit</b>, on <span class="mono">${esc(p.branch)}</span>${p.remote ? ", and are sent to your team\'s repository" : ""}.` : `These files will be saved on a <b>new branch</b> called <span class="mono">${esc(p.branch)}</span>${p.remote ? " and sent to your team\'s repository" : ""}. The branch your team works on is not touched, and nothing is merged: your colleagues review it first.`}</p>\n      ${p.files.length ? `<ul class="files">${p.files.map((f) => `<li class="mono">${esc(f)}</li>`).join("")}</ul>` : `<div class="note n-info">There is nothing new to save.</div>`}\n      ${p.remote ? "" : `<div class="note n-warn">This project has no shared repository set up yet (no \u201Corigin\u201D), so the branch will be saved here only.</div>`}\n      ${elsewhereView(p)}${ignoredView(p)}${reposOf(p)}\n      ${p.identity ? "" : `<div class="note n-warn">Git does not know your name yet. Ask an engineer to run <span class="mono">git config --global user.name</span> and <span class="mono">user.email</span>, then come back.</div>`}\n      ${note()}\n      <div class="foot">${W.saveOnly ? "<span></span>" : `<button class="btn" data-act="back">Back</button>`}<span class="row" style="flex:0 0 auto"><button class="btn" data-act="later">${W.saveOnly ? "Not now, go on" : "Not now"}</button><button class="btn pri" data-act="save" ${busy || !p.files.length || !p.identity ? "disabled" : ""}>${busy ? "Saving\u2026" : "Save and share"}</button></span></div>`;\n  },\n  done() {\n    return `<div class="eyebrow">All set</div><h1>Setup is complete</h1><p>Both parts of the setup are done. Your team can use LiftOff.</p><p><a href="/?t=${TOKEN}&view=panel">Open the control panel</a> to change settings later.</p>`;\n  },\n};\n\nfunction render() {\n  const app = document.getElementById("app");\n  if (W.saveOnly) { document.getElementById("dots").innerHTML = ""; app.innerHTML = VIEWS.save(); return; }\n  if (W.stage === "done") { document.getElementById("dots").innerHTML = ""; app.innerHTML = VIEWS.done(); return; }\n  dots();\n  app.innerHTML = VIEWS[steps()[step]]();\n}\n\n// ---------- actions\nconst say = (kind, text) => { msg = { kind, text }; };\n// A ticket type with the template and settings its name suggests; `jiraType` is the Jira type it is created as (a team\'s own name, like "e2e", for a Task).\nfunction mkType(name, jiraType) {\n  const base = jiraType || name, template = S.templates[base.toLowerCase() in S.templates ? base.toLowerCase() : "task"], commit = guessCommit(name);\n  return { name, jira: jiraType && jiraType.toLowerCase() !== name.toLowerCase() ? jiraType : "", on: true, locked: false, src: "default", template, ac: guessAc(template), commit, branch: branchOf(commit), key: "", own: "" };\n}\n// The types the team already has in liftoff.yaml: shown, not rewritten here (a change to one is the control panel\'s job).\nconst fromConfigTypes = () => ((S.config && S.config.tracker && S.config.tracker.issueTypes) || []).map((t) => ({ name: t.name, jira: t.jiraType || "", on: true, locked: true, src: "default", template: t.template || "", ac: (t.readingMap && t.readingMap.acceptanceCriteria && t.readingMap.acceptanceCriteria.heading) || "", commit: commitOf(t), branch: t.branchType || branchOf(commitOf(t)), key: "", own: "" }));\nfunction prepareTypes(found) {\n  const wanted = /^(story|task|bug|epic)$/i, known = found.filter((n) => wanted.test(n));\n  W.types = found.map((name) => Object.assign(mkType(name, ""), { on: known.length ? wanted.test(name) : true }));\n}\n\nconst ACTS = {\n  back() { step = Math.max(0, step - 1); msg = null; W.later = false; },\n  async next() {\n    step++; msg = null;\n    if (steps()[step] === "review") { // say which files will be created, before creating them\n      const left = W.excl.length ? { workspace: { exclude: W.excl } } : S.config && S.config.workspace ? { workspace: null } : {};\n      const r = await api("POST", "/api/validate", { patch: W.stage === "tl" ? { modules: { items: W.modules.map((m) => ({ id: m.id, path: m.path })) }, ...left } : {} });\n      W.creates = r.creates || [];\n    }\n    if (W.stage === "tl" && steps()[step] === "types" && !W.loadedTl) { // the lead\'s machine may have no token: then the Jira type is typed\n      W.loadedTl = true;\n      const r = await api("POST", "/api/jira/types", { url: S.config.tracker.url, project: S.config.tracker.project });\n      if (r.ok) { W.found = r.issueTypes; for (const n of r.issueTypes) if (!W.types.some((t) => t.name.toLowerCase() === n.toLowerCase())) W.types.push(Object.assign(mkType(n, ""), { on: false })); }\n      else W.typesNote = "Jira could not be reached from this computer (" + (r.message || "no token") + "). You can still add a type of your own: type the Jira type it is.";\n    }\n  },\n  addType() {\n    const name = W.addName.trim(), base = W.addBase.trim();\n    if (!name || name.length > 80) return say("warn", "Give the new type a name.");\n    if (!base) return say("warn", "Say which Jira type it is created as.");\n    if (W.types.some((t) => t.name.toLowerCase() === name.toLowerCase())) return say("warn", "There is already a type with that name.");\n    W.types.push(mkType(name, base)); W.addName = ""; W.addBase = ""; say("ok", `Added ${name}. Its template comes next.`);\n  },\n  removeType() { W.types.splice(Number(this.dataset.i), 1); },\n  async connect() {\n    busy = true; say("info", "Checking Jira\u2026"); render();\n    const typed = W.token;\n    const r = await api("POST", "/api/jira/projects", { url: W.url, token: typed, insecure: W.insecure });\n    busy = false; W.local = false;\n    if (r.ok) {\n      W.projects = r.projects; W.manual = r.projects.length === 0; W.filter = "";\n      if (!r.saved && typed) say("warn", "Connected, but the token could not be saved in the keychain, so keep it at hand.");\n      else {\n        const then = r.projects.length ? "Now choose the project your team uses." : "This token does not list any project: type the project key.";\n        if (S.tokenInEnv && typed) say("warn", "Connected, and the token you typed is saved in your Mac\'s keychain. LIFTOFF_JIRA_TOKEN is still set and is used instead: remove the variable to use the one you typed. " + then);\n        else if (S.tokenInEnv) say("ok", "Connected with the token in LIFTOFF_JIRA_TOKEN. Nothing was saved in the keychain. Claude Code reads the same variable, so it must be set where you start Claude Code. " + then);\n        else say("ok", "Connected. " + then);\n        W.token = ""; W.own = false;\n      }\n    } else if (r.code === "untrusted-local") { W.local = true; say("warn", r.message); }\n    else say(r.code === "untrusted-cert" || r.code === "cert-problem" ? "warn" : "bad", r.message || "Could not connect.");\n  },\n  async local() { W.insecure = true; await ACTS.connect(); },\n  ownToken() { W.own = true; msg = null; },\n  envToken() { W.own = false; W.token = ""; msg = null; },\n  manual() { W.manual = true; W.projects = W.projects || []; },\n  async pickProject() {\n    busy = true; say("info", "Reading the ticket types\u2026"); render();\n    const r = await api("POST", "/api/jira/types", { url: W.url, project: W.project, token: W.token, insecure: W.insecure });\n    busy = false;\n    if (!r.ok) return say(r.code === "untrusted-cert" || r.code === "cert-problem" ? "warn" : "bad", r.message || "Could not read Jira.");\n    W.found = r.issueTypes; W.token = "";\n    if (!W.types.length || W.typesFor !== W.project) { prepareTypes(r.issueTypes); W.typesFor = W.project; }\n    msg = null; step++;\n  },\n  async sample() {\n    const i = Number(this.dataset.i), t = W.types[i];\n    const r = await api("POST", "/api/jira/sample", { url: W.url, key: t.key.trim().toUpperCase() });\n    if (!r.ok) return say("bad", r.message);\n    if (!r.headings.length) return say("warn", "That ticket has no sections to learn from. Try another ticket, or write your own sections.");\n    t.template = r.headings.map((h) => `## ${h}\\n\\n`).join(""); t.ac = guessAc(t.template); say("ok", `Took ${r.headings.length} sections from ${t.key.toUpperCase()}.`);\n  },\n  own() {\n    const t = W.types[Number(this.dataset.i)], h = csv(t.own);\n    if (!h.length) return say("warn", "Type at least one section name.");\n    t.template = h.map((x) => `## ${x}\\n\\n`).join(""); t.ac = guessAc(t.template); msg = null;\n  },\n  addmod() { W.modules.push({ id: "", path: "", languages: "", frameworks: "", build: "", test: "", lint: "" }); },\n  rm() { W.modules.splice(Number(this.dataset.i), 1); },\n  async create() {\n    busy = true; say("info", "Creating the files\u2026"); render();\n    const r = W.stage === "po"\n      ? await api("POST", "/api/setup/po", { name: W.name, purpose: W.purpose, url: W.url, project: W.project, insecure: W.insecure, types: W.types.filter((t) => t.on).map((t) => ({ name: t.name, jiraType: t.jira || undefined, template: t.template, ac: t.ac, branch: t.branch, commit: t.commit })) })\n      : await api("POST", "/api/setup/tl", { modules: W.modules.map((m) => ({ id: m.id, path: m.path, languages: csv(m.languages), frameworks: csv(m.frameworks), build: m.build, test: m.test, lint: m.lint })), languages: csv(W.languages), frameworks: csv(W.frameworks), targets: W.targets, exclude: W.excl, git: W.git, host: W.host, conventions: { targetBranch: W.conv.targetBranch, branchPattern: W.conv.branchPattern, titlePattern: W.conv.titlePattern, labels: csv(W.conv.labels), reviewers: csv(W.conv.reviewers) }, constraintsText: constraints, brain: W.brain, types: W.types.filter((t) => t.on && !t.locked).map((t) => ({ name: t.name, jiraType: t.jira || undefined, template: t.template, ac: t.ac, branch: t.branch, commit: t.commit })) });\n    busy = false;\n    if (!r.ok) return say("bad", r.errors ? r.errors.map((e) => e.message).join("; ") : r.message || "Something went wrong.");\n    W.created = r; msg = null; step++;\n    W.preview = null; render();\n    W.preview = await api("POST", "/api/save/preview", { stage: W.stage });\n  },\n  async save() {\n    busy = true; msg = null; render();\n    const r = await api("POST", "/api/save", { stage: W.saveStage || W.stage, files: W.preview.files });\n    busy = false;\n    if (r.ok) W.saved = r; else say("bad", r.message || "Could not save.");\n  },\n  async wsInit() {\n    const r = await api("POST", "/api/workspace/init", {});\n    if (!r.ok) return say("bad", r.message || "That did not work.");\n    S.workspace = r.workspace; W.wsMade = true; msg = null;\n    if (W.preview) W.preview = await api("POST", "/api/save/preview", { stage: W.saveStage || W.stage });\n  },\n  async wsSkip() {\n    const r = await api("POST", "/api/workspace/skip", {});\n    if (r.ok) S.workspace = r.workspace; else say("bad", r.message || "That did not work.");\n  },\n  async showCommands() {\n    const r = await api("POST", "/api/workspace/share", { key: (W.shareKey || "").trim() });\n    if (r.ok) W.shared = r; else say("bad", r.message || "That did not work.");\n  },\n  later() { if (W.saveOnly) { W.saveOnly = false; msg = null; } else W.later = true; },\n  saveNow() { W.later = false; msg = null; },\n};\n\nconst app = document.getElementById("app");\napp.addEventListener("click", async (e) => {\n  const b = e.target.closest("[data-act]");\n  if (!b || b.disabled) return;\n  await ACTS[b.dataset.act].call(b);\n  render();\n});\n// Typing does not redraw the page (that would take the cursor and the scroll away), but a button that waits for a field\n// must wake up, or go back to sleep, as the field is filled or emptied: so after every edit the buttons are set again\n// from what the screen would say now.\nfunction redrawKeepingFocus() {\n  const a = document.activeElement, id = a && a.id, from = a && a.selectionStart, to = a && a.selectionEnd;\n  render();\n  const el = id && document.getElementById(id);\n  if (el && el.focus) { el.focus(); try { if (from != null) el.setSelectionRange(from, to); } catch (_) { /* no cursor */ } }\n}\nfunction syncButtons() {\n  const view = W.saveOnly ? "save" : steps()[step];\n  if (!VIEWS[view] || !app.querySelectorAll) return;\n  const want = {};\n  for (const m of VIEWS[view]().matchAll(/<button\\b([^>]*)>/g)) { const act = /data-act="(\\w+)"/.exec(m[1]); if (act) want[act[1]] = /\\sdisabled(\\s|=|$)/.test(m[1]); }\n  for (const b of app.querySelectorAll("button[data-act]")) if (b.dataset.act in want) b.disabled = want[b.dataset.act];\n}\napp.addEventListener("input", (e) => {\n  const t = e.target;\n  if (t.dataset.bind) { if (t.dataset.bind === "constraints") constraints = t.value; else W[t.dataset.bind] = t.value; }\n  else if (t.id && t.id.startsWith("c.")) W.conv[t.id.slice(2)] = t.value;\n  else if (t.dataset.tbind) { const [i, k] = t.dataset.tbind.split("."); W.types[Number(i)][k] = t.value; if (k === "template") { const ty = W.types[Number(i)]; if (!heads(ty.template).includes(ty.ac)) ty.ac = guessAc(ty.template); } if (k === "commit") W.types[Number(i)].branch = branchOf(t.value); }\n  else if (t.dataset.mbind) { const [i, k] = t.dataset.mbind.split("."); W.modules[Number(i)][k] = t.value; }\n  else if (t.id && t.id in W && typeof W[t.id] === "string") W[t.id] = t.value;\n  if (t.dataset.bind === "filter") redrawKeepingFocus(); // the list narrows as you type\n  syncButtons(); // the buttons that wait for this field; the section list of a template refreshes on change, to keep the cursor\n});\napp.addEventListener("change", (e) => {\n  const t = e.target;\n  if (t.dataset.check !== undefined) W.types[Number(t.dataset.check)].on = t.checked;\n  else if (t.dataset.src !== undefined) { W.types[Number(t.dataset.src)].src = t.value; }\n  else if (t.dataset.target) { W.targets = t.checked ? [...new Set([...W.targets, t.dataset.target])] : W.targets.filter((x) => x !== t.dataset.target); }\n  else if (t.dataset.git !== undefined) W.git = t.value;\n  else if (t.dataset.repo !== undefined) W.excl = t.checked ? W.excl.filter((x) => x !== t.dataset.repo) : [...new Set([...W.excl, t.dataset.repo])].sort();\n  else if (t.dataset.brain !== undefined) W.brain = t.value;\n  else if (t.dataset.lessons !== undefined) W.brain = t.checked ? "lessons" : "on";\n  else if (t.dataset.tbind && t.dataset.tbind.endsWith(".template")) { /* fall through to render */ }\n  else if (t.dataset.tbind && t.dataset.tbind.endsWith(".ac")) return;\n  else return;\n  render();\n});\n\n(async function start() {\n  const s = await api("GET", "/api/setup");\n  if (!s.ok) { app.textContent = s.message || "Could not load."; return; }\n  init(s);\n  if (s.stage === "tl") { const st = await api("GET", "/api/state"); constraints = st.constraints?.text || ""; }\n  if (s.unsaved && s.unsaved.length > 0) { // the setup was written but never saved: offer it again before anything else\n    W.saveOnly = true; W.saveStage = s.stage === "done" ? "tl" : "po";\n    W.preview = await api("POST", "/api/save/preview", { stage: W.saveStage });\n  }\n  render();\n})();\n</script>\n</body>\n</html>\n';
 
 // ui/server.ts
-var import_yaml3 = __toESM(require_dist(), 1);
-import { createHash as createHash3, randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
-import { readFileSync as readFileSync10, realpathSync as realpathSync5, statSync as statSync4, unlinkSync as unlinkSync2 } from "node:fs";
+import { randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
+import { unlinkSync as unlinkSync3 } from "node:fs";
 import { createServer } from "node:http";
-import { join as join13 } from "node:path";
 
-// src/cli/apply.ts
-import { existsSync as existsSync3, lstatSync, readFileSync as readFileSync3, readdirSync as readdirSync2, realpathSync as realpathSync2, statSync } from "node:fs";
-import { basename as basename2, dirname as dirname2, join as join4, relative as relative2 } from "node:path";
+// src/cli/fsutil.ts
+import { randomBytes } from "node:crypto";
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, realpathSync, renameSync, unlinkSync, writeSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
+var errno = (e) => e.code;
+function resolveReal(abs) {
+  const rest = [];
+  let existing = abs;
+  for (; ; ) {
+    try {
+      return join(realpathSync(existing), ...rest);
+    } catch (e) {
+      if (errno(e) !== "ENOENT" && errno(e) !== "ENOTDIR" || dirname(existing) === existing) throw e;
+      rest.unshift(basename(existing));
+      existing = dirname(existing);
+    }
+  }
+}
+function isInside(root2, path) {
+  const rel = relative(root2, path);
+  return rel === "" || rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel);
+}
+function repoFolders(root2) {
+  return readdirSync(root2, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && !/[\r\n]/.test(e.name) && existsSync(join(root2, e.name, ".git"))).map((e) => e.name).sort();
+}
+var sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function renameWithRetry(from, to) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return renameSync(from, to);
+    } catch (e) {
+      if (errno(e) !== "EPERM" && errno(e) !== "EBUSY" || attempt >= 5) throw e;
+      sleep(50 * (attempt + 1));
+    }
+  }
+}
+function atomicWrite(file, content) {
+  const dir = dirname(file);
+  mkdirSync(dir, { recursive: true });
+  const tmp = join(dir, `.${basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
+  try {
+    const fd = openSync(tmp, "wx");
+    try {
+      writeSync(fd, content);
+    } finally {
+      closeSync(fd);
+    }
+    renameWithRetry(tmp, file);
+  } catch (e) {
+    try {
+      unlinkSync(tmp);
+    } catch {
+    }
+    throw e;
+  }
+}
+
+// src/cli/state.ts
+import { readFileSync } from "node:fs";
+import { join as join2 } from "node:path";
+var LIFTOFF_DIR = ".liftoff";
+var APPLIED_PATH = `${LIFTOFF_DIR}/applied.json`;
+var GITIGNORE_PATH = `${LIFTOFF_DIR}/.gitignore`;
+var readIfExists = (file) => {
+  try {
+    return readFileSync(file, "utf8");
+  } catch {
+    return void 0;
+  }
+};
+var isStrings = (x) => Array.isArray(x) && x.every((s) => typeof s === "string");
+function readApplied(realRoot) {
+  const text = readIfExists(join2(realRoot, APPLIED_PATH));
+  if (text === void 0) return { kind: "missing" };
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { kind: "corrupt" };
+  }
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return { kind: "corrupt" };
+  const r = raw;
+  if (typeof r.v === "number" && r.v > 1) return { kind: "newer" };
+  const hashes = r.sectionHashes;
+  const ok = r.v === 1 && typeof r.configHash === "string" && hashes !== null && typeof hashes === "object" && !Array.isArray(hashes) && Object.values(hashes).every((h) => typeof h === "string") && isStrings(r.requiredSections) && isStrings(r.files) && isStrings(r.conflicts);
+  return ok ? { kind: "ok", record: raw } : { kind: "corrupt" };
+}
+var PERSONAL_PATH = `${LIFTOFF_DIR}/personal.json`;
+function readPersonal(realRoot) {
+  const text = readIfExists(join2(realRoot, PERSONAL_PATH));
+  if (text !== void 0) {
+    try {
+      const raw = JSON.parse(text);
+      if (raw !== null && typeof raw === "object" && !Array.isArray(raw)) {
+        const flag = raw.warn_on_config_update;
+        if (typeof flag === "boolean") return { warnOnConfigUpdate: flag };
+      }
+    } catch {
+    }
+  }
+  return { warnOnConfigUpdate: true };
+}
+function ensureSelfIgnore(realRoot) {
+  const file = join2(realRoot, GITIGNORE_PATH);
+  const current = readIfExists(file);
+  if (current !== void 0 && current.split(/\r?\n/).some((line2) => line2.trim() === "*")) return;
+  atomicWrite(file, "*\n");
+}
+function writeApplied(realRoot, record) {
+  const file = join2(realRoot, APPLIED_PATH);
+  const text = JSON.stringify(record, null, 2) + "\n";
+  if (readIfExists(file) === text) return;
+  atomicWrite(file, text);
+}
 
 // src/config/hash.ts
 import { createHash } from "node:crypto";
@@ -14586,7 +14695,7 @@ function requiredSections(config) {
 
 // src/config/read.ts
 var import_yaml = __toESM(require_dist(), 1);
-import { readFileSync } from "node:fs";
+import { readFileSync as readFileSync2 } from "node:fs";
 
 // src/config/schema.ts
 var import_ajv = __toESM(require_ajv(), 1);
@@ -15374,7 +15483,7 @@ function parseConfig(text) {
 function readText(file) {
   let bytes;
   try {
-    bytes = readFileSync(file);
+    bytes = readFileSync2(file);
   } catch (e) {
     return fail(`cannot read ${file}: ${e instanceof Error ? e.message : String(e)}`);
   }
@@ -15409,376 +15518,9 @@ function peekConfig(file) {
 var practiceMode = (config, id) => config.practices?.[id] ?? PRACTICE_DEFAULTS[id];
 var resolvedPractices = (config) => Object.fromEntries(Object.keys(PRACTICE_DEFAULTS).map((id) => [id, practiceMode(config, id)]));
 
-// src/render/marker.ts
-var MARKER = /^<!-- generated by liftoff render ([^\s;]+); body-sha256:([0-9a-f]{64}); edit AGENTS\.md instead -->$/;
-var normalizeEol = (text) => text.replace(/^﻿/, "").replace(/\r\n/g, "\n");
-var bodyHash = (body) => sha256(normalizeEol(body)).slice("sha256:".length);
-function withMarker(generatorVersion, body) {
-  if (!/^[^\s;]+$/.test(generatorVersion)) throw new Error(`invalid generator version: ${JSON.stringify(generatorVersion)}`);
-  return `<!-- generated by liftoff render ${generatorVersion}; body-sha256:${bodyHash(body)}; edit AGENTS.md instead -->
-${body}`;
-}
-function parseMarker(text) {
-  const t = normalizeEol(text);
-  const newline = t.indexOf("\n");
-  const match = MARKER.exec(newline === -1 ? t : t.slice(0, newline));
-  if (!match) return void 0;
-  return { version: match[1], hash: match[2], body: newline === -1 ? "" : t.slice(newline + 1) };
-}
-
-// src/render/claude.ts
-var CLAUDE_BODY = "@AGENTS.md\n";
-var claudeFile = (path, generatorVersion) => ({
-  path,
-  agent: "claude-code",
-  content: withMarker(generatorVersion, CLAUDE_BODY)
-});
-
-// src/render/copilot.ts
-var COPILOT_PATH = ".github/copilot-instructions.md";
-var copilotBody = (constraintsFile) => `Project instructions live in \`AGENTS.md\` at the repository root. Follow it and \`${constraintsFile}\`.
-`;
-var copilotFile = (constraintsFile, generatorVersion) => ({
-  path: COPILOT_PATH,
-  agent: "copilot",
-  content: withMarker(generatorVersion, copilotBody(constraintsFile))
-});
-
-// src/render/index.ts
-var normalizeModulePath = (p) => p.split(/[\\/]+/).filter((segment) => segment !== "" && segment !== ".").join("/");
-var inLeftOutRepo = (exclude, modulePath) => exclude?.includes(normalizeModulePath(modulePath).split("/")[0]) ?? false;
-var byPath = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
-function renderAgentFiles(config, opts) {
-  const items = config.modules?.items ?? [];
-  const errors = [];
-  const firstUse = /* @__PURE__ */ new Map();
-  const paths = items.map((item, i) => {
-    const path = normalizeModulePath(item.path);
-    const pointer = `/modules/items/${i}/path`;
-    if (path === "") {
-      errors.push({ path: pointer, message: "module path is the repo root; for a single-app repo leave modules.items empty (the root AGENTS.md covers it)" });
-    } else if (firstUse.has(path)) {
-      errors.push({ path: pointer, message: `module '${item.id}' has the same path as module '${items[firstUse.get(path)].id}' (${path})` });
-    } else {
-      firstUse.set(path, i);
-    }
-    return path;
-  });
-  const constraintsFile = normalizeModulePath(config.constraints?.file ?? "CONSTRAINTS.md");
-  const wantsCopilot = config.agents.targets.includes("copilot");
-  if (wantsCopilot && (constraintsFile === "" || /[`\r\n]/.test(constraintsFile))) {
-    errors.push({ path: "/constraints/file", message: "constraints file must be a file path without backticks or line breaks" });
-  }
-  if (errors.length > 0) return { ok: false, errors };
-  const files = [];
-  if (config.agents.targets.includes("claude-code")) {
-    const written = paths.filter((p) => !inLeftOutRepo(config.workspace?.exclude, p));
-    files.push(claudeFile("CLAUDE.md", opts.generatorVersion), ...written.map((p) => claudeFile(`${p}/CLAUDE.md`, opts.generatorVersion)));
-  }
-  if (wantsCopilot) files.push(copilotFile(constraintsFile, opts.generatorVersion));
-  return { ok: true, value: files.sort(byPath) };
-}
-
-// src/cli/fsutil.ts
-import { randomBytes } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, realpathSync, renameSync, unlinkSync, writeSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
-var errno = (e) => e.code;
-function resolveReal(abs) {
-  const rest = [];
-  let existing = abs;
-  for (; ; ) {
-    try {
-      return join(realpathSync(existing), ...rest);
-    } catch (e) {
-      if (errno(e) !== "ENOENT" && errno(e) !== "ENOTDIR" || dirname(existing) === existing) throw e;
-      rest.unshift(basename(existing));
-      existing = dirname(existing);
-    }
-  }
-}
-function isInside(root2, path) {
-  const rel = relative(root2, path);
-  return rel === "" || rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel);
-}
-function repoFolders(root2) {
-  return readdirSync(root2, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && !/[\r\n]/.test(e.name) && existsSync(join(root2, e.name, ".git"))).map((e) => e.name).sort();
-}
-var sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-function renameWithRetry(from, to) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return renameSync(from, to);
-    } catch (e) {
-      if (errno(e) !== "EPERM" && errno(e) !== "EBUSY" || attempt >= 5) throw e;
-      sleep(50 * (attempt + 1));
-    }
-  }
-}
-function atomicWrite(file, content) {
-  const dir = dirname(file);
-  mkdirSync(dir, { recursive: true });
-  const tmp = join(dir, `.${basename(file)}.${randomBytes(6).toString("hex")}.tmp`);
-  try {
-    const fd = openSync(tmp, "wx");
-    try {
-      writeSync(fd, content);
-    } finally {
-      closeSync(fd);
-    }
-    renameWithRetry(tmp, file);
-  } catch (e) {
-    try {
-      unlinkSync(tmp);
-    } catch {
-    }
-    throw e;
-  }
-}
-
-// src/cli/read-config.ts
-import { existsSync as existsSync2 } from "node:fs";
-import { join as join2 } from "node:path";
-
 // src/cli/validate.ts
 var CONFIG_FILE = "liftoff.yaml";
 var toCliError = (e) => ({ code: "config-invalid", ...e });
-
-// package.json
-var package_default = { version: "0.9.0" };
-
-// src/cli/version.ts
-var INSTALLED_VERSION = package_default.version;
-var outdatedMessage = (minimum) => (minimum === void 0 ? `this repo's config is for a newer LiftOff (installed ${INSTALLED_VERSION}). ` : `this repo needs LiftOff ${minimum} or newer (installed ${INSTALLED_VERSION}). `) + "Claude Code: run /reload-plugins, or /plugin marketplace update liftoff. VS Code: update or reload the plugin.";
-
-// src/cli/read-config.ts
-function readConfigWithPin(root2) {
-  const file = join2(root2, CONFIG_FILE);
-  if (!existsSync2(file)) return { kind: "missing" };
-  const peek = peekConfig(file);
-  const formatTooNew = peek.formatVersion !== void 0 && peek.formatVersion > SUPPORTED_FORMAT;
-  const pinOrder = peek.pluginVersion === void 0 ? void 0 : compareVersions(INSTALLED_VERSION, peek.pluginVersion);
-  const pinTooNew = pinOrder !== void 0 && pinOrder < 0;
-  if (formatTooNew || pinTooNew) return pinTooNew ? { kind: "outdated", minimum: peek.pluginVersion } : { kind: "outdated" };
-  const read3 = readConfig(file);
-  return read3.ok ? { kind: "ok", config: read3.value } : { kind: "invalid", errors: read3.errors };
-}
-function readFailure(root2, outcome) {
-  switch (outcome.kind) {
-    case "missing":
-      return [{ code: "config-missing", message: `${CONFIG_FILE} not found in ${root2}` }];
-    case "invalid":
-      return outcome.errors.map(toCliError);
-    case "outdated":
-      return [{ code: "plugin-outdated", message: outdatedMessage(outcome.minimum) }];
-  }
-}
-
-// src/cli/state.ts
-import { readFileSync as readFileSync2 } from "node:fs";
-import { join as join3 } from "node:path";
-var LIFTOFF_DIR = ".liftoff";
-var APPLIED_PATH = `${LIFTOFF_DIR}/applied.json`;
-var GITIGNORE_PATH = `${LIFTOFF_DIR}/.gitignore`;
-var readIfExists = (file) => {
-  try {
-    return readFileSync2(file, "utf8");
-  } catch {
-    return void 0;
-  }
-};
-var isStrings = (x) => Array.isArray(x) && x.every((s) => typeof s === "string");
-function readApplied(realRoot) {
-  const text = readIfExists(join3(realRoot, APPLIED_PATH));
-  if (text === void 0) return { kind: "missing" };
-  let raw;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    return { kind: "corrupt" };
-  }
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return { kind: "corrupt" };
-  const r = raw;
-  if (typeof r.v === "number" && r.v > 1) return { kind: "newer" };
-  const hashes = r.sectionHashes;
-  const ok = r.v === 1 && typeof r.configHash === "string" && hashes !== null && typeof hashes === "object" && !Array.isArray(hashes) && Object.values(hashes).every((h) => typeof h === "string") && isStrings(r.requiredSections) && isStrings(r.files) && isStrings(r.conflicts);
-  return ok ? { kind: "ok", record: raw } : { kind: "corrupt" };
-}
-var PERSONAL_PATH = `${LIFTOFF_DIR}/personal.json`;
-function readPersonal(realRoot) {
-  const text = readIfExists(join3(realRoot, PERSONAL_PATH));
-  if (text !== void 0) {
-    try {
-      const raw = JSON.parse(text);
-      if (raw !== null && typeof raw === "object" && !Array.isArray(raw)) {
-        const flag = raw.warn_on_config_update;
-        if (typeof flag === "boolean") return { warnOnConfigUpdate: flag };
-      }
-    } catch {
-    }
-  }
-  return { warnOnConfigUpdate: true };
-}
-function ensureSelfIgnore(realRoot) {
-  const file = join3(realRoot, GITIGNORE_PATH);
-  const current = readIfExists(file);
-  if (current !== void 0 && current.split(/\r?\n/).some((line2) => line2.trim() === "*")) return;
-  atomicWrite(file, "*\n");
-}
-function writeApplied(realRoot, record) {
-  const file = join3(realRoot, APPLIED_PATH);
-  const text = JSON.stringify(record, null, 2) + "\n";
-  if (readIfExists(file) === text) return;
-  atomicWrite(file, text);
-}
-
-// src/cli/apply.ts
-var fatal = (...errors) => ({ ok: false, errors });
-var errno2 = (e) => e.code;
-var asCode = (code, errors) => errors.map((e) => ({ ...e, code }));
-var publicFile = ({ write: _write, ...file }) => file;
-function matchStyle(existing, content) {
-  const body = existing.includes("\r\n") ? content.replace(/\n/g, "\r\n") : content;
-  return (existing.startsWith("\uFEFF") ? "\uFEFF" : "") + body;
-}
-var OVERWRITABLE = /* @__PURE__ */ new Set(["no-marker", "hand-edited", "newer-generator"]);
-function pointsAtSiblingAgentsMd(abs) {
-  try {
-    return realpathSync2(abs) === realpathSync2(join4(dirname2(abs), "AGENTS.md"));
-  } catch {
-    return false;
-  }
-}
-function planFile(realRoot, file, overwrite) {
-  const base = { path: file.path, agent: file.agent };
-  const abs = join4(realRoot, file.path);
-  const conflict = (reason2) => ({ ...base, action: "conflict", reason: reason2, proposed: file.content });
-  let stat;
-  try {
-    stat = lstatSync(abs);
-  } catch (e) {
-    if (errno2(e) === "ENOENT" || errno2(e) === "ENOTDIR") return { ...base, action: "created", write: file.content };
-    throw e;
-  }
-  if (stat.isSymbolicLink()) {
-    return basename2(abs) === "CLAUDE.md" && pointsAtSiblingAgentsMd(abs) ? { ...base, action: "skipped-symlink" } : conflict("symlink");
-  }
-  if (!stat.isFile()) return conflict("not-regular");
-  const existing = readFileSync3(abs, "utf8");
-  if (normalizeEol(existing) === normalizeEol(file.content)) return { ...base, action: "unchanged" };
-  if (file.agent === "claude-code" && normalizeEol(existing).trim() === CLAUDE_BODY.trim()) return { ...base, action: "unchanged" };
-  const refreshed = () => ({ ...base, action: "refreshed", write: matchStyle(existing, file.content) });
-  const marker = parseMarker(existing);
-  let reason;
-  if (marker && bodyHash(marker.body) === marker.hash) {
-    const order = compareVersions(marker.version, INSTALLED_VERSION);
-    if (order !== void 0 && order <= 0) return refreshed();
-    reason = "newer-generator";
-  } else {
-    reason = marker ? "hand-edited" : "no-marker";
-  }
-  return overwrite.has(file.path) ? refreshed() : conflict(reason);
-}
-function checkAgentsMd(root2, rels, plannedReal) {
-  const errors = [];
-  const invalid = (file, why) => ({ code: "agents-md-invalid", file, message: `${file} ${why}` });
-  for (const rel of rels) {
-    const abs = join4(root2, rel);
-    let names = [];
-    try {
-      names = readdirSync2(dirname2(abs));
-    } catch {
-    }
-    if (!names.includes("AGENTS.md")) {
-      errors.push({ code: "agents-md-missing", file: rel, message: `${rel} not found (the name is case-sensitive); create it before rendering` });
-      continue;
-    }
-    const stat = lstatSync(abs);
-    if (stat.isSymbolicLink()) {
-      let target;
-      try {
-        target = realpathSync2(abs);
-      } catch {
-        errors.push(invalid(rel, "is a broken symlink"));
-        continue;
-      }
-      if (plannedReal.has(target)) {
-        errors.push(invalid(rel, `is a symlink to ${relative2(root2, target)}, which render writes: @AGENTS.md would import the file into itself`));
-      } else if (!statSync(target).isFile()) {
-        errors.push(invalid(rel, "is a symlink to something that is not a file"));
-      }
-    } else if (!stat.isFile()) {
-      errors.push(invalid(rel, "is not a regular file"));
-    }
-  }
-  return errors;
-}
-function applyRender(root2, opts) {
-  const read3 = readConfigWithPin(root2);
-  if (read3.kind !== "ok") return fatal(...readFailure(root2, read3));
-  const config = read3.config;
-  const rendered = renderAgentFiles(config, { generatorVersion: INSTALLED_VERSION });
-  if (!rendered.ok) return fatal(...asCode("render-invalid", rendered.errors.map(toCliError)));
-  const generated = rendered.value;
-  const realRoot = realpathSync2(root2);
-  const plannedReal = new Set(generated.map((f) => join4(resolveReal(dirname2(join4(realRoot, f.path))), basename2(f.path))));
-  const needed = ["AGENTS.md"];
-  if (config.agents.targets.includes("claude-code")) {
-    const items = (config.modules?.items ?? []).filter((m) => !inLeftOutRepo(config.workspace?.exclude, m.path));
-    needed.push(...items.map((m) => `${normalizeModulePath(m.path)}/AGENTS.md`));
-  }
-  const preflight2 = checkAgentsMd(realRoot, needed, plannedReal);
-  if (preflight2.length > 0) return fatal(...preflight2);
-  const touched = [...generated.map((f) => f.path), GITIGNORE_PATH, APPLIED_PATH];
-  const escaping = touched.filter((rel) => !isInside(realRoot, resolveReal(join4(realRoot, rel))));
-  if (escaping.length > 0) {
-    return fatal(...escaping.map((file) => ({ code: "path-escape", file, message: `${file} resolves outside the repo root` })));
-  }
-  const planned = new Set(generated.map((f) => f.path));
-  const overwrite = /* @__PURE__ */ new Set();
-  const unknown = [];
-  for (const arg of opts.overwrite) {
-    const path = normalizeModulePath(arg);
-    if (planned.has(path)) overwrite.add(path);
-    else unknown.push(arg);
-  }
-  if (unknown.length > 0) {
-    return fatal({ code: "usage", message: `--overwrite names no file render writes: ${unknown.join(", ")} (valid: ${[...planned].join(", ")})` });
-  }
-  const plan = generated.map((f) => planFile(realRoot, f, overwrite));
-  const ignoredOverwrites = plan.filter((p) => overwrite.has(p.path) && (p.action === "skipped-symlink" || p.action === "conflict" && !OVERWRITABLE.has(p.reason))).map((p) => `${p.path}: --overwrite does not apply to ${p.action === "skipped-symlink" ? "a symlink to AGENTS.md" : `a ${p.reason}`}`);
-  const previous = readApplied(realRoot);
-  const stale = previous.kind === "ok" ? previous.record.files.filter((f) => !planned.has(f) && existsSync3(join4(realRoot, f))).sort().map((f) => `stale: ${f} is no longer generated; left in place`) : [];
-  const constraintsFile = normalizeModulePath(config.constraints?.file ?? "CONSTRAINTS.md");
-  const missingConstraints = config.agents.targets.includes("copilot") && !existsSync3(join4(realRoot, constraintsFile)) ? [`${constraintsFile} does not exist yet, and the Copilot instructions point to it`] : [];
-  const notices = [...ignoredOverwrites, ...stale, ...missingConstraints];
-  const written = [];
-  let current = GITIGNORE_PATH;
-  try {
-    ensureSelfIgnore(realRoot);
-    for (const entry of plan) {
-      if (entry.write === void 0) continue;
-      current = entry.path;
-      atomicWrite(join4(realRoot, entry.path), entry.write);
-      written.push(publicFile(entry));
-    }
-    current = APPLIED_PATH;
-    writeApplied(realRoot, {
-      v: 1,
-      configHash: configHash(config),
-      sectionHashes: Object.fromEntries(Object.entries(sectionHashes(config)).sort(([a], [b]) => a < b ? -1 : 1)),
-      requiredSections: requiredSections(config),
-      files: plan.map((p) => p.path).sort(),
-      conflicts: plan.filter((p) => p.action === "conflict").map((p) => p.path).sort()
-    });
-  } catch (e) {
-    return { ok: false, errors: [{ code: "write-failed", file: current, message: e instanceof Error ? e.message : String(e) }], files: written };
-  }
-  return { ok: true, applied: true, configHash: configHash(config), files: plan.map(publicFile), notices };
-}
-
-// src/connect/defaults.json
-var defaults_default = { jiraServerVersion: "0.23.1" };
 
 // ui/connect.ts
 import { execFile } from "node:child_process";
@@ -15949,192 +15691,19 @@ async function sampleHeadings(input) {
   return { ok: true, headings: [...new Set(headings)], summary: String(r.reply.body?.fields?.summary ?? "") };
 }
 
-// ui/detect.ts
-import { existsSync as existsSync4, readFileSync as readFileSync4, readdirSync as readdirSync3, statSync as statSync2 } from "node:fs";
-import { basename as basename3, join as join5 } from "node:path";
-var slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "module";
-var SKIP = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "target", "out", "vendor", "coverage", "venv", ".venv", "__pycache__"]);
-var read = (file) => {
-  try {
-    return readFileSync4(file, "utf8");
-  } catch {
-    return "";
-  }
-};
-var JS_FRAMEWORKS = {
-  react: "React",
-  vue: "Vue",
-  next: "Next.js",
-  "@angular/core": "Angular",
-  express: "Express",
-  "@nestjs/core": "NestJS",
-  svelte: "Svelte",
-  "@capacitor/core": "Capacitor"
-};
-function inspect(dir) {
-  const has = (f) => existsSync4(join5(dir, f));
-  if (has("package.json")) {
-    let pkg2 = {};
-    try {
-      pkg2 = JSON.parse(read(join5(dir, "package.json")));
-    } catch {
-    }
-    const deps = { ...pkg2.dependencies, ...pkg2.devDependencies };
-    const s = pkg2.scripts ?? {};
-    return {
-      languages: [has("tsconfig.json") || "typescript" in deps ? "TypeScript" : "JavaScript"],
-      frameworks: Object.entries(JS_FRAMEWORKS).filter(([k]) => k in deps).map(([, v]) => v),
-      ...s.build && { build: "npm run build" },
-      ...s.test && { test: "npm test" },
-      ...s.lint && { lint: "npm run lint" }
-    };
-  }
-  const gradle = ["build.gradle.kts", "build.gradle"].find(has);
-  if (gradle || has("pom.xml")) {
-    const text = read(join5(dir, gradle ?? "pom.xml")).toLowerCase();
-    return {
-      languages: [text.includes("kotlin") ? "Kotlin" : "Java"],
-      frameworks: [...text.includes("spring-boot") ? ["Spring Boot"] : [], ...text.includes("quarkus") ? ["Quarkus"] : []],
-      ...gradle ? { build: "./gradlew build", test: "./gradlew test" } : { build: "mvn verify", test: "mvn test" }
-    };
-  }
-  if (has("pyproject.toml") || has("requirements.txt")) {
-    const text = (read(join5(dir, "pyproject.toml")) + read(join5(dir, "requirements.txt"))).toLowerCase();
-    return {
-      languages: ["Python"],
-      frameworks: ["django", "fastapi", "flask"].filter((f) => text.includes(f)).map((f) => f[0].toUpperCase() + f.slice(1)),
-      test: "pytest"
-    };
-  }
-  if (has("go.mod")) return { languages: ["Go"], frameworks: [], build: "go build ./...", test: "go test ./..." };
-  if (has("Cargo.toml")) return { languages: ["Rust"], frameworks: [], build: "cargo build", test: "cargo test" };
-  return void 0;
-}
-function hostOf(text) {
-  const t = text.trim();
-  const scp = /^[\w.-]+@([\w.-]+):/.exec(t);
-  if (scp) return scp[1].toLowerCase();
-  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(t)?.[1]?.toLowerCase();
-  const host = t.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").split(/[/?#]/)[0].replace(/^.*@/, "");
-  return (scheme === "ssh" ? host.replace(/:\d+$/, "") : host).toLowerCase();
-}
-function gitInfo(root2) {
-  const dot = join5(root2, ".git");
-  if (!existsSync4(dot)) return { isRepo: false };
-  const head = /^ref: refs\/heads\/(.+)$/m.exec(read(join5(dot, "HEAD")))?.[1];
-  const originUrl = /\[remote "origin"\][^[]*?\burl\s*=\s*(\S+)/.exec(read(join5(dot, "config")))?.[1];
-  const host = originUrl && (/^[\w.-]+@([\w.-]+(?::\d+)?)[:/]/.exec(originUrl)?.[1] ?? /^(?:https?|ssh):\/\/(?:[^@/]+@)?([\w.-]+(?::\d+)?)\//.exec(originUrl)?.[1]);
-  const remoteHead = /refs\/remotes\/origin\/(.+)/.exec(read(join5(dot, "refs", "remotes", "origin", "HEAD")))?.[1]?.trim();
-  const has = (b) => existsSync4(join5(dot, "refs", "heads", b)) || existsSync4(join5(dot, "refs", "remotes", "origin", b)) || read(join5(dot, "packed-refs")).includes(`refs/heads/${b}
-`) || read(join5(dot, "packed-refs")).includes(`refs/remotes/origin/${b}
-`);
-  const defaultBranch = remoteHead ?? (has("main") ? "main" : has("master") ? "master" : "main");
-  return { isRepo: true, ...head && { branch: head }, defaultBranch, ...originUrl && { originUrl }, ...host && { host: host.toLowerCase() } };
-}
-var hasCommits = (root2) => {
-  try {
-    return readdirSync3(join5(root2, ".git", "refs", "heads")).length > 0;
-  } catch {
-    return false;
-  }
-};
-function detect(root2) {
-  const rootInfo = inspect(root2);
-  const subs = readdirSync3(root2, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && !SKIP.has(e.name)).flatMap((e) => {
-    const info = inspect(join5(root2, e.name));
-    return info ? [{ id: slug(e.name), path: e.name, ...info }] : [];
-  });
-  const seen = /* @__PURE__ */ new Map();
-  const modules = subs.map((m) => {
-    const n = (seen.get(m.id) ?? 0) + 1;
-    seen.set(m.id, n);
-    return n === 1 ? m : { ...m, id: `${m.id}-${n}` };
-  });
-  const all = [...rootInfo ? [rootInfo] : [], ...subs];
-  const uniq = (xs) => [...new Set(xs)];
-  let pkgName;
-  try {
-    pkgName = JSON.parse(read(join5(root2, "package.json"))).name;
-  } catch {
-    pkgName = void 0;
-  }
-  const src = (n) => existsSync4(join5(root2, n)) && statSync2(join5(root2, n)).isDirectory();
-  let git2 = gitInfo(root2);
-  if (!git2.originUrl) {
-    const hosts = uniq(
-      readdirSync3(root2, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => gitInfo(join5(root2, e.name)).host ?? [])
-    );
-    if (hosts.length === 1) git2 = { ...git2, host: hosts[0] };
-  }
-  return {
-    name: pkgName && !pkgName.startsWith("@") ? pkgName : basename3(root2),
-    kind: all.length > 0 || src("src") || hasCommits(root2) ? "existing" : "new",
-    modules,
-    languages: uniq(all.flatMap((m) => m.languages)),
-    frameworks: uniq(all.flatMap((m) => m.frameworks)),
-    git: git2,
-    commands: {
-      ...rootInfo?.build && { build: rootInfo.build },
-      ...rootInfo?.test && { test: rootInfo.test },
-      ...rootInfo?.lint && { lint: rootInfo.lint }
-    }
-  };
-}
-
-// ui/merge.ts
-var isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
-var keyOf = (x) => isObj(x) ? x.id ?? x.name : void 0;
-var keyed = (a) => a.every((x) => keyOf(x) !== void 0);
-function applyPatch(doc, patch) {
-  sync(doc, [], doc.toJS() ?? {}, patch);
-}
-function sync(doc, path, cur, next) {
-  if (next === void 0) return;
-  if (next === null) {
-    if (cur !== void 0 && path.length) doc.deleteIn(path);
-    return;
-  }
-  if (isObj(next)) {
-    if (!isObj(cur)) return void doc.setIn(path, strip(next));
-    for (const k of Object.keys(next)) if (k !== "$was") sync(doc, [...path, k], cur[k], next[k]);
-    return;
-  }
-  if (Array.isArray(next) && Array.isArray(cur) && keyed(next) && keyed(cur)) return syncKeyed(doc, path, cur, next);
-  if (JSON.stringify(cur) !== JSON.stringify(strip(next))) doc.setIn(path, strip(next));
-}
-function syncKeyed(doc, path, cur, next) {
-  const was = (x) => isObj(x) && typeof x.$was === "string" ? x.$was : keyOf(x);
-  const keep = new Set(next.map(was));
-  const gone = cur.flatMap((x, i) => keep.has(keyOf(x)) ? [] : [i]);
-  for (const i of [...gone].reverse()) doc.deleteIn([...path, i]);
-  for (const item of next) {
-    const old = cur.findIndex((x) => keyOf(x) === was(item));
-    if (old < 0)
-      doc.addIn(path, strip(item));
-    else sync(doc, [...path, old - gone.filter((g) => g < old).length], cur[old], item);
-  }
-}
-function strip(v) {
-  if (Array.isArray(v)) return v.map(strip);
-  if (!isObj(v)) return v;
-  return Object.fromEntries(
-    Object.entries(v).filter(([k, x]) => k !== "$was" && x !== null && x !== void 0).map(([k, x]) => [k, strip(x)])
-  );
-}
-
 // ui/persist.ts
 import { execFile as execFile2 } from "node:child_process";
 import { createHash as createHash2 } from "node:crypto";
-import { existsSync as existsSync8, lstatSync as lstatSync4, mkdirSync as mkdirSync3, readFileSync as readFileSync8, statSync as statSync3, writeFileSync } from "node:fs";
-import { join as join10, resolve } from "node:path";
+import { existsSync as existsSync6, lstatSync as lstatSync3, mkdirSync as mkdirSync3, readFileSync as readFileSync7, statSync as statSync2, writeFileSync } from "node:fs";
+import { join as join8, resolve } from "node:path";
 
 // ui/scaffold.ts
-import { existsSync as existsSync5, lstatSync as lstatSync3, mkdirSync as mkdirSync2, readFileSync as readFileSync5 } from "node:fs";
-import { dirname as dirname3, join as join7, relative as relative3 } from "node:path";
+import { existsSync as existsSync2, lstatSync as lstatSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync3 } from "node:fs";
+import { dirname as dirname2, join as join4, relative as relative2 } from "node:path";
 
 // src/brain/paths.ts
-import { lstatSync as lstatSync2, readdirSync as readdirSync4 } from "node:fs";
-import { join as join6 } from "node:path";
+import { lstatSync, readdirSync as readdirSync2 } from "node:fs";
+import { join as join3 } from "node:path";
 var PERSONAL_DIR = ".liftoff/brain";
 var cleanDir = (dir) => dir.split(/[\\/]/).filter((s) => s !== "" && s !== ".").join("/");
 function brainPaths(dirSetting) {
@@ -16152,7 +15721,7 @@ function brainPaths(dirSetting) {
 }
 function symlinkProblem(realRoot, paths) {
   for (const rel of [paths.dir, PERSONAL_DIR]) {
-    const abs = join6(realRoot, rel);
+    const abs = join3(realRoot, rel);
     const real = resolveReal(abs);
     if (!isInside(realRoot, real) || real !== abs) return rel;
     const found = walkForLink(abs, rel);
@@ -16163,13 +15732,13 @@ function symlinkProblem(realRoot, paths) {
 function walkForLink(abs, rel) {
   let entries;
   try {
-    entries = readdirSync4(abs);
+    entries = readdirSync2(abs);
   } catch {
     return void 0;
   }
   for (const name of entries.sort()) {
-    const child = join6(abs, name);
-    const stat = lstatSync2(child);
+    const child = join3(abs, name);
+    const stat = lstatSync(child);
     if (stat.isSymbolicLink()) return `${rel}/${name}`;
     if (stat.isDirectory()) {
       const found = walkForLink(child, `${rel}/${name}`);
@@ -16287,6 +15856,83 @@ function buildInfo(config, installedVersion) {
   };
 }
 
+// src/render/marker.ts
+var MARKER = /^<!-- generated by liftoff render ([^\s;]+); body-sha256:([0-9a-f]{64}); edit AGENTS\.md instead -->$/;
+var normalizeEol = (text) => text.replace(/^﻿/, "").replace(/\r\n/g, "\n");
+var bodyHash = (body) => sha256(normalizeEol(body)).slice("sha256:".length);
+function withMarker(generatorVersion, body) {
+  if (!/^[^\s;]+$/.test(generatorVersion)) throw new Error(`invalid generator version: ${JSON.stringify(generatorVersion)}`);
+  return `<!-- generated by liftoff render ${generatorVersion}; body-sha256:${bodyHash(body)}; edit AGENTS.md instead -->
+${body}`;
+}
+function parseMarker(text) {
+  const t = normalizeEol(text);
+  const newline = t.indexOf("\n");
+  const match = MARKER.exec(newline === -1 ? t : t.slice(0, newline));
+  if (!match) return void 0;
+  return { version: match[1], hash: match[2], body: newline === -1 ? "" : t.slice(newline + 1) };
+}
+
+// src/render/claude.ts
+var CLAUDE_BODY = "@AGENTS.md\n";
+var claudeFile = (path, generatorVersion) => ({
+  path,
+  agent: "claude-code",
+  content: withMarker(generatorVersion, CLAUDE_BODY)
+});
+
+// src/render/copilot.ts
+var COPILOT_PATH = ".github/copilot-instructions.md";
+var copilotBody = (constraintsFile) => `Project instructions live in \`AGENTS.md\` at the repository root. Follow it and \`${constraintsFile}\`.
+`;
+var copilotFile = (constraintsFile, generatorVersion) => ({
+  path: COPILOT_PATH,
+  agent: "copilot",
+  content: withMarker(generatorVersion, copilotBody(constraintsFile))
+});
+
+// src/render/index.ts
+var normalizeModulePath = (p) => p.split(/[\\/]+/).filter((segment) => segment !== "" && segment !== ".").join("/");
+var inLeftOutRepo = (exclude, modulePath) => exclude?.includes(normalizeModulePath(modulePath).split("/")[0]) ?? false;
+var byPath = (a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+function renderAgentFiles(config, opts) {
+  const items = config.modules?.items ?? [];
+  const errors = [];
+  const firstUse = /* @__PURE__ */ new Map();
+  const paths = items.map((item, i) => {
+    const path = normalizeModulePath(item.path);
+    const pointer = `/modules/items/${i}/path`;
+    if (path === "") {
+      errors.push({ path: pointer, message: "module path is the repo root; for a single-app repo leave modules.items empty (the root AGENTS.md covers it)" });
+    } else if (firstUse.has(path)) {
+      errors.push({ path: pointer, message: `module '${item.id}' has the same path as module '${items[firstUse.get(path)].id}' (${path})` });
+    } else {
+      firstUse.set(path, i);
+    }
+    return path;
+  });
+  const constraintsFile = normalizeModulePath(config.constraints?.file ?? "CONSTRAINTS.md");
+  const wantsCopilot = config.agents.targets.includes("copilot");
+  if (wantsCopilot && (constraintsFile === "" || /[`\r\n]/.test(constraintsFile))) {
+    errors.push({ path: "/constraints/file", message: "constraints file must be a file path without backticks or line breaks" });
+  }
+  if (errors.length > 0) return { ok: false, errors };
+  const files = [];
+  if (config.agents.targets.includes("claude-code")) {
+    const written = paths.filter((p) => !inLeftOutRepo(config.workspace?.exclude, p));
+    files.push(claudeFile("CLAUDE.md", opts.generatorVersion), ...written.map((p) => claudeFile(`${p}/CLAUDE.md`, opts.generatorVersion)));
+  }
+  if (wantsCopilot) files.push(copilotFile(constraintsFile, opts.generatorVersion));
+  return { ok: true, value: files.sort(byPath) };
+}
+
+// package.json
+var package_default = { version: "0.9.0" };
+
+// src/cli/version.ts
+var INSTALLED_VERSION = package_default.version;
+var outdatedMessage = (minimum) => (minimum === void 0 ? `this repo's config is for a newer LiftOff (installed ${INSTALLED_VERSION}). ` : `this repo needs LiftOff ${minimum} or newer (installed ${INSTALLED_VERSION}). `) + "Claude Code: run /reload-plugins, or /plugin marketplace update liftoff. VS Code: update or reload the plugin.";
+
 // ui/scaffold.ts
 var fill = (tpl, vars) => tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => vars[k] ?? "");
 var cmd = (c) => c ? `\`${c}\`` : "not configured";
@@ -16306,24 +15952,24 @@ var commandsText = (i) => i.modules.length === 0 ? [
 ].join("\n") : "Each module lists its own commands in its `AGENTS.md`.";
 var isMissing = (file) => {
   try {
-    const st = lstatSync3(file);
-    return st.isFile() && readFileSync5(file, "utf8").trim() === "";
+    const st = lstatSync2(file);
+    return st.isFile() && readFileSync3(file, "utf8").trim() === "";
   } catch {
-    return !existsSync5(file);
+    return !existsSync2(file);
   }
 };
 var toCreate = (root2, modulePaths, constraintsFile) => [.../* @__PURE__ */ new Set(["AGENTS.md", ...modulePaths.map((p) => `${p.replace(/^\.\/|\/+$/g, "")}/AGENTS.md`), constraintsFile])].filter(
-  (rel) => isMissing(join7(root2, rel))
+  (rel) => isMissing(join4(root2, rel))
 );
 var stacksIn = (root2) => {
-  const file = join7(root2, "AGENTS.md");
-  const text = existsSync5(file) ? readFileSync5(file, "utf8") : "";
+  const file = join4(root2, "AGENTS.md");
+  const text = existsSync2(file) ? readFileSync3(file, "utf8") : "";
   return new Map([...text.matchAll(/^\| [^|\n]+? \| `([^`\n]+)` \| ([^|\n]*?) \|$/gm)].filter((m) => m[2] !== "-").map((m) => [m[1], m[2]]));
 };
 function refreshRoot(root2, input, only = ["modules", "commands", "agents"]) {
-  const file = join7(root2, "AGENTS.md");
-  if (!existsSync5(file)) return false;
-  const before = readFileSync5(file, "utf8");
+  const file = join4(root2, "AGENTS.md");
+  if (!existsSync2(file)) return false;
+  const before = readFileSync3(file, "utf8");
   let text = before;
   for (const [name, now] of [
     ["modules", modulesText(input)],
@@ -16340,12 +15986,12 @@ function refreshRoot(root2, input, only = ["modules", "commands", "agents"]) {
 }
 function scaffold(root2, assetsDir2, input) {
   const out = { written: [], kept: [] };
-  const tpl = (n) => readFileSync5(join7(assetsDir2, n), "utf8");
+  const tpl = (n) => readFileSync3(join4(assetsDir2, n), "utf8");
   const put = (rel, text) => {
-    const file = join7(root2, rel);
+    const file = join4(root2, rel);
     if (!isInside(resolveReal(root2), resolveReal(file))) throw new Error(`${rel} leads outside the project`);
     if (!isMissing(file)) return void out.kept.push(rel);
-    mkdirSync2(dirname3(file), { recursive: true });
+    mkdirSync2(dirname2(file), { recursive: true });
     atomicWrite(file, text);
     out.written.push(rel);
   };
@@ -16394,7 +16040,7 @@ function scaffold(root2, assetsDir2, input) {
 }
 var readJson = (file) => {
   try {
-    const v = JSON.parse(readFileSync5(file, "utf8"));
+    const v = JSON.parse(readFileSync3(file, "utf8"));
     return v !== null && typeof v === "object" && !Array.isArray(v) ? v : {};
   } catch {
     return {};
@@ -16403,21 +16049,21 @@ var readJson = (file) => {
 var settingsAt = (file) => {
   if (isMissing(file)) return {};
   try {
-    const v = JSON.parse(readFileSync5(file, "utf8").replace(/^\uFEFF/, ""));
+    const v = JSON.parse(readFileSync3(file, "utf8").replace(/^\uFEFF/, ""));
     return v !== null && typeof v === "object" && !Array.isArray(v) ? v : void 0;
   } catch {
     return void 0;
   }
 };
 var writeJson = (root2, rel, value) => {
-  const file = join7(root2, rel);
-  mkdirSync2(dirname3(file), { recursive: true });
+  const file = join4(root2, rel);
+  mkdirSync2(dirname2(file), { recursive: true });
   atomicWrite(file, JSON.stringify(value, null, 2) + "\n");
 };
 function claudeSettings(root2, assetsDir2, byHand = []) {
   const rel = ".claude/settings.json";
-  const file = join7(root2, rel);
-  const fragment = readJson(join7(assetsDir2, "marketplace-entry.json"));
+  const file = join4(root2, rel);
+  const fragment = readJson(join4(assetsDir2, "marketplace-entry.json"));
   const now = settingsAt(file);
   if (now === void 0) return void byHand.push({ file: rel, add: fragment });
   const next = {
@@ -16425,7 +16071,7 @@ function claudeSettings(root2, assetsDir2, byHand = []) {
     extraKnownMarketplaces: { ...fragment.extraKnownMarketplaces, ...now.extraKnownMarketplaces },
     enabledPlugins: { ...fragment.enabledPlugins, ...now.enabledPlugins }
   };
-  if (JSON.stringify(next) === JSON.stringify(now) && existsSync5(file)) return void 0;
+  if (JSON.stringify(next) === JSON.stringify(now) && existsSync2(file)) return void 0;
   writeJson(root2, rel, next);
   return rel;
 }
@@ -16439,7 +16085,7 @@ var permissionsFor = (rule) => ({ additionalDirectories: [PLANS_FROM_REPO], ...r
 function repoDenyRule(root2, config, notices = []) {
   if (!config.brain || !config.agents.targets.includes("claude-code")) return void 0;
   const { raw } = brainPaths(config.brain.dir);
-  const deny = settingsAt(join7(root2, ".claude", "settings.json"))?.permissions?.deny;
+  const deny = settingsAt(join4(root2, ".claude", "settings.json"))?.permissions?.deny;
   if (!Array.isArray(deny) || !deny.includes(`Edit(/${raw}/**)`)) return void 0;
   if (/[*?[\]{}()!\\\u0000-\u001f]/.test(raw)) {
     notices.push(
@@ -16450,10 +16096,10 @@ function repoDenyRule(root2, config, notices = []) {
   return `Edit(//**/${raw}/**)`;
 }
 function switchUnread(root2, repo, rule) {
-  const file = join7(root2, repo, ".claude", "settings.json");
+  const file = join4(root2, repo, ".claude", "settings.json");
   try {
-    if (!isInside(resolveReal(join7(root2, repo)), resolveReal(file)) || takes(settingsAt(file))) return false;
-    const text = readFileSync5(file, "utf8");
+    if (!isInside(resolveReal(join4(root2, repo)), resolveReal(file)) || takes(settingsAt(file))) return false;
+    const text = readFileSync3(file, "utf8");
     return ["liftoff@liftoff", PLANS_FROM_REPO, ...rule === void 0 ? [] : [rule]].some((x) => !text.includes(JSON.stringify(x)));
   } catch {
     return false;
@@ -16462,8 +16108,8 @@ function switchUnread(root2, repo, rule) {
 function repoSettings(root2, assetsDir2, repos, byHand, notices, rule) {
   if (repos.length === 0) return [];
   const rel = ".claude/settings.json";
-  const shipped = readJson(join7(assetsDir2, "marketplace-entry.json"));
-  const mine = settingsAt(join7(root2, rel));
+  const shipped = readJson(join4(assetsDir2, "marketplace-entry.json"));
+  const mine = settingsAt(join4(root2, rel));
   const entry = mine?.extraKnownMarketplaces?.liftoff;
   if (entry === void 0) notices.push(`The ${rel} of this folder holds no readable LiftOff entry: the repositories get the one LiftOff ships.`);
   const marketplaces = { liftoff: entry ?? shipped.extraKnownMarketplaces.liftoff };
@@ -16474,8 +16120,8 @@ function repoSettings(root2, assetsDir2, repos, byHand, notices, rule) {
   for (const repo of repos) {
     const name = `${repo}/${rel}`;
     try {
-      const file = join7(root2, name);
-      if (!isInside(resolveReal(join7(root2, repo)), resolveReal(file))) {
+      const file = join4(root2, name);
+      if (!isInside(resolveReal(join4(root2, repo)), resolveReal(file))) {
         notices.push(`${name} was not written: it leads outside the repository.`);
         continue;
       }
@@ -16507,7 +16153,7 @@ function repoSettings(root2, assetsDir2, repos, byHand, notices, rule) {
 function mcpFiles(root2, config, byHand = []) {
   const written = [];
   for (const m of buildInfo(config, INSTALLED_VERSION).mcp) {
-    const now = settingsAt(join7(root2, m.file));
+    const now = settingsAt(join4(root2, m.file));
     if (now === void 0) {
       byHand.push({ file: m.file, add: { [m.serversKey]: { [m.server]: m.entry } } });
       continue;
@@ -16516,12 +16162,12 @@ function mcpFiles(root2, config, byHand = []) {
     if (JSON.stringify(servers[m.server]) === JSON.stringify(m.entry)) continue;
     servers[m.server] = m.entry;
     writeJson(root2, m.file, { ...now, [m.serversKey]: servers });
-    written.push(relative3(root2, join7(root2, m.file)));
+    written.push(relative2(root2, join4(root2, m.file)));
   }
   return written;
 }
 var inside = (root2, rel) => {
-  const abs = join7(root2, rel);
+  const abs = join4(root2, rel);
   if (!isInside(resolveReal(root2), resolveReal(abs))) throw new Error(`${rel} leads outside the project`);
   return abs;
 };
@@ -16533,16 +16179,16 @@ var mergeJson = (root2, rel, add, byHand, merge) => {
     return false;
   }
   const next = merge(JSON.parse(JSON.stringify(now)));
-  if (JSON.stringify(next) === JSON.stringify(now) && existsSync5(file)) return false;
-  mkdirSync2(dirname3(file), { recursive: true });
+  if (JSON.stringify(next) === JSON.stringify(now) && existsSync2(file)) return false;
+  mkdirSync2(dirname2(file), { recursive: true });
   atomicWrite(file, JSON.stringify(next, null, 2) + "\n");
   return true;
 };
 function brainExtras(root2, p, byHand = []) {
   const touched = [];
   const agents = inside(root2, "AGENTS.md");
-  if (existsSync5(agents)) {
-    const text = readFileSync5(agents, "utf8");
+  if (existsSync2(agents)) {
+    const text = readFileSync3(agents, "utf8");
     if (!text.includes("<!-- liftoff:brain -->")) {
       atomicWrite(agents, `${text.replace(/\n*$/, "\n")}
 <!-- liftoff:brain -->
@@ -16566,7 +16212,7 @@ ${p.agentsMd}
   ))
     touched.push(".vscode/settings.json");
   const attrs = inside(root2, ".gitattributes");
-  const now = existsSync5(attrs) ? readFileSync5(attrs, "utf8") : "";
+  const now = existsSync2(attrs) ? readFileSync3(attrs, "utf8") : "";
   if (!now.split(/\r?\n/).includes(p.gitattributes)) {
     atomicWrite(attrs, `${now.replace(/\n*$/, now ? "\n" : "")}${p.gitattributes}
 `);
@@ -16576,8 +16222,8 @@ ${p.agentsMd}
 }
 
 // ui/workspace.ts
-import { existsSync as existsSync7, readFileSync as readFileSync7 } from "node:fs";
-import { join as join9 } from "node:path";
+import { existsSync as existsSync5, readFileSync as readFileSync6 } from "node:fs";
+import { join as join7 } from "node:path";
 
 // src/plan/build.ts
 var KEY_RE = /^([A-Z][A-Z0-9_]+)-[0-9]+$/;
@@ -16591,14 +16237,146 @@ function safeBranch(name) {
   return b || "work";
 }
 
+// ui/detect.ts
+import { existsSync as existsSync3, readFileSync as readFileSync4, readdirSync as readdirSync3, statSync } from "node:fs";
+import { basename as basename2, join as join5 } from "node:path";
+var slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "module";
+var SKIP = /* @__PURE__ */ new Set(["node_modules", "dist", "build", "target", "out", "vendor", "coverage", "venv", ".venv", "__pycache__"]);
+var read = (file) => {
+  try {
+    return readFileSync4(file, "utf8");
+  } catch {
+    return "";
+  }
+};
+var JS_FRAMEWORKS = {
+  react: "React",
+  vue: "Vue",
+  next: "Next.js",
+  "@angular/core": "Angular",
+  express: "Express",
+  "@nestjs/core": "NestJS",
+  svelte: "Svelte",
+  "@capacitor/core": "Capacitor"
+};
+function inspect(dir) {
+  const has = (f) => existsSync3(join5(dir, f));
+  if (has("package.json")) {
+    let pkg2 = {};
+    try {
+      pkg2 = JSON.parse(read(join5(dir, "package.json")));
+    } catch {
+    }
+    const deps = { ...pkg2.dependencies, ...pkg2.devDependencies };
+    const s = pkg2.scripts ?? {};
+    return {
+      languages: [has("tsconfig.json") || "typescript" in deps ? "TypeScript" : "JavaScript"],
+      frameworks: Object.entries(JS_FRAMEWORKS).filter(([k]) => k in deps).map(([, v]) => v),
+      ...s.build && { build: "npm run build" },
+      ...s.test && { test: "npm test" },
+      ...s.lint && { lint: "npm run lint" }
+    };
+  }
+  const gradle = ["build.gradle.kts", "build.gradle"].find(has);
+  if (gradle || has("pom.xml")) {
+    const text = read(join5(dir, gradle ?? "pom.xml")).toLowerCase();
+    return {
+      languages: [text.includes("kotlin") ? "Kotlin" : "Java"],
+      frameworks: [...text.includes("spring-boot") ? ["Spring Boot"] : [], ...text.includes("quarkus") ? ["Quarkus"] : []],
+      ...gradle ? { build: "./gradlew build", test: "./gradlew test" } : { build: "mvn verify", test: "mvn test" }
+    };
+  }
+  if (has("pyproject.toml") || has("requirements.txt")) {
+    const text = (read(join5(dir, "pyproject.toml")) + read(join5(dir, "requirements.txt"))).toLowerCase();
+    return {
+      languages: ["Python"],
+      frameworks: ["django", "fastapi", "flask"].filter((f) => text.includes(f)).map((f) => f[0].toUpperCase() + f.slice(1)),
+      test: "pytest"
+    };
+  }
+  if (has("go.mod")) return { languages: ["Go"], frameworks: [], build: "go build ./...", test: "go test ./..." };
+  if (has("Cargo.toml")) return { languages: ["Rust"], frameworks: [], build: "cargo build", test: "cargo test" };
+  return void 0;
+}
+function hostOf(text) {
+  const t = text.trim();
+  const scp = /^[\w.-]+@([\w.-]+):/.exec(t);
+  if (scp) return scp[1].toLowerCase();
+  const scheme = /^([a-z][a-z0-9+.-]*):\/\//i.exec(t)?.[1]?.toLowerCase();
+  const host = t.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").split(/[/?#]/)[0].replace(/^.*@/, "");
+  return (scheme === "ssh" ? host.replace(/:\d+$/, "") : host).toLowerCase();
+}
+function gitInfo(root2) {
+  const dot = join5(root2, ".git");
+  if (!existsSync3(dot)) return { isRepo: false };
+  const head = /^ref: refs\/heads\/(.+)$/m.exec(read(join5(dot, "HEAD")))?.[1];
+  const originUrl = /\[remote "origin"\][^[]*?\burl\s*=\s*(\S+)/.exec(read(join5(dot, "config")))?.[1];
+  const host = originUrl && (/^[\w.-]+@([\w.-]+(?::\d+)?)[:/]/.exec(originUrl)?.[1] ?? /^(?:https?|ssh):\/\/(?:[^@/]+@)?([\w.-]+(?::\d+)?)\//.exec(originUrl)?.[1]);
+  const remoteHead = /refs\/remotes\/origin\/(.+)/.exec(read(join5(dot, "refs", "remotes", "origin", "HEAD")))?.[1]?.trim();
+  const has = (b) => existsSync3(join5(dot, "refs", "heads", b)) || existsSync3(join5(dot, "refs", "remotes", "origin", b)) || read(join5(dot, "packed-refs")).includes(`refs/heads/${b}
+`) || read(join5(dot, "packed-refs")).includes(`refs/remotes/origin/${b}
+`);
+  const defaultBranch = remoteHead ?? (has("main") ? "main" : has("master") ? "master" : "main");
+  return { isRepo: true, ...head && { branch: head }, defaultBranch, ...originUrl && { originUrl }, ...host && { host: host.toLowerCase() } };
+}
+var hasCommits = (root2) => {
+  try {
+    return readdirSync3(join5(root2, ".git", "refs", "heads")).length > 0;
+  } catch {
+    return false;
+  }
+};
+function detect(root2) {
+  const rootInfo = inspect(root2);
+  const subs = readdirSync3(root2, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith(".") && !SKIP.has(e.name)).flatMap((e) => {
+    const info = inspect(join5(root2, e.name));
+    return info ? [{ id: slug(e.name), path: e.name, ...info }] : [];
+  });
+  const seen = /* @__PURE__ */ new Map();
+  const modules = subs.map((m) => {
+    const n = (seen.get(m.id) ?? 0) + 1;
+    seen.set(m.id, n);
+    return n === 1 ? m : { ...m, id: `${m.id}-${n}` };
+  });
+  const all = [...rootInfo ? [rootInfo] : [], ...subs];
+  const uniq = (xs) => [...new Set(xs)];
+  let pkgName;
+  try {
+    pkgName = JSON.parse(read(join5(root2, "package.json"))).name;
+  } catch {
+    pkgName = void 0;
+  }
+  const src = (n) => existsSync3(join5(root2, n)) && statSync(join5(root2, n)).isDirectory();
+  let git2 = gitInfo(root2);
+  if (!git2.originUrl) {
+    const hosts = uniq(
+      readdirSync3(root2, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => gitInfo(join5(root2, e.name)).host ?? [])
+    );
+    if (hosts.length === 1) git2 = { ...git2, host: hosts[0] };
+  }
+  return {
+    name: pkgName && !pkgName.startsWith("@") ? pkgName : basename2(root2),
+    kind: all.length > 0 || src("src") || hasCommits(root2) ? "existing" : "new",
+    modules,
+    languages: uniq(all.flatMap((m) => m.languages)),
+    frameworks: uniq(all.flatMap((m) => m.frameworks)),
+    git: git2,
+    commands: {
+      ...rootInfo?.build && { build: rootInfo.build },
+      ...rootInfo?.test && { test: rootInfo.test },
+      ...rootInfo?.lint && { lint: rootInfo.lint }
+    }
+  };
+}
+
 // src/cli/workspace.ts
-import { existsSync as existsSync6, readFileSync as readFileSync6, realpathSync as realpathSync3 } from "node:fs";
-import { basename as basename4, dirname as dirname4, join as join8 } from "node:path";
+import { existsSync as existsSync4, readFileSync as readFileSync5, realpathSync as realpathSync2 } from "node:fs";
+import { basename as basename3, dirname as dirname3, join as join6 } from "node:path";
 var ROOT_REPOSITORY = ".";
 function submodules(root2) {
   let text = "";
   try {
-    text = readFileSync6(join8(root2, ".gitmodules"), "utf8");
+    text = readFileSync5(join6(root2, ".gitmodules"), "utf8");
   } catch {
   }
   return new Set([...text.matchAll(/^[ \t]*path[ \t]*=[ \t]*(?:"([^"\r\n]*)"|([^#;\r\n]*))/gm)].map((m) => (m[1] ?? m[2]).trim().replace(/^\.\/|\/+$/g, "")));
@@ -16608,15 +16386,15 @@ function workspaceRepos(root2, exclude = []) {
   return repoFolders(root2).filter((f) => !not.has(f));
 }
 function parentRoot(start) {
-  const repo = realpathSync3(start);
-  const root2 = dirname4(repo);
-  if (existsSync6(join8(repo, CONFIG_FILE)) || !existsSync6(join8(root2, CONFIG_FILE))) return void 0;
-  return workspaceRepos(root2).includes(basename4(repo)) ? root2 : void 0;
+  const repo = realpathSync2(start);
+  const root2 = dirname3(repo);
+  if (existsSync4(join6(repo, CONFIG_FILE)) || !existsSync4(join6(root2, CONFIG_FILE))) return void 0;
+  return workspaceRepos(root2).includes(basename3(repo)) ? root2 : void 0;
 }
 function workspaceInfo(root2, config) {
   const folders = workspaceRepos(root2);
   const leftOut = new Set(config.workspace?.exclude);
-  const rootRepository = existsSync6(join8(root2, ".git"));
+  const rootRepository = existsSync4(join6(root2, ".git"));
   const modules = (config.modules?.items ?? []).map(({ id, path }) => {
     const normal = normalizeModulePath(path);
     const top = normal.split("/")[0];
@@ -16642,21 +16420,21 @@ function cleanUrl(text) {
 }
 function childRepos(root2) {
   return repoFolders(root2).map((path) => {
-    const url = cleanUrl(gitInfo(join9(root2, path)).originUrl ?? "");
+    const url = cleanUrl(gitInfo(join7(root2, path)).originUrl ?? "");
     return { path, ...url && { url } };
   });
 }
 var skipped = (root2) => {
   try {
-    return JSON.parse(readFileSync7(join9(root2, CHOICE), "utf8")).skipped === true;
+    return JSON.parse(readFileSync6(join7(root2, CHOICE), "utf8")).skipped === true;
   } catch {
     return false;
   }
 };
-var choiceFile = (root2) => join9(root2, CHOICE);
+var choiceFile = (root2) => join7(root2, CHOICE);
 function workspaceState(root2) {
   const repos = childRepos(root2);
-  const isRepo = existsSync7(join9(root2, ".git"));
+  const isRepo = existsSync5(join7(root2, ".git"));
   return repos.length === 0 ? void 0 : { repos, isRepo, skipped: skipped(root2) };
 }
 var literal = (path) => path.replace(/[*?[\]\\]/g, "\\$&");
@@ -16739,7 +16517,7 @@ var MESSAGE = {
 };
 function readRecord(root2) {
   try {
-    const v = JSON.parse(readFileSync8(join10(root2, RECORD), "utf8"));
+    const v = JSON.parse(readFileSync7(join8(root2, RECORD), "utf8"));
     const repos = v.repos !== null && typeof v.repos === "object" ? { repos: v.repos } : {};
     return { files: Array.isArray(v.files) ? v.files.filter((f) => typeof f === "string") : [], pending: v.pending === true, ...repos };
   } catch {
@@ -16747,8 +16525,8 @@ function readRecord(root2) {
   }
 }
 var writeRecord = (root2, r) => {
-  mkdirSync3(join10(root2, ".liftoff"), { recursive: true });
-  writeFileSync(join10(root2, RECORD), JSON.stringify(r) + "\n");
+  mkdirSync3(join8(root2, ".liftoff"), { recursive: true });
+  writeFileSync(join8(root2, RECORD), JSON.stringify(r) + "\n");
 };
 var recordWritten = (root2, files) => {
   const now = readRecord(root2);
@@ -16793,7 +16571,7 @@ async function inOtherRepos(root2, files) {
   for (const { path } of childRepos(root2)) {
     const wrote = files.filter((f) => f.startsWith(`${path}/`)).map((f) => f.slice(path.length + 1));
     if (wrote.length === 0) continue;
-    const dirty = new Set(await changed(join10(root2, path)));
+    const dirty = new Set(await changed(join8(root2, path)));
     const left = wrote.filter((f) => dirty.has(f)).sort();
     if (left.length > 0) out.push({ repo: path, files: left });
   }
@@ -16801,7 +16579,7 @@ async function inOtherRepos(root2, files) {
 }
 async function keptOut(root2, files) {
   const repos = childRepos(root2).map((r) => `${r.path}/`);
-  const here2 = files.filter((f) => SAFE.test(f) && !f.startsWith(".liftoff/") && !repos.some((r) => f.startsWith(r)) && existsSync8(join10(root2, f)));
+  const here2 = files.filter((f) => SAFE.test(f) && !f.startsWith(".liftoff/") && !repos.some((r) => f.startsWith(r)) && existsSync6(join8(root2, f)));
   return here2.length === 0 ? [] : (await git(root2, ["check-ignore", "--", ...here2])).out.split("\n").filter(Boolean).sort();
 }
 async function previewSave(root2, stage) {
@@ -16895,20 +16673,20 @@ async function save(root2, stage, expected) {
 }
 async function createConfigRepo(root2, existing, paths) {
   const repos = childRepos(root2);
-  if (existsSync8(join10(root2, ".git"))) return { ok: false, message: "This folder is a git repository already." };
+  if (existsSync6(join8(root2, ".git"))) return { ok: false, message: "This folder is a git repository already." };
   if (repos.length === 0) return { ok: false, message: "There is no repository below this folder." };
-  const ignore = join10(root2, ".gitignore");
-  if (lstatSync4(ignore, { throwIfNoEntry: false })?.isSymbolicLink())
+  const ignore = join8(root2, ".gitignore");
+  if (lstatSync3(ignore, { throwIfNoEntry: false })?.isSymbolicLink())
     return { ok: false, message: ".gitignore is a link: replace it with a file first, so that nothing outside this folder is changed." };
   const made = await git(root2, ["init", "-q"]);
   const named = made.code === 0 ? await git(root2, ["symbolic-ref", "HEAD", "refs/heads/main"]) : made;
   if (named.code !== 0) return { ok: false, message: `git init failed: ${line(named)}` };
-  const had = existsSync8(ignore) ? readFileSync8(ignore, "utf8") : "";
+  const had = existsSync6(ignore) ? readFileSync7(ignore, "utf8") : "";
   const mine = new Set(readRecord(root2).files);
-  const keepOut = MAY_HOLD_KEYS.filter((f) => !mine.has(f) && existsSync8(join10(root2, f)));
+  const keepOut = MAY_HOLD_KEYS.filter((f) => !mine.has(f) && existsSync6(join8(root2, f)));
   writeFileSync(ignore, configIgnore(had, repos, { files: [paths.constraints], brain: paths.brain, keepOut }));
-  const doc = isMissing(join10(root2, WORKSPACE_DOC));
-  if (doc) writeFileSync(join10(root2, WORKSPACE_DOC), workspaceDoc(repos));
+  const doc = isMissing(join8(root2, WORKSPACE_DOC));
+  if (doc) writeFileSync(join8(root2, WORKSPACE_DOC), workspaceDoc(repos));
   const files = [".gitignore", ...doc ? [WORKSPACE_DOC] : [], ...existing];
   ensureSelfIgnore(root2);
   recordWritten(root2, files);
@@ -16916,8 +16694,8 @@ async function createConfigRepo(root2, existing, paths) {
 }
 var contentSha = (file) => {
   try {
-    if (statSync3(file).size > 1e6) return "";
-    return createHash2("sha256").update(readFileSync8(file)).digest("hex");
+    if (statSync2(file).size > 1e6) return "";
+    return createHash2("sha256").update(readFileSync7(file)).digest("hex");
   } catch {
     return "";
   }
@@ -16925,7 +16703,7 @@ var contentSha = (file) => {
 var committed = async (at, path) => (await git(at, ["rev-parse", "-q", "--verify", `HEAD:${path}`])).out.trim();
 async function uncommitted(root2, repos) {
   const found = await Promise.all(
-    repos.map(async (repo) => (await changed(join10(root2, repo))).map((f) => [`${repo}/${f}`, contentSha(join10(root2, repo, f))]))
+    repos.map(async (repo) => (await changed(join8(root2, repo))).map((f) => [`${repo}/${f}`, contentSha(join8(root2, repo, f))]))
   );
   return new Map(found.flat());
 }
@@ -16935,10 +16713,10 @@ async function noteRepoWrites(root2, repos, written, before) {
   for (const file of written) {
     const repo = repos.find((r) => file.startsWith(`${r}/`));
     if (repo === void 0) continue;
-    const head = await committed(join10(root2, repo), file.slice(repo.length + 1));
+    const head = await committed(join8(root2, repo), file.slice(repo.length + 1));
     const last = notes[file]?.head === head ? notes[file] : void 0;
     const theirs = before.has(file) && before.get(file) !== last?.wrote;
-    notes[file] = { wrote: contentSha(join10(root2, file)), head, review: theirs || last?.review === true };
+    notes[file] = { wrote: contentSha(join8(root2, file)), head, review: theirs || last?.review === true };
   }
   if (Object.keys(notes).length > 0) writeRecord(root2, { ...rec, repos: notes });
 }
@@ -16951,7 +16729,7 @@ var UNFINISHED = [
 ];
 async function unfinished(at) {
   const paths = (await git(at, ["rev-parse", ...UNFINISHED.flatMap(([name]) => ["--git-path", name])])).out.split("\n");
-  return UNFINISHED.find((_, i) => paths[i] && existsSync8(resolve(at, paths[i])))?.[1];
+  return UNFINISHED.find((_, i) => paths[i] && existsSync6(resolve(at, paths[i])))?.[1];
 }
 var baseRef = async (at, base) => (await git(at, ["rev-parse", "-q", "--verify", `refs/remotes/origin/${base}`])).code === 0 ? `refs/remotes/origin/${base}` : `refs/heads/${base}`;
 async function branches(at, target) {
@@ -17028,8 +16806,8 @@ async function toShare(root2, repos, target, names, claude = false, rule) {
   const rec = readRecord(root2);
   const found = await Promise.all(
     repos.map(async (repo) => {
-      const at = join10(root2, repo);
-      const wrote = rec.files.filter((f) => f.startsWith(`${repo}/`)).map((f) => f.slice(repo.length + 1)).filter((f) => f.split("/").every((s) => s !== "" && s !== "." && s !== ".." && s !== ".git") && existsSync8(join10(at, f)));
+      const at = join8(root2, repo);
+      const wrote = rec.files.filter((f) => f.startsWith(`${repo}/`)).map((f) => f.slice(repo.length + 1)).filter((f) => f.split("/").every((s) => s !== "" && s !== "." && s !== ".." && s !== ".git") && existsSync6(join8(at, f)));
       const unread = claude && switchUnread(root2, repo, rule) ? { unread: true } : void 0;
       const alone = unread && { repo, files: [], review: [], ignored: [], ...unread };
       if (wrote.length === 0) return alone;
@@ -17040,7 +16818,7 @@ async function toShare(root2, repos, target, names, claude = false, rule) {
           const note = rec.repos?.[`${repo}/${f}`];
           if (note && note.head !== await committed(at, f)) continue;
           files.push(f);
-          if (!note || note.review || note.wrote !== contentSha(join10(at, f))) review.push(f);
+          if (!note || note.review || note.wrote !== contentSha(join8(at, f))) review.push(f);
         } else if ((await git(at, ["check-ignore", "-q", "--", f])).code === 0) ignored.push({ file: f, lines: await linesFor(at, f) });
       }
       if (files.length + ignored.length === 0) return alone;
@@ -17054,6 +16832,230 @@ async function toShare(root2, repos, target, names, claude = false, rule) {
     })
   );
   return found.filter((e) => e !== void 0);
+}
+
+// ui/setup.ts
+var import_yaml3 = __toESM(require_dist(), 1);
+import { createHash as createHash3 } from "node:crypto";
+import { readFileSync as readFileSync10, realpathSync as realpathSync5, statSync as statSync4, unlinkSync as unlinkSync2 } from "node:fs";
+import { join as join13 } from "node:path";
+
+// src/cli/apply.ts
+import { existsSync as existsSync8, lstatSync as lstatSync4, readFileSync as readFileSync8, readdirSync as readdirSync4, realpathSync as realpathSync3, statSync as statSync3 } from "node:fs";
+import { basename as basename4, dirname as dirname4, join as join10, relative as relative3 } from "node:path";
+
+// src/cli/read-config.ts
+import { existsSync as existsSync7 } from "node:fs";
+import { join as join9 } from "node:path";
+function readConfigWithPin(root2) {
+  const file = join9(root2, CONFIG_FILE);
+  if (!existsSync7(file)) return { kind: "missing" };
+  const peek = peekConfig(file);
+  const formatTooNew = peek.formatVersion !== void 0 && peek.formatVersion > SUPPORTED_FORMAT;
+  const pinOrder = peek.pluginVersion === void 0 ? void 0 : compareVersions(INSTALLED_VERSION, peek.pluginVersion);
+  const pinTooNew = pinOrder !== void 0 && pinOrder < 0;
+  if (formatTooNew || pinTooNew) return pinTooNew ? { kind: "outdated", minimum: peek.pluginVersion } : { kind: "outdated" };
+  const read3 = readConfig(file);
+  return read3.ok ? { kind: "ok", config: read3.value } : { kind: "invalid", errors: read3.errors };
+}
+function readFailure(root2, outcome) {
+  switch (outcome.kind) {
+    case "missing":
+      return [{ code: "config-missing", message: `${CONFIG_FILE} not found in ${root2}` }];
+    case "invalid":
+      return outcome.errors.map(toCliError);
+    case "outdated":
+      return [{ code: "plugin-outdated", message: outdatedMessage(outcome.minimum) }];
+  }
+}
+
+// src/cli/apply.ts
+var fatal = (...errors) => ({ ok: false, errors });
+var errno2 = (e) => e.code;
+var asCode = (code, errors) => errors.map((e) => ({ ...e, code }));
+var publicFile = ({ write: _write, ...file }) => file;
+function matchStyle(existing, content) {
+  const body = existing.includes("\r\n") ? content.replace(/\n/g, "\r\n") : content;
+  return (existing.startsWith("\uFEFF") ? "\uFEFF" : "") + body;
+}
+var OVERWRITABLE = /* @__PURE__ */ new Set(["no-marker", "hand-edited", "newer-generator"]);
+function pointsAtSiblingAgentsMd(abs) {
+  try {
+    return realpathSync3(abs) === realpathSync3(join10(dirname4(abs), "AGENTS.md"));
+  } catch {
+    return false;
+  }
+}
+function planFile(realRoot, file, overwrite) {
+  const base = { path: file.path, agent: file.agent };
+  const abs = join10(realRoot, file.path);
+  const conflict = (reason2) => ({ ...base, action: "conflict", reason: reason2, proposed: file.content });
+  let stat;
+  try {
+    stat = lstatSync4(abs);
+  } catch (e) {
+    if (errno2(e) === "ENOENT" || errno2(e) === "ENOTDIR") return { ...base, action: "created", write: file.content };
+    throw e;
+  }
+  if (stat.isSymbolicLink()) {
+    return basename4(abs) === "CLAUDE.md" && pointsAtSiblingAgentsMd(abs) ? { ...base, action: "skipped-symlink" } : conflict("symlink");
+  }
+  if (!stat.isFile()) return conflict("not-regular");
+  const existing = readFileSync8(abs, "utf8");
+  if (normalizeEol(existing) === normalizeEol(file.content)) return { ...base, action: "unchanged" };
+  if (file.agent === "claude-code" && normalizeEol(existing).trim() === CLAUDE_BODY.trim()) return { ...base, action: "unchanged" };
+  const refreshed = () => ({ ...base, action: "refreshed", write: matchStyle(existing, file.content) });
+  const marker = parseMarker(existing);
+  let reason;
+  if (marker && bodyHash(marker.body) === marker.hash) {
+    const order = compareVersions(marker.version, INSTALLED_VERSION);
+    if (order !== void 0 && order <= 0) return refreshed();
+    reason = "newer-generator";
+  } else {
+    reason = marker ? "hand-edited" : "no-marker";
+  }
+  return overwrite.has(file.path) ? refreshed() : conflict(reason);
+}
+function checkAgentsMd(root2, rels, plannedReal) {
+  const errors = [];
+  const invalid = (file, why) => ({ code: "agents-md-invalid", file, message: `${file} ${why}` });
+  for (const rel of rels) {
+    const abs = join10(root2, rel);
+    let names = [];
+    try {
+      names = readdirSync4(dirname4(abs));
+    } catch {
+    }
+    if (!names.includes("AGENTS.md")) {
+      errors.push({ code: "agents-md-missing", file: rel, message: `${rel} not found (the name is case-sensitive); create it before rendering` });
+      continue;
+    }
+    const stat = lstatSync4(abs);
+    if (stat.isSymbolicLink()) {
+      let target;
+      try {
+        target = realpathSync3(abs);
+      } catch {
+        errors.push(invalid(rel, "is a broken symlink"));
+        continue;
+      }
+      if (plannedReal.has(target)) {
+        errors.push(invalid(rel, `is a symlink to ${relative3(root2, target)}, which render writes: @AGENTS.md would import the file into itself`));
+      } else if (!statSync3(target).isFile()) {
+        errors.push(invalid(rel, "is a symlink to something that is not a file"));
+      }
+    } else if (!stat.isFile()) {
+      errors.push(invalid(rel, "is not a regular file"));
+    }
+  }
+  return errors;
+}
+function applyRender(root2, opts) {
+  const read3 = readConfigWithPin(root2);
+  if (read3.kind !== "ok") return fatal(...readFailure(root2, read3));
+  const config = read3.config;
+  const rendered = renderAgentFiles(config, { generatorVersion: INSTALLED_VERSION });
+  if (!rendered.ok) return fatal(...asCode("render-invalid", rendered.errors.map(toCliError)));
+  const generated = rendered.value;
+  const realRoot = realpathSync3(root2);
+  const plannedReal = new Set(generated.map((f) => join10(resolveReal(dirname4(join10(realRoot, f.path))), basename4(f.path))));
+  const needed = ["AGENTS.md"];
+  if (config.agents.targets.includes("claude-code")) {
+    const items = (config.modules?.items ?? []).filter((m) => !inLeftOutRepo(config.workspace?.exclude, m.path));
+    needed.push(...items.map((m) => `${normalizeModulePath(m.path)}/AGENTS.md`));
+  }
+  const preflight2 = checkAgentsMd(realRoot, needed, plannedReal);
+  if (preflight2.length > 0) return fatal(...preflight2);
+  const touched = [...generated.map((f) => f.path), GITIGNORE_PATH, APPLIED_PATH];
+  const escaping = touched.filter((rel) => !isInside(realRoot, resolveReal(join10(realRoot, rel))));
+  if (escaping.length > 0) {
+    return fatal(...escaping.map((file) => ({ code: "path-escape", file, message: `${file} resolves outside the repo root` })));
+  }
+  const planned = new Set(generated.map((f) => f.path));
+  const overwrite = /* @__PURE__ */ new Set();
+  const unknown = [];
+  for (const arg of opts.overwrite) {
+    const path = normalizeModulePath(arg);
+    if (planned.has(path)) overwrite.add(path);
+    else unknown.push(arg);
+  }
+  if (unknown.length > 0) {
+    return fatal({ code: "usage", message: `--overwrite names no file render writes: ${unknown.join(", ")} (valid: ${[...planned].join(", ")})` });
+  }
+  const plan = generated.map((f) => planFile(realRoot, f, overwrite));
+  const ignoredOverwrites = plan.filter((p) => overwrite.has(p.path) && (p.action === "skipped-symlink" || p.action === "conflict" && !OVERWRITABLE.has(p.reason))).map((p) => `${p.path}: --overwrite does not apply to ${p.action === "skipped-symlink" ? "a symlink to AGENTS.md" : `a ${p.reason}`}`);
+  const previous = readApplied(realRoot);
+  const stale = previous.kind === "ok" ? previous.record.files.filter((f) => !planned.has(f) && existsSync8(join10(realRoot, f))).sort().map((f) => `stale: ${f} is no longer generated; left in place`) : [];
+  const constraintsFile = normalizeModulePath(config.constraints?.file ?? "CONSTRAINTS.md");
+  const missingConstraints = config.agents.targets.includes("copilot") && !existsSync8(join10(realRoot, constraintsFile)) ? [`${constraintsFile} does not exist yet, and the Copilot instructions point to it`] : [];
+  const notices = [...ignoredOverwrites, ...stale, ...missingConstraints];
+  const written = [];
+  let current = GITIGNORE_PATH;
+  try {
+    ensureSelfIgnore(realRoot);
+    for (const entry of plan) {
+      if (entry.write === void 0) continue;
+      current = entry.path;
+      atomicWrite(join10(realRoot, entry.path), entry.write);
+      written.push(publicFile(entry));
+    }
+    current = APPLIED_PATH;
+    writeApplied(realRoot, {
+      v: 1,
+      configHash: configHash(config),
+      sectionHashes: Object.fromEntries(Object.entries(sectionHashes(config)).sort(([a], [b]) => a < b ? -1 : 1)),
+      requiredSections: requiredSections(config),
+      files: plan.map((p) => p.path).sort(),
+      conflicts: plan.filter((p) => p.action === "conflict").map((p) => p.path).sort()
+    });
+  } catch (e) {
+    return { ok: false, errors: [{ code: "write-failed", file: current, message: e instanceof Error ? e.message : String(e) }], files: written };
+  }
+  return { ok: true, applied: true, configHash: configHash(config), files: plan.map(publicFile), notices };
+}
+
+// src/connect/defaults.json
+var defaults_default = { jiraServerVersion: "0.23.1" };
+
+// ui/merge.ts
+var isObj = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+var keyOf = (x) => isObj(x) ? x.id ?? x.name : void 0;
+var keyed = (a) => a.every((x) => keyOf(x) !== void 0);
+function applyPatch(doc, patch) {
+  sync(doc, [], doc.toJS() ?? {}, patch);
+}
+function sync(doc, path, cur, next) {
+  if (next === void 0) return;
+  if (next === null) {
+    if (cur !== void 0 && path.length) doc.deleteIn(path);
+    return;
+  }
+  if (isObj(next)) {
+    if (!isObj(cur)) return void doc.setIn(path, strip(next));
+    for (const k of Object.keys(next)) if (k !== "$was") sync(doc, [...path, k], cur[k], next[k]);
+    return;
+  }
+  if (Array.isArray(next) && Array.isArray(cur) && keyed(next) && keyed(cur)) return syncKeyed(doc, path, cur, next);
+  if (JSON.stringify(cur) !== JSON.stringify(strip(next))) doc.setIn(path, strip(next));
+}
+function syncKeyed(doc, path, cur, next) {
+  const was = (x) => isObj(x) && typeof x.$was === "string" ? x.$was : keyOf(x);
+  const keep = new Set(next.map(was));
+  const gone = cur.flatMap((x, i) => keep.has(keyOf(x)) ? [] : [i]);
+  for (const i of [...gone].reverse()) doc.deleteIn([...path, i]);
+  for (const item of next) {
+    const old = cur.findIndex((x) => keyOf(x) === was(item));
+    if (old < 0)
+      doc.addIn(path, strip(item));
+    else sync(doc, [...path, old - gone.filter((g) => g < old).length], cur[old], item);
+  }
+}
+function strip(v) {
+  if (Array.isArray(v)) return v.map(strip);
+  if (!isObj(v)) return v;
+  return Object.fromEntries(
+    Object.entries(v).filter(([k, x]) => k !== "$was" && x !== null && x !== void 0).map(([k, x]) => [k, strip(x)])
+  );
 }
 
 // src/cli/brain-init.ts
@@ -17361,9 +17363,8 @@ function checkConfig(root2) {
   return { status, installedVersion: INSTALLED_VERSION, reasons, ...suppressed.length > 0 && { suppressed } };
 }
 
-// ui/server.ts
+// ui/setup.ts
 var DRAFT_FILE = ".liftoff/ui-draft.json";
-var MAX_BODY = 1e6;
 var MAX_TEXT = 2e5;
 var DEFAULT_CONSTRAINTS = "CONSTRAINTS.md";
 var read2 = (file) => {
@@ -17374,17 +17375,14 @@ var read2 = (file) => {
   }
 };
 var sha = (text) => createHash3("sha256").update(text).digest("hex");
-var same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 var seed = () => `liftoff: 1
 plugin:
   version: "${INSTALLED_VERSION.split(".").slice(0, 2).join(".")}"
 `;
-async function startUi(opts) {
+function createPanel(opts) {
   const root2 = realpathSync5(opts.root);
   const configFile = join13(root2, CONFIG_FILE);
   const draftFile = join13(root2, DRAFT_FILE);
-  const token = randomBytes2(24).toString("hex");
-  let port = 0;
   function preview(patch) {
     const text = read2(configFile) ?? seed();
     const doc = (0, import_yaml3.parseDocument)(text);
@@ -17445,17 +17443,17 @@ async function startUi(opts) {
       draft
     };
   }
-  function apply(body2) {
+  function apply(body) {
     const text = read2(configFile);
-    if ((text === void 0 ? "" : sha(text)) !== body2.baseHash)
+    if ((text === void 0 ? "" : sha(text)) !== body.baseHash)
       return [409, { ok: false, code: "changed-on-disk", message: `${CONFIG_FILE} changed since this page loaded. Reload to see it.` }];
-    const { errors, yaml } = preview(body2.patch);
+    const { errors, yaml } = preview(body.patch);
     if (errors.length > 0) return [422, { ok: false, code: "config-invalid", errors }];
     const before = text === void 0 ? null : (0, import_yaml3.parseDocument)(text).toJS();
     const next = validateConfig((0, import_yaml3.parseDocument)(yaml).toJS());
     const bad = next.ok ? badFolder(next.value.modules?.items ?? []) : void 0;
     if (bad) return folderError(bad.path);
-    const c = body2.constraints;
+    const c = body.constraints;
     let constraintsPath;
     if (c) {
       constraintsPath = inside2(c.file);
@@ -17537,10 +17535,10 @@ async function startUi(opts) {
         throw new Error(
           `the project brain could not be set up: ${JSON.stringify(made.body.errors?.[0]?.message ?? "see liftoff brain-init")}`
         );
-      const body2 = made.body;
+      const body = made.body;
       out.written.push(
-        ...body2.files.filter((f) => f.action === "created" && !f.path.startsWith(".liftoff/")).map((f) => f.path),
-        ...brainExtras(root2, body2.proposals, out.byHand ??= [])
+        ...body.files.filter((f) => f.action === "created" && !f.path.startsWith(".liftoff/")).map((f) => f.path),
+        ...brainExtras(root2, body.proposals, out.byHand ??= [])
       );
     }
     out.kept = out.kept.filter((f) => !out.written.includes(f));
@@ -17833,6 +17831,51 @@ async function startUi(opts) {
       return { ...out, kept: out.kept.filter((f) => f !== file || !typed) };
     });
   }
+  return {
+    root: root2,
+    configFile,
+    draftFile,
+    preview,
+    state,
+    apply,
+    inside: inside2,
+    included,
+    onboarding,
+    shareWith,
+    writing,
+    stageOf,
+    cfgInsecure,
+    setupState,
+    panelState,
+    poSetup,
+    tlSetup
+  };
+}
+
+// ui/server.ts
+var MAX_BODY = 1e6;
+var same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+async function startUi(opts) {
+  const {
+    root: root2,
+    draftFile,
+    preview,
+    state,
+    apply,
+    inside: inside2,
+    included,
+    onboarding,
+    shareWith,
+    writing,
+    stageOf,
+    cfgInsecure,
+    setupState,
+    panelState,
+    poSetup,
+    tlSetup
+  } = createPanel(opts);
+  const token = randomBytes2(24).toString("hex");
+  let port = 0;
   async function body(req) {
     let size = 0;
     const chunks = [];
@@ -17929,7 +17972,7 @@ async function startUi(opts) {
       }
       if (route === "DELETE /api/draft") {
         try {
-          unlinkSync2(draftFile);
+          unlinkSync3(draftFile);
         } catch {
         }
         return send(res, 200, { ok: true });
