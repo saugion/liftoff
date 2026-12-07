@@ -19637,14 +19637,15 @@ var planCommand = ({ root, key, approve }) => {
 // src/connect/launcher.ts
 var TOKEN_ENV = "LIFTOFF_JIRA_TOKEN";
 var keychainService = (tracker) => `liftoff-jira@${/^https:\/\/([^/]+)/.exec(tracker.url)[1]}`;
+var hasKeychain = (platform = process.platform) => platform === "darwin";
 var keychainRead = (service) => `security find-generic-password -a "$(id -un)" -s ${shQuote(service)}`;
 function lines2(tracker, last) {
   const service = keychainService(tracker);
   return [
-    `command -v uvx >/dev/null || { echo "liftoff: uvx not found (brew install uv)" >&2; exit 1; }`,
+    `command -v uvx >/dev/null || { echo "liftoff: uvx not found (install uv: https://docs.astral.sh/uv/getting-started/installation/)" >&2; exit 1; }`,
     `T="$(printenv ${TOKEN_ENV})"`,
     `[ -n "$T" ] || T="$(${keychainRead(service)} -w 2>/dev/null)"`,
-    `[ -n "$T" ] || { echo "liftoff: no Jira token found (or the keychain is locked); run the LiftOff Connect skill" >&2; exit 1; }`,
+    `[ -n "$T" ] || { echo "liftoff: no Jira token found: set ${TOKEN_ENV} where you start the agent (on macOS it can be in the keychain, which may be locked); run the LiftOff Connect skill" >&2; exit 1; }`,
     last
   ];
 }
@@ -19685,7 +19686,7 @@ var FILES = {
   "claude-code": { file: ".mcp.json", serversKey: "mcpServers", extra: {} },
   copilot: { file: ".vscode/mcp.json", serversKey: "servers", extra: { type: "stdio" } }
 };
-function buildInfo2(config, installedVersion) {
+function buildInfo2(config, installedVersion, platform = process.platform) {
   const { tracker, codeHost } = connectors(config);
   const mcp = tracker ? [...config.agents.targets].sort().map((agent) => ({
     agent,
@@ -19708,13 +19709,22 @@ function buildInfo2(config, installedVersion) {
   const credential = tracker && {
     envVar: TOKEN_ENV,
     envCheck: `[ -n "$(printenv ${TOKEN_ENV})" ]`,
-    keychain: keychainCommands(tracker),
+    // null where there is no keychain to use (Linux, Windows): the environment variable is then the only way
+    keychain: hasKeychain(platform) ? keychainCommands(tracker) : null,
     preflight: preflight(tracker),
     createToken: "In Jira: your profile, Personal Access Tokens, Create token (an admin may have to enable personal access tokens)."
   };
+  const mac = platform === "darwin";
   const prerequisites = [
-    ...tracker ? [{ id: "uv", why: "runs the Jira MCP server", check: "uvx --version", install: "brew install uv" }] : [],
-    ...codeHost ? [{ id: "glab", why: "GitLab access", check: "glab --version", install: "brew install glab" }] : []
+    ...tracker ? [
+      {
+        id: "uv",
+        why: "runs the Jira MCP server",
+        check: "uvx --version",
+        install: mac ? "brew install uv" : "https://docs.astral.sh/uv/getting-started/installation/"
+      }
+    ] : [],
+    ...codeHost ? [{ id: "glab", why: "GitLab access", check: "glab --version", install: mac ? "brew install glab" : "https://gitlab.com/gitlab-org/cli#installation" }] : []
   ];
   const gitlab = codeHost && {
     host: codeHost.host,

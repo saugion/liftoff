@@ -15526,7 +15526,41 @@ var toCliError = (e) => ({ code: "config-invalid", ...e });
 import { execFile } from "node:child_process";
 import { request } from "node:https";
 import { userInfo } from "node:os";
+
+// src/connect/shell.ts
+var shQuote = (s) => `'${s.replaceAll("'", `'\\''`)}'`;
+
+// src/connect/launcher.ts
 var TOKEN_ENV = "LIFTOFF_JIRA_TOKEN";
+var keychainService = (tracker) => `liftoff-jira@${/^https:\/\/([^/]+)/.exec(tracker.url)[1]}`;
+var hasKeychain = (platform = process.platform) => platform === "darwin";
+var keychainRead = (service2) => `security find-generic-password -a "$(id -un)" -s ${shQuote(service2)}`;
+function lines(tracker, last) {
+  const service2 = keychainService(tracker);
+  return [
+    `command -v uvx >/dev/null || { echo "liftoff: uvx not found (install uv: https://docs.astral.sh/uv/getting-started/installation/)" >&2; exit 1; }`,
+    `T="$(printenv ${TOKEN_ENV})"`,
+    `[ -n "$T" ] || T="$(${keychainRead(service2)} -w 2>/dev/null)"`,
+    `[ -n "$T" ] || { echo "liftoff: no Jira token found: set ${TOKEN_ENV} where you start the agent (on macOS it can be in the keychain, which may be locked); run the LiftOff Connect skill" >&2; exit 1; }`,
+    last
+  ];
+}
+var pkg = (tracker) => `mcp-atlassian@${tracker.server.version}`;
+var launcher = (tracker) => lines(tracker, `JIRA_PERSONAL_TOKEN="$T" exec uvx ${pkg(tracker)} --env-file /dev/null`).join("; ");
+var preflight = (tracker) => `sh -c ${shQuote(lines(tracker, `exec uvx ${pkg(tracker)} --version >/dev/null`).join("; "))}`;
+var keychainCommands = (tracker) => {
+  const service2 = keychainService(tracker);
+  const base = (verb) => `security ${verb} -a "$(id -un)" -s ${shQuote(service2)}`;
+  return {
+    service: service2,
+    check: `${keychainRead(service2)} >/dev/null 2>&1`,
+    add: `${base("add-generic-password -U")} -w`,
+    remove: base("delete-generic-password")
+  };
+};
+
+// ui/connect.ts
+var TOKEN_ENV2 = "LIFTOFF_JIRA_TOKEN";
 var TOKEN_OK = /^[\x21\x23-\x5b\x5d-\x7e]{8,512}$/;
 var UNTRUSTED = /* @__PURE__ */ new Set([
   "DEPTH_ZERO_SELF_SIGNED_CERT",
@@ -15558,17 +15592,17 @@ var run = (cmd2, args, input) => new Promise((resolve3) => {
   );
   if (input !== void 0) p.stdin?.end(input);
 });
-var tokenInEnv = () => Boolean(process.env[TOKEN_ENV]);
-var hasKeychain = () => process.platform === "darwin";
+var tokenInEnv = () => Boolean(process.env[TOKEN_ENV2]);
+var hasKeychain2 = () => hasKeychain(process.platform);
 async function storedToken(u) {
-  const env = process.env[TOKEN_ENV];
+  const env = process.env[TOKEN_ENV2];
   if (env) return env;
-  if (!hasKeychain()) return void 0;
+  if (!hasKeychain2()) return void 0;
   const r = await run("security", ["find-generic-password", "-a", userInfo().username, "-s", service(u), "-w"]);
   return r.code === 0 && r.out.trim() ? r.out.replace(/\r?\n$/, "") : void 0;
 }
 async function saveToken(u, token) {
-  if (!TOKEN_OK.test(token) || !hasKeychain()) return false;
+  if (!TOKEN_OK.test(token) || !hasKeychain2()) return false;
   const r = await run("security", ["-i"], `add-generic-password -U -a "${userInfo().username}" -s "${service(u)}" -w "${token}"
 `);
   return r.code === 0;
@@ -15620,7 +15654,7 @@ async function ask(u, path, token, insecure) {
   if (!token)
     return fail2(
       "no-token",
-      hasKeychain() ? "No Jira token yet." : `This computer has no keychain for LiftOff to use. Set the ${TOKEN_ENV} environment variable to your Jira token where you start Claude Code and this page, then start this page again.`
+      hasKeychain2() ? "No Jira token yet." : `This computer has no keychain for LiftOff to use. Set the ${TOKEN_ENV2} environment variable to your Jira token where you start Claude Code and this page, then start this page again.`
     );
   try {
     return { ok: true, reply: await get(u, path, token, insecure) };
@@ -15639,7 +15673,7 @@ async function ask(u, path, token, insecure) {
 }
 var keyOk = (k) => typeof k === "string" && /^[A-Z][A-Z0-9_]{0,19}$/.test(k);
 function problem(status, what, fromEnv = false) {
-  if (status === 401 && fromEnv) return fail2("bad-token", `Jira did not accept the token in ${TOKEN_ENV}. Change the variable, then start liftoff-ui again.`);
+  if (status === 401 && fromEnv) return fail2("bad-token", `Jira did not accept the token in ${TOKEN_ENV2}. Change the variable, then start liftoff-ui again.`);
   if (status === 401) return fail2("bad-token", "Jira did not accept this token. Create a new one and paste it again.");
   if (status === 403) return fail2("no-access", "This token cannot see that. Ask for access, or use another token.");
   if (status === 404) return fail2("no-project", what);
@@ -15748,37 +15782,6 @@ function walkForLink(abs, rel) {
   return void 0;
 }
 
-// src/connect/shell.ts
-var shQuote = (s) => `'${s.replaceAll("'", `'\\''`)}'`;
-
-// src/connect/launcher.ts
-var TOKEN_ENV2 = "LIFTOFF_JIRA_TOKEN";
-var keychainService = (tracker) => `liftoff-jira@${/^https:\/\/([^/]+)/.exec(tracker.url)[1]}`;
-var keychainRead = (service2) => `security find-generic-password -a "$(id -un)" -s ${shQuote(service2)}`;
-function lines(tracker, last) {
-  const service2 = keychainService(tracker);
-  return [
-    `command -v uvx >/dev/null || { echo "liftoff: uvx not found (brew install uv)" >&2; exit 1; }`,
-    `T="$(printenv ${TOKEN_ENV2})"`,
-    `[ -n "$T" ] || T="$(${keychainRead(service2)} -w 2>/dev/null)"`,
-    `[ -n "$T" ] || { echo "liftoff: no Jira token found (or the keychain is locked); run the LiftOff Connect skill" >&2; exit 1; }`,
-    last
-  ];
-}
-var pkg = (tracker) => `mcp-atlassian@${tracker.server.version}`;
-var launcher = (tracker) => lines(tracker, `JIRA_PERSONAL_TOKEN="$T" exec uvx ${pkg(tracker)} --env-file /dev/null`).join("; ");
-var preflight = (tracker) => `sh -c ${shQuote(lines(tracker, `exec uvx ${pkg(tracker)} --version >/dev/null`).join("; "))}`;
-var keychainCommands = (tracker) => {
-  const service2 = keychainService(tracker);
-  const base = (verb) => `security ${verb} -a "$(id -un)" -s ${shQuote(service2)}`;
-  return {
-    service: service2,
-    check: `${keychainRead(service2)} >/dev/null 2>&1`,
-    add: `${base("add-generic-password -U")} -w`,
-    remove: base("delete-generic-password")
-  };
-};
-
 // src/connect/tools.ts
 var TOOLSET_OF = {
   jira_get_issue: "jira_issues",
@@ -15802,7 +15805,7 @@ var FILES = {
   "claude-code": { file: ".mcp.json", serversKey: "mcpServers", extra: {} },
   copilot: { file: ".vscode/mcp.json", serversKey: "servers", extra: { type: "stdio" } }
 };
-function buildInfo(config, installedVersion) {
+function buildInfo(config, installedVersion, platform = process.platform) {
   const { tracker, codeHost } = connectors(config);
   const mcp = tracker ? [...config.agents.targets].sort().map((agent) => ({
     agent,
@@ -15823,15 +15826,24 @@ function buildInfo(config, installedVersion) {
     }
   })) : [];
   const credential = tracker && {
-    envVar: TOKEN_ENV2,
-    envCheck: `[ -n "$(printenv ${TOKEN_ENV2})" ]`,
-    keychain: keychainCommands(tracker),
+    envVar: TOKEN_ENV,
+    envCheck: `[ -n "$(printenv ${TOKEN_ENV})" ]`,
+    // null where there is no keychain to use (Linux, Windows): the environment variable is then the only way
+    keychain: hasKeychain(platform) ? keychainCommands(tracker) : null,
     preflight: preflight(tracker),
     createToken: "In Jira: your profile, Personal Access Tokens, Create token (an admin may have to enable personal access tokens)."
   };
+  const mac = platform === "darwin";
   const prerequisites = [
-    ...tracker ? [{ id: "uv", why: "runs the Jira MCP server", check: "uvx --version", install: "brew install uv" }] : [],
-    ...codeHost ? [{ id: "glab", why: "GitLab access", check: "glab --version", install: "brew install glab" }] : []
+    ...tracker ? [
+      {
+        id: "uv",
+        why: "runs the Jira MCP server",
+        check: "uvx --version",
+        install: mac ? "brew install uv" : "https://docs.astral.sh/uv/getting-started/installation/"
+      }
+    ] : [],
+    ...codeHost ? [{ id: "glab", why: "GitLab access", check: "glab --version", install: mac ? "brew install glab" : "https://gitlab.com/gitlab-org/cli#installation" }] : []
   ];
   const gitlab = codeHost && {
     host: codeHost.host,
@@ -17625,7 +17637,7 @@ function createPanel(opts) {
       templates: defaultTemplates(),
       serverVersion: defaults_default.jiraServerVersion,
       tokenInEnv: tokenInEnv(),
-      keychain: hasKeychain(),
+      keychain: hasKeychain2(),
       workspace: workspaceState(root2),
       repos: workspaceRepos(root2),
       onboarding: await onboarding()
@@ -17643,7 +17655,7 @@ function createPanel(opts) {
       creates: missing,
       needsApply: unapplied || missing.length > 0,
       tokenInEnv: tokenInEnv(),
-      keychain: hasKeychain(),
+      keychain: hasKeychain2(),
       workspace: workspaceState(root2),
       repos: workspaceRepos(root2),
       onboarding: await onboarding()

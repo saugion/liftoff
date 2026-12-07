@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { request } from "node:https";
 import { userInfo } from "node:os";
+import { hasKeychain as keychainOn } from "../src/connect/launcher.js";
 
 // The only part of the panel that talks to another machine, and only to the Jira address the user typed: a few
 // read-only REST calls with the token as a Bearer header. The token is read from the keychain (or the environment)
@@ -63,7 +64,7 @@ export const tokenInEnv = () => Boolean(process.env[TOKEN_ENV]);
 
 // Only macOS has the keychain LiftOff uses. Elsewhere (Linux, Windows) the supported way to give LiftOff the Jira token
 // is the LIFTOFF_JIRA_TOKEN environment variable, and nothing is ever saved: no `security` is run, no silent failure.
-export const hasKeychain = () => process.platform === "darwin";
+export const hasKeychain = () => keychainOn(process.platform);
 
 // The token already on this machine: the environment first, then the keychain. Nothing else.
 export async function storedToken(u: URL): Promise<string | undefined> {

@@ -76,20 +76,22 @@ teammate after a lead adds a connector is: update the plugin, rerun Init, run Co
 ## 2. Prerequisites
 
 For each entry of `prerequisites`: run its `check`. If a check fails but the user says the tool is installed, ask where (a different shell, PATH); do not install over it, and do not go on until the check passes or the user explicitly says to continue without it. For a missing one, show `why` and `install`, ask, and run
-`install` only on approval (it installs software: never silently). Check again. If `brew` itself is missing, say so
+`install` only on approval (it installs software: never silently). Check again. When `install` is a web address instead of a command (Linux and Windows),
+show it and let the user install the tool themselves, then check again. If `brew` itself is missing, say so
 and point to its installer; do not install it. Note: the Jira server is downloaded from PyPI on first start; on a
 network that blocks PyPI the preflight (step 3.4) fails and the user may need a `UV_INDEX_URL`.
 
 ## 3. The Jira credential (only with a `tracker`)
 
-1. **Is a token already available?** Run `credential.envCheck` (a presence test that prints nothing) and
+1. **Is a token already available?** Run `credential.envCheck` (a presence test that prints nothing) and, when `credential.keychain` is not null,
    `credential.keychain.check` (prints nothing). If either succeeds: "found", without showing anything, go to 4.
 2. **Otherwise, the user keeps the token in one of two places, and nowhere else: an environment variable or the
-   Keychain.** Show `credential.createToken`, then offer both:
+   Keychain.** `credential.keychain` is null on a computer without a keychain (Linux, Windows): say so in one line and offer only the
+   environment variable; never show a `security` command there. Show `credential.createToken`, then offer both (or the first only):
    - **Environment variable (the simplest):** the user sets the `LIFTOFF_JIRA_TOKEN` environment variable themselves, in the
      terminal they start the agent from (or in their shell profile), and restarts the agent so the Jira server sees it.
      You do not write the command with their token in it, and you do not ask for the value.
-   - **Keychain:** show `credential.keychain.add` in a copyable code block and say:
+   - **Keychain** (only when `credential.keychain` is not null): show `credential.keychain.add` in a copyable code block and say:
    - **Claude Code:** not with the `!` prefix (it runs inside the session, its output goes into the conversation).
      Open a **separate** Terminal or iTerm window.
    - **VS Code:** open a new terminal **yourself**, not the one the agent drives.
@@ -97,18 +99,17 @@ network that blocks PyPI the preflight (step 3.4) fails and the user may need a 
      only "done".
    - If the token was ever typed after `-w`, or into a chat message: **revoke** it in Jira now and make a new one.
 
-   Then run `credential.keychain.check` again to confirm.
+   Then run `credential.keychain.check` again to confirm. With the environment variable, run `credential.envCheck` again in the user's new shell, or go to the preflight.
    Either way the token is typed by the user in their own terminal, never to you. A token is **never** part of a
    certificate, file or setting: if Jira refuses the certificate, that is a different problem (step 5).
 3. **You never see the token.** You do not run `credential.keychain.add`, do not ask for the token, do not accept it
    in the chat. If the user pastes one: stop, tell them to **revoke it in Jira now** and create a new one, and do not
    use the pasted value anywhere. The pasted copy stays in this session's history, so revoking is the fix; hold the other
    steps until the new token is stored.
-4. **Preflight.** Run `credential.preflight`. It prints `uvx not found`, `no Jira token found (or the keychain is
-   locked)`, or nothing (success); it never prints the token; it warms the `uv` cache and surfaces the macOS
+4. **Preflight.** Run `credential.preflight`. It prints `uvx not found`, `no Jira token found` (with what to set), or nothing (success); it never prints the token; it warms the `uv` cache and surfaces the macOS
    keychain dialog once, under the user's eyes. A failure sends the user back to the step it names.
 5. **A server that is already running keeps the old token** (it is read at start). After a first add, or a rotation
-   (`credential.keychain.remove`, then 3.2 again), tell the user to **reconnect `liftoff-jira`** (`/mcp` in Claude
+   (`credential.keychain.remove` when there is a keychain, then 3.2 again; with the variable, a new value in a new shell), tell the user to **reconnect `liftoff-jira`** (`/mcp` in Claude
    Code; restart the server in VS Code) before verifying.
 
 ## 4. The MCP entries

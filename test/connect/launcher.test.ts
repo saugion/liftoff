@@ -68,14 +68,14 @@ describe("the launcher, run by a real sh", () => {
     const s = sandbox({ keychain: null });
     const r = s.exec(LAUNCHER);
     expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/no Jira token found \(or the keychain is locked\)/);
+    expect(r.stderr).toMatch(/no Jira token found: set LIFTOFF_JIRA_TOKEN/);
     expect(s.read("argv")).toBeUndefined();
   });
   it("uvx missing: exit 1 with the install hint", () => {
     const s = sandbox({ uvx: false, keychain: "x" });
     const r = s.exec(LAUNCHER, { LIFTOFF_JIRA_TOKEN: "t" });
     expect(r.status).toBe(1);
-    expect(r.stderr).toMatch(/uvx not found \(brew install uv\)/);
+    expect(r.stderr).toMatch(/uvx not found \(install uv: /);
   });
   it("the token is not in argv or in the ps line, T is not in the environment, and argv ends with --env-file /dev/null", () => {
     const s = sandbox();
