@@ -64,16 +64,21 @@ function get(u: URL, path: string, token: string, insecure: boolean): Promise<Re
     const cap = 5_000_000; // a Jira answer is small; more than this is not Jira
     const deadline = setTimeout(() => req.destroy(Object.assign(new Error("deadline"), { code: "ETIMEDOUT" })), 25_000); // the idle timeout below does not stop a server that drips
     const req = request({ hostname: u.hostname.replace(/^\[|\]$/g, ""), port: u.port || 443, path: u.pathname.replace(/\/$/, "") + path, method: "GET", timeout: 15_000, rejectUnauthorized: !insecure, headers: { authorization: `Bearer ${token}`, accept: "application/json" } }, (res) => {
-      let text = "";
-      res.on("data", (c) => {
-        text += c;
-        if (text.length > cap) req.destroy(Object.assign(new Error("too large"), { code: "ETOOBIG" }));
+      // Bytes are collected and decoded once at the end: a chunk may end inside a multi-byte character (ü, 日), and
+      // decoding each chunk on its own would turn the two halves into U+FFFD.
+      const parts: Buffer[] = [];
+      let size = 0;
+      res.on("data", (c: Buffer | string) => {
+        const part = typeof c === "string" ? Buffer.from(c) : c;
+        parts.push(part);
+        size += part.length;
+        if (size > cap) req.destroy(Object.assign(new Error("too large"), { code: "ETOOBIG" }));
       });
       res.on("end", () => {
         clearTimeout(deadline);
         let body: unknown = null;
         try {
-          body = JSON.parse(text);
+          body = JSON.parse(Buffer.concat(parts).toString("utf8"));
         } catch {
           body = null;
         }
