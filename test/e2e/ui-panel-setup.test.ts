@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startUi, type UiServer } from "../../ui/server.js";
 import { checkConfig } from "../../src/cli/check.js";
-import { FAKES, pretendMac, runDir, startJira, ROOT, type FakeJira } from "./world.js";
+import { FAKES, GIT_ISOLATION, pretendMac, runDir, startJira, ROOT, type FakeJira } from "./world.js";
 import { openPanel } from "./page-driver.js";
 
 // The control panel as the first setup: it must do what the guide does, on a folder that already holds projects.
@@ -115,7 +115,7 @@ describe("a first setup in the control panel", () => {
 
   it("saves to a branch on a yes, in a project under git", async () => {
     const root = join(dir, "tracked");
-    const git = (...a: string[]) => execFileSync("git", a, { cwd: root, encoding: "utf8" });
+    const git = (...a: string[]) => execFileSync("git", a, { cwd: root, encoding: "utf8", env: { ...process.env, ...GIT_ISOLATION } });
     put(root, "package.json", "{}");
     git("init", "-q", "-b", "main");
     git("config", "user.email", "tl@example.com");
