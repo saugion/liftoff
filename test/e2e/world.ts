@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { GIT_ISOLATION } from "../helpers.js";
 // realpath: on macOS tmpdir() is under /var, which resolves to /private/var.
 const tempDir = (prefix: string) => realpathSync(mkdtempSync(join(tmpdir(), prefix)));
 
@@ -24,8 +25,9 @@ export function runDir(name: string): string {
   return dir;
 }
 
+export { GIT_ISOLATION };
 export const PATH_WITH_FAKES = `${FAKES}:${dirname(process.execPath)}:/usr/bin:/bin`;
-export const baseEnv = (home: string, extra: Record<string, string> = {}) => ({ PATH: PATH_WITH_FAKES, HOME: home, ...extra });
+export const baseEnv = (home: string, extra: Record<string, string> = {}) => ({ PATH: PATH_WITH_FAKES, HOME: home, ...GIT_ISOLATION, ...extra });
 
 export function sh(cmd: string, cwd: string, env: Record<string, string>) {
   const r = spawnSync("sh", ["-c", cmd], { cwd, env, encoding: "utf8" });
@@ -33,7 +35,7 @@ export function sh(cmd: string, cwd: string, env: Record<string, string>) {
 }
 
 export function liftoff(cwd: string, args: string[]) {
-  const r = spawnSync(process.execPath, [BUNDLE, ...args, "--root", cwd], { cwd, encoding: "utf8" });
+  const r = spawnSync(process.execPath, [BUNDLE, ...args, "--root", cwd], { cwd, encoding: "utf8", env: { ...process.env, ...GIT_ISOLATION } });
   let body: Record<string, any> = {};
   try {
     body = JSON.parse(r.stdout);
@@ -51,7 +53,7 @@ export function git(cwd: string, ...args: string[]) {
     GIT_AUTHOR_EMAIL: "eng@example.com",
     GIT_COMMITTER_NAME: "Eng",
     GIT_COMMITTER_EMAIL: "eng@example.com",
-    GIT_CONFIG_NOSYSTEM: "1",
+    ...GIT_ISOLATION,
   };
   const r = spawnSync("git", args, { cwd, env, encoding: "utf8" });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);

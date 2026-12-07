@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config } from "./config.js";
-import { type FakeJira, McpClient, TOKEN, baseEnv, git, liftoff, runDir, startJira, write } from "./world.js";
+import { type FakeJira, McpClient, TOKEN, GIT_ISOLATION, baseEnv, git, liftoff, runDir, startJira, write } from "./world.js";
 
 let jira: FakeJira, mcp: McpClient;
 let dir: string, lead: string, eng: string, mate: string, remote: string;
@@ -32,7 +32,7 @@ const sh = (cwd: string, ...args: string[]) =>
       GIT_AUTHOR_EMAIL: "eng@example.com",
       GIT_COMMITTER_NAME: "Eng",
       GIT_COMMITTER_EMAIL: "eng@example.com",
-      GIT_CONFIG_NOSYSTEM: "1",
+      ...GIT_ISOLATION,
     },
   });
 async function ticketFile(root: string, key: string) {
