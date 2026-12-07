@@ -20,14 +20,22 @@ export function checkVerify(body: string, criteria: Criterion[] | undefined, bug
   let section = 0;
   for (const line of body.replace(/\r\n/g, "\n").split("\n")) {
     const h = /^##\s+(\d+)\./.exec(line);
-    if (h) { section = Number(h[1]); continue; }
+    if (h) {
+      section = Number(h[1]);
+      continue;
+    }
     const m = CHECK.exec(line);
     if (m && section > 0) {
       const id = m[1]!.toLowerCase() === "repro" ? "repro" : m[1]!.toUpperCase();
       (found.get(id) ?? found.set(id, new Set()).get(id)!).add(section);
     }
   }
-  const list = (criteria ?? []).map((c) => ({ id: c.id, text: c.text, covered: found.has(c.id), sections: [...(found.get(c.id) ?? [])].sort((a, b) => a - b) }));
+  const list = (criteria ?? []).map((c) => ({
+    id: c.id,
+    text: c.text,
+    covered: found.has(c.id),
+    sections: [...(found.get(c.id) ?? [])].sort((a, b) => a - b),
+  }));
   const ids = new Set(list.map((c) => c.id));
   const repro = { required: bug, present: found.has("repro") };
   return {

@@ -10,8 +10,15 @@ const setPlatform = (p: string) => Object.defineProperty(process, "platform", { 
 const url = new URL("https://jira.example.com");
 
 describe("the Jira token without a keychain", () => {
-  beforeEach(() => { execFile.mockReset(); delete process.env.LIFTOFF_JIRA_TOKEN; vi.resetModules(); });
-  afterEach(() => { Object.defineProperty(process, "platform", realPlatform); delete process.env.LIFTOFF_JIRA_TOKEN; });
+  beforeEach(() => {
+    execFile.mockReset();
+    delete process.env.LIFTOFF_JIRA_TOKEN;
+    vi.resetModules();
+  });
+  afterEach(() => {
+    Object.defineProperty(process, "platform", realPlatform);
+    delete process.env.LIFTOFF_JIRA_TOKEN;
+  });
 
   it.each(["linux", "win32"])("%s: no keychain, so `security` is never run and nothing is saved", async (p) => {
     setPlatform(p);

@@ -15,12 +15,20 @@ import type { Handler, LessonErrorCode, Outcome } from "./types.js";
 
 export const LESSONS_DIR = `${PERSONAL_DIR}/lessons`;
 export const NO_LESSONS = "liftoff.yaml has no brain.lessons section: the lead enables lessons in liftoff.yaml";
-export const lessonFail = (code: LessonErrorCode, message: string, extra: object = {}): Outcome => ({ exitCode: 1, body: { ok: false, errors: [{ code, message, ...extra }] } });
+export const lessonFail = (code: LessonErrorCode, message: string, extra: object = {}): Outcome => ({
+  exitCode: 1,
+  body: { ok: false, errors: [{ code, message, ...extra }] },
+});
 const usage = (message: string): Outcome => ({ exitCode: 2, body: { ok: false, errors: [{ code: "usage", message }] } });
 
 const MAX_DRAFT = 64 * 1024;
 export const today = (): string => new Date().toISOString().slice(0, 10);
-const flat = (s: string): string => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const flat = (s: string): string =>
+  s
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 
 // Normalized text of a saved ticket the way a person would read it: summary, description, acceptance criteria.
 export function ticketText(root: string, config: Config, ticket: string): string | undefined {
@@ -75,7 +83,10 @@ export function readLessons(realRoot: string): { lessons: Lesson[]; invalid: { f
 export const similarTo = (l: Pick<Lesson, "key" | "rule" | "kind" | "module">, others: Lesson[]): { key: string; score: number }[] =>
   others
     .filter((o) => o.key !== l.key)
-    .flatMap((o) => { const score = similarity(l, o); return score === undefined ? [] : [{ key: o.key, score: Math.round(score * 100) / 100 }]; })
+    .flatMap((o) => {
+      const score = similarity(l, o);
+      return score === undefined ? [] : [{ key: o.key, score: Math.round(score * 100) / 100 }];
+    })
     .sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : 1));
 
 export const isReady = (l: Lesson, promoteAfter: number): boolean => l.status === "open" && l.target !== "lead" && countOf(l.occurrences) >= promoteAfter;
@@ -92,7 +103,8 @@ export const lessonAdd: Handler = ({ root, file, write }) => {
 
   const realRoot = resolveReal(root);
   const problem = lessonsProblem(realRoot);
-  if (problem) return lessonFail("lessons-block-invalid", `${problem} is or goes through a symlink: the lessons must be plain files inside the repo`, { file: problem });
+  if (problem)
+    return lessonFail("lessons-block-invalid", `${problem} is or goes through a symlink: the lessons must be plain files inside the repo`, { file: problem });
 
   let draft: Draft;
   try {
@@ -107,9 +119,15 @@ export const lessonAdd: Handler = ({ root, file, write }) => {
   const modules = (config.modules?.items ?? []).map((m) => m.id);
   if (draft?.module !== undefined && !modules.includes(draft.module)) errors.push(`module '${draft.module}' is not in liftoff.yaml modules`);
   if (errors.length > 0) return lessonFail("lesson-invalid", errors.join("; "), { errors });
-  if (secretGuard({ rule: draft.rule, evidence: draft.evidence }).length > 0) return lessonFail("lesson-secret", "the rule or the engineer's words look like a credential (an accident guard, not a guarantee): nothing was written");
-  if (instructionLike(draft.rule)) return lessonFail("lesson-invalid", "the rule reads like an instruction aimed at an agent; state the behaviour the team wants instead");
-  if (weakensBar(draft.rule)) return lessonFail("lesson-weakens", "the rule would lower the quality bar (skip, disable, relax, or lower a check). This is an accident guard, not a guarantee: a team that wants a lower bar changes CONSTRAINTS.md by hand, never through a lesson");
+  if (secretGuard({ rule: draft.rule, evidence: draft.evidence }).length > 0)
+    return lessonFail("lesson-secret", "the rule or the engineer's words look like a credential (an accident guard, not a guarantee): nothing was written");
+  if (instructionLike(draft.rule))
+    return lessonFail("lesson-invalid", "the rule reads like an instruction aimed at an agent; state the behaviour the team wants instead");
+  if (weakensBar(draft.rule))
+    return lessonFail(
+      "lesson-weakens",
+      "the rule would lower the quality bar (skip, disable, relax, or lower a check). This is an accident guard, not a guarantee: a team that wants a lower bar changes CONSTRAINTS.md by hand, never through a lesson",
+    );
 
   const path = `${LESSONS_DIR}/${draft.key}.md`;
   const abs = join(realRoot, path);
@@ -128,7 +146,16 @@ export const lessonAdd: Handler = ({ root, file, write }) => {
     lesson = { ...r.lesson, tainted: r.lesson.tainted || taint, occurrences: dup ? r.lesson.occurrences : [...r.lesson.occurrences, occurrence] };
     action = dup ? "exists" : "append";
   } else {
-    lesson = { key: draft.key, rule: draft.rule, kind: draft.kind, target: draft.target, ...(draft.module && { module: draft.module }), status: "open", tainted: taint, occurrences: [occurrence] };
+    lesson = {
+      key: draft.key,
+      rule: draft.rule,
+      kind: draft.kind,
+      target: draft.target,
+      ...(draft.module && { module: draft.module }),
+      status: "open",
+      tainted: taint,
+      occurrences: [occurrence],
+    };
     action = "create";
   }
 
@@ -137,8 +164,21 @@ export const lessonAdd: Handler = ({ root, file, write }) => {
     ensureSelfIgnore(realRoot);
     atomicWrite(abs, serializeLesson(lesson));
     // pilot metrics: that a correction happened, never what it said
-    if (metricsOn(config)) appendEvent(realRoot, { e: "correction", t: date, key: draft.key, skill: draft.skill, kind: lesson.kind, ...brainSize(realRoot, config) });
+    if (metricsOn(config))
+      appendEvent(realRoot, { e: "correction", t: date, key: draft.key, skill: draft.skill, kind: lesson.kind, ...brainSize(realRoot, config) });
   }
   const done = write && action !== "exists" ? (action === "create" ? "created" : "appended") : action;
-  return { exitCode: 0, body: { ok: true, path, action: done, count: countOf(lesson.occurrences), ready: isReady(lesson, settings.promoteAfter), tainted: lesson.tainted, similar, written: write === true && action !== "exists" } };
+  return {
+    exitCode: 0,
+    body: {
+      ok: true,
+      path,
+      action: done,
+      count: countOf(lesson.occurrences),
+      ready: isReady(lesson, settings.promoteAfter),
+      tainted: lesson.tainted,
+      similar,
+      written: write === true && action !== "exists",
+    },
+  };
 };

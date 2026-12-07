@@ -33,7 +33,12 @@ afterAll(async () => {
 async function server(name: string) {
   const root = join(dir, name);
   write(root, "api/package.json", JSON.stringify({ name: "api" }));
-  const ui = await startUi({ root, page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"), wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"), assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets") });
+  const ui = await startUi({
+    root,
+    page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"),
+    wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"),
+    assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets"),
+  });
   servers.push(ui);
   return ui;
 }
@@ -103,7 +108,13 @@ describe("the token is already in the environment", () => {
     try {
       const ui = await server("stale");
       const u = new URL(ui.url);
-      const r = await (await fetch(u.origin + "/api/jira/projects", { method: "POST", headers: { "x-liftoff-token": u.searchParams.get("t")!, "content-type": "application/json" }, body: JSON.stringify({ url: jira.url, insecure: true }) })).json();
+      const r = await (
+        await fetch(u.origin + "/api/jira/projects", {
+          method: "POST",
+          headers: { "x-liftoff-token": u.searchParams.get("t")!, "content-type": "application/json" },
+          body: JSON.stringify({ url: jira.url, insecure: true }),
+        })
+      ).json();
       expect(r).toMatchObject({ ok: false, code: "bad-token" });
       expect(r.message).toContain("LIFTOFF_JIRA_TOKEN");
     } finally {

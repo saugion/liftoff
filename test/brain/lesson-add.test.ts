@@ -8,11 +8,29 @@ import { tempDir } from "../helpers.js";
 
 const LESSONS_CFG = CONFIG.replace('version: "0.2"', 'version: "0.4"') + "modules:\n  items:\n    - { id: api, path: src/api }\nbrain:\n  lessons: {}\n";
 const NO_LESSONS_CFG = LESSONS_CFG.replace("brain:\n  lessons: {}\n", "brain: {}\n");
-const TICKET = JSON.stringify({ key: "PROJ-123", summary: "Add login", issue_type: { name: "Story" }, description: "As a user I want to log in.\n\nh2. Acceptance criteria\n* Always run the migration scripts before the integration suite starts, in a clean database" });
-const draft = (over: Record<string, unknown> = {}) => ({ key: "api-test-command", rule: "Run the API tests with `make test-api`, not `npm test` at the root.", kind: "command", target: "agents-md", skill: "build", ticket: "PROJ-123", evidence: "no, here the API tests run with make test-api", ...over });
+const TICKET = JSON.stringify({
+  key: "PROJ-123",
+  summary: "Add login",
+  issue_type: { name: "Story" },
+  description:
+    "As a user I want to log in.\n\nh2. Acceptance criteria\n* Always run the migration scripts before the integration suite starts, in a clean database",
+});
+const draft = (over: Record<string, unknown> = {}) => ({
+  key: "api-test-command",
+  rule: "Run the API tests with `make test-api`, not `npm test` at the root.",
+  kind: "command",
+  target: "agents-md",
+  skill: "build",
+  ticket: "PROJ-123",
+  evidence: "no, here the API tests run with make test-api",
+  ...over,
+});
 
 const setup = (cfg = LESSONS_CFG, files: Record<string, string> = {}) => repo(cfg, { ".liftoff/tmp/PROJ-123.json": TICKET, ...files });
-const put = (dir: string, rel: string, text: string) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
+const put = (dir: string, rel: string, text: string) => {
+  mkdirSync(dirname(join(dir, rel)), { recursive: true });
+  writeFileSync(join(dir, rel), text);
+};
 const add = (dir: string, d: object, ...extra: string[]) => {
   put(dir, ".liftoff/tmp/lesson.json", JSON.stringify(d));
   const r = run(["lesson-add", "--root", dir, "--file", ".liftoff/tmp/lesson.json", ...extra], "/");
@@ -64,7 +82,11 @@ describe("lesson-add", () => {
     add(dir, draft(), "--write");
     add(dir, draft({ rule: "A different wording", kind: "style", target: "wiki", ticket: "PROJ-131" }), "--write");
     const r = parseLesson(readFileSync(join(dir, ".liftoff/brain/lessons/api-test-command.md"), "utf8"));
-    expect(r.ok && [r.lesson.rule, r.lesson.kind, r.lesson.target]).toEqual(["Run the API tests with `make test-api`, not `npm test` at the root.", "command", "agents-md"]);
+    expect(r.ok && [r.lesson.rule, r.lesson.kind, r.lesson.target]).toEqual([
+      "Run the API tests with `make test-api`, not `npm test` at the root.",
+      "command",
+      "agents-md",
+    ]);
   });
 
   it("a token in the rule or the words is refused: lesson-secret, nothing written", () => {

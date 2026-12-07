@@ -3,7 +3,9 @@ import { fingerprint, frontErrors, parseHandbookPage, sectionsOf } from "../../s
 
 const BODY = "## Why\nBecause.\n\n## When\nAlways.\n\n## How here\nRun `make test`.\n\n## Example\nSee PROJ-1.\n";
 const page = (front: Record<string, unknown>, body = BODY) =>
-  `---\n${Object.entries(front).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n")}\n---\n${body}`;
+  `---\n${Object.entries(front)
+    .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
+    .join("\n")}\n---\n${body}`;
 const FRONT = { title: "Verify first", type: "practice", updated: "2026-11-20", summary: "Checks that fail before the code exists.", origin: "team" };
 
 describe("handbook page: the front matter", () => {
@@ -71,7 +73,13 @@ describe("fingerprint", () => {
   });
   it("changes with the body, the title, the summary, the type and the stub mark", () => {
     const base = fingerprint(f, "x");
-    for (const other of [fingerprint(f, "y"), fingerprint({ ...f, title: "U" }, "x"), fingerprint({ ...f, summary: "Z" }, "x"), fingerprint({ ...f, type: "convention" }, "x"), fingerprint({ ...f, status: "stub" }, "x")]) {
+    for (const other of [
+      fingerprint(f, "y"),
+      fingerprint({ ...f, title: "U" }, "x"),
+      fingerprint({ ...f, summary: "Z" }, "x"),
+      fingerprint({ ...f, type: "convention" }, "x"),
+      fingerprint({ ...f, status: "stub" }, "x"),
+    ]) {
       expect(other).not.toBe(base);
     }
   });

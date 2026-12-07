@@ -10,7 +10,10 @@ import { checkReview } from "../plan/review.js";
 import { readConfigWithPin, readFailure } from "./read-config.js";
 import type { Handler, Outcome } from "./types.js";
 
-const fail = (code: "no-tracker" | "ticket-draft-invalid" | "tracker-read-only" | "usage", message: string, exitCode: 1 | 2 = 1): Outcome => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
+const fail = (code: "no-tracker" | "ticket-draft-invalid" | "tracker-read-only" | "usage", message: string, exitCode: 1 | 2 = 1): Outcome => ({
+  exitCode,
+  body: { ok: false, errors: [{ code, message }] },
+});
 const MAX_BYTES = 2_000_000;
 const MAX_TICKETS = 200;
 
@@ -32,11 +35,18 @@ export const draftTicketsCommand: Handler = ({ root, file, review, approve }) =>
     return fail("ticket-draft-invalid", `cannot read ${file} as JSON: ${e instanceof Error ? e.message : String(e)}`);
   }
   const doc = raw as { project?: unknown; tickets?: unknown };
-  if (raw === null || typeof raw !== "object" || !Array.isArray(doc.tickets) || doc.tickets.length === 0) return fail("ticket-draft-invalid", "the file must be {\"project\": \"KEY\", \"tickets\": [ ... ]} with at least one ticket");
+  if (raw === null || typeof raw !== "object" || !Array.isArray(doc.tickets) || doc.tickets.length === 0)
+    return fail("ticket-draft-invalid", 'the file must be {"project": "KEY", "tickets": [ ... ]} with at least one ticket');
   if (doc.tickets.length > MAX_TICKETS) return fail("ticket-draft-invalid", `at most ${MAX_TICKETS} tickets per batch`);
   const wanted = doc.project === undefined ? tracker.project : doc.project;
   const info = projectsOf(read.config).find((p) => p.project === wanted);
-  if (!info) return fail("ticket-draft-invalid", `project ${String(wanted)} is neither the tracker's nor a stream's (${projectsOf(read.config).map((p) => p.project).join(", ")})`);
+  if (!info)
+    return fail(
+      "ticket-draft-invalid",
+      `project ${String(wanted)} is neither the tracker's nor a stream's (${projectsOf(read.config)
+        .map((p) => p.project)
+        .join(", ")})`,
+    );
 
   // `practices.ticket-po-review`: on (the PO's why and scope, a complete review before `ready`), nudge (asked, the review file
   // is optional) or off (the Ticket skill goes back to one approval and these checks judge nothing).
@@ -57,15 +67,34 @@ export const draftTicketsCommand: Handler = ({ root, file, review, approve }) =>
       reviewProblem = `cannot read ${review} as JSON: ${e instanceof Error ? e.message : String(e)}`;
     }
   }
-  const descriptions = (doc.tickets as unknown[]).map((t) => (typeof (t as { description?: unknown } | null)?.description === "string" ? (t as { description: string }).description : undefined));
+  const descriptions = (doc.tickets as unknown[]).map((t) =>
+    typeof (t as { description?: unknown } | null)?.description === "string" ? (t as { description: string }).description : undefined,
+  );
   const none = { total: 0, confirmed: 0, changed: 0, dropped: 0, unanswered: 0 };
   const reviewReport =
     mode === "off"
-      ? { provided: review !== undefined, ok: true, errors: [], warnings: review ? [{ code: "review-ignored", message: "practices.ticket-po-review is off: the review file is not read" }] : [], assumptions: none }
+      ? {
+          provided: review !== undefined,
+          ok: true,
+          errors: [],
+          warnings: review ? [{ code: "review-ignored", message: "practices.ticket-po-review is off: the review file is not read" }] : [],
+          assumptions: none,
+        }
       : reviewProblem
         ? { provided: true, ok: false, errors: [{ code: "review-invalid", message: reviewProblem }], warnings: [], assumptions: none }
         : mode === "nudge" && review === undefined
-          ? { provided: false, ok: true, errors: [], warnings: [{ code: "review-skipped", message: "no review file: the assumptions are in the preview and one yes approves them (practices.ticket-po-review: nudge)" }], assumptions: none }
+          ? {
+              provided: false,
+              ok: true,
+              errors: [],
+              warnings: [
+                {
+                  code: "review-skipped",
+                  message: "no review file: the assumptions are in the preview and one yes approves them (practices.ticket-po-review: nudge)",
+                },
+              ],
+              assumptions: none,
+            }
           : checkReview(reviewRaw, descriptions);
   const allOk = tickets.every((t) => t.ok);
   const ready = allOk && reviewReport.ok;
@@ -76,15 +105,36 @@ export const draftTicketsCommand: Handler = ({ root, file, review, approve }) =>
     if (!ready) return fail("ticket-draft-invalid", "the batch is not ready: nothing to approve (fix allOk and the review first)");
     if (mode !== "off" && metricsOn(read.config)) {
       const realRoot = resolveReal(root);
-      const h = createHash("sha256").update(JSON.stringify([raw, reviewRaw ?? null])).digest("hex").slice(0, 12);
+      const h = createHash("sha256")
+        .update(JSON.stringify([raw, reviewRaw ?? null]))
+        .digest("hex")
+        .slice(0, 12);
       const before = readEvents(realRoot);
       if (before.some((e) => e.e === "ticket-reviewed" && e.h === h)) metric = "already";
       else {
         const rev = reviewReport.assumptions;
         const asked = tickets.reduce((n, t) => n + Object.values(t.po).filter((v) => v !== "not-asked").length, 0);
         const answered = tickets.reduce((n, t) => n + Object.values(t.po).filter((v) => v === "answered").length, 0);
-        const event: MetricEvent = { e: "ticket-reviewed", t: today(), h, mode, tickets: tickets.length, questionsAsked: asked, questionsAnswered: answered, assumptions: rev.total, confirmed: rev.confirmed, changed: rev.changed, dropped: rev.dropped, noEditApproval: answered === 0 && rev.changed === 0 && rev.dropped === 0 };
-        try { appendEvent(realRoot, event); metric = "recorded"; } catch { metric = "off"; } // metrics never change the answer
+        const event: MetricEvent = {
+          e: "ticket-reviewed",
+          t: today(),
+          h,
+          mode,
+          tickets: tickets.length,
+          questionsAsked: asked,
+          questionsAnswered: answered,
+          assumptions: rev.total,
+          confirmed: rev.confirmed,
+          changed: rev.changed,
+          dropped: rev.dropped,
+          noEditApproval: answered === 0 && rev.changed === 0 && rev.dropped === 0,
+        };
+        try {
+          appendEvent(realRoot, event);
+          metric = "recorded";
+        } catch {
+          metric = "off";
+        } // metrics never change the answer
       }
     }
   }

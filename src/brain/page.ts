@@ -14,11 +14,16 @@ export interface Front {
   sources: string[];
   module?: string;
 }
-export interface Link { target: string; line: number } // relative target, anchor stripped
-export interface Quote { text: string; citation?: { label: string; path: string }; line: number } // text is normalized
-export type Page =
-  | { ok: true; front: Front; links: Link[]; quotes: Quote[] }
-  | { ok: false; errors: string[] };
+export interface Link {
+  target: string;
+  line: number;
+} // relative target, anchor stripped
+export interface Quote {
+  text: string;
+  citation?: { label: string; path: string };
+  line: number;
+} // text is normalized
+export type Page = { ok: true; front: Front; links: Link[]; quotes: Quote[] } | { ok: false; errors: string[] };
 
 // What a quote is compared with: NFC, CRLF to LF, every whitespace run (NBSP included) to one space, trimmed.
 export const normalize = (s: string): string => s.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\s+/g, " ").trim();
@@ -35,12 +40,15 @@ const realDate = (v: unknown): boolean => {
 export function frontErrors(raw: unknown): string[] {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return ["front matter must be a YAML mapping"];
   const f = raw as Record<string, unknown>;
-  const errors = Object.keys(f).filter((k) => !KEYS.includes(k)).map((k) => `unknown key '${k}'`);
+  const errors = Object.keys(f)
+    .filter((k) => !KEYS.includes(k))
+    .map((k) => `unknown key '${k}'`);
   if (!oneLine(f.title, 120)) errors.push("title must be one line of 1-120 characters");
   if (!PAGE_TYPES.includes(f.type as PageType)) errors.push(`type must be one of ${PAGE_TYPES.join(", ")}`);
   if (!realDate(f.updated)) errors.push("updated must be a real date, YYYY-MM-DD");
   if (!oneLine(f.summary, 160)) errors.push("summary must be one line of 1-160 characters");
-  if (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== "")) errors.push("sources must be a non-empty list of paths");
+  if (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== ""))
+    errors.push("sources must be a non-empty list of paths");
   if (f.module !== undefined && !oneLine(f.module, 120)) errors.push("module must be a module id");
   return errors;
 }
@@ -95,11 +103,21 @@ function scan(lines: string[], from: number): { links: Link[]; quotes: Quote[] }
 }
 
 // Relative links of any Markdown text (no front matter needed): hot.md, README.md and the like.
-export const scanLinks = (text: string): Link[] => scan(text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n"), 0).links;
+export const scanLinks = (text: string): Link[] =>
+  scan(
+    text
+      .replace(/^\uFEFF/, "")
+      .replace(/\r\n?/g, "\n")
+      .split("\n"),
+    0,
+  ).links;
 
 // Quote blocks of a Markdown file that starts with front matter (any keys): for pages with their own front matter validator.
 export function quotesOf(text: string): Quote[] {
-  const lines = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
+  const lines = text
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n");
   const end = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
   return scan(lines, end + 1).quotes;
 }

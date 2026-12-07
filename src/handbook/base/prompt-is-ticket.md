@@ -1,4 +1,5 @@
 ---
+
 title: The ticket is the prompt
 type: practice
 updated: 2026-11-20
@@ -6,14 +7,17 @@ summary: A ticket is the prompt the whole team reuses, so write why, out of scop
 ---
 
 ## Why
+
 Every engineer, and every agent, will read this ticket and act on it. A prompt typed into one chat helps one person once; a
 ticket helps everyone, every time, and stays after the session ends. The effort of a good prompt belongs in the ticket, where it
 is reviewed and reused, not in each engineer's private chat.
 
 ## When
+
 When a product owner or an engineer writes or edits a ticket, and when a ticket comes back from Plan with questions.
 
 ## How here
+
 - **Why.** Who it is for and what changes for them, in a few sentences, in the product owner's words.
 - **Out of scope.** What we are not doing, so the plan does not grow.
 - **Acceptance criteria that can be checked.** Each one something a person or a command can say yes or no to ("a link expires
@@ -27,6 +31,7 @@ When a product owner or an engineer writes or edits a ticket, and when a ticket 
 - Team detail (the team's template sections, language and naming): add below.
 
 ## Example
+
 "Users can reset their password by email" becomes: why (carts are abandoned when registration is forced), out of scope (social
 login), criteria (the email arrives within a minute; the link expires after 24 hours; an expired link shows a clear message).
 Each criterion later becomes a check.

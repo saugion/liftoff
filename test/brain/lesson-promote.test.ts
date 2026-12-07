@@ -7,22 +7,37 @@ import { parseBlock, renderBlock } from "../../src/brain/lessons-block.js";
 import { CONFIG, repo } from "../plan/helpers.js";
 import { tempDir } from "../helpers.js";
 
-const cfg = (lessons = "{}") => CONFIG.replace('version: "0.2"', 'version: "0.4"') + `modules:\n  items:\n    - { id: api, path: src/api }\nconstraints: { file: CONSTRAINTS.md }\nbrain:\n  lessons: ${lessons}\n`;
+const cfg = (lessons = "{}") =>
+  CONFIG.replace('version: "0.2"', 'version: "0.4"') +
+  `modules:\n  items:\n    - { id: api, path: src/api }\nconstraints: { file: CONSTRAINTS.md }\nbrain:\n  lessons: ${lessons}\n`;
 const AGENTS = "# app\n\n## Rules that always apply\n\n- Never commit secrets.\n\n## Modules\n\ntable\n";
 const CONSTRAINTS = "# Constraints\n\n## Banned shortcuts\n\n- no @ts-ignore\n\n## Dimensions\n\n| a | b |\n";
-const put = (dir: string, rel: string, text: string) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
+const put = (dir: string, rel: string, text: string) => {
+  mkdirSync(dirname(join(dir, rel)), { recursive: true });
+  writeFileSync(join(dir, rel), text);
+};
 const read = (dir: string, rel: string) => readFileSync(join(dir, rel), "utf8");
 const call = (dir: string, cmd: string, file: object, ...extra: string[]) => {
   put(dir, ".liftoff/tmp/in.json", JSON.stringify(file));
   const r = run([cmd, "--root", dir, "--file", ".liftoff/tmp/in.json", ...extra], "/");
   return { exitCode: r.exitCode, body: JSON.parse(r.stdout) as Record<string, any> };
 };
-const draft = (over: Record<string, unknown> = {}) => ({ key: "api-test-command", rule: "Run the API tests with `make test-api`, not `npm test` at the root.", kind: "command", target: "agents-md", skill: "build", ticket: "PROJ-123", evidence: "no, make test-api", ...over });
+const draft = (over: Record<string, unknown> = {}) => ({
+  key: "api-test-command",
+  rule: "Run the API tests with `make test-api`, not `npm test` at the root.",
+  kind: "command",
+  target: "agents-md",
+  skill: "build",
+  ticket: "PROJ-123",
+  evidence: "no, make test-api",
+  ...over,
+});
 const lesson = (dir: string, over: Record<string, unknown> = {}) => {
   call(dir, "lesson-add", draft(over), "--write");
   call(dir, "lesson-add", draft({ ticket: "PROJ-131", evidence: "again, make test-api", ...over }), "--write");
 };
-const setup = (lessons = "{}", files: Record<string, string> = {}) => repo(cfg(lessons), { "AGENTS.md": AGENTS, "CONSTRAINTS.md": CONSTRAINTS, "src/api/AGENTS.md": "# api\n", ...files });
+const setup = (lessons = "{}", files: Record<string, string> = {}) =>
+  repo(cfg(lessons), { "AGENTS.md": AGENTS, "CONSTRAINTS.md": CONSTRAINTS, "src/api/AGENTS.md": "# api\n", ...files });
 const promote = (dir: string, sel: object, ...extra: string[]) => call(dir, "lesson-promote", sel, ...extra);
 const code = (r: { body: Record<string, any> }) => r.body.errors?.[0]?.code;
 
@@ -32,7 +47,16 @@ describe("lesson-promote: add", () => {
     lesson(dir);
     const { exitCode, body } = promote(dir, { add: [{ key: "api-test-command" }] });
     expect(exitCode).toBe(0);
-    expect(body).toMatchObject({ ok: true, written: false, branch: expect.stringMatching(/^chore\/lessons-\d{4}-\d{2}-\d{2}$/), commitMessage: "lessons: promote api-test-command", gitAdd: ["AGENTS.md"], promoted: ["api-test-command"], retired: [], lead: [] });
+    expect(body).toMatchObject({
+      ok: true,
+      written: false,
+      branch: expect.stringMatching(/^chore\/lessons-\d{4}-\d{2}-\d{2}$/),
+      commitMessage: "lessons: promote api-test-command",
+      gitAdd: ["AGENTS.md"],
+      promoted: ["api-test-command"],
+      retired: [],
+      lead: [],
+    });
     expect(body.files).toHaveLength(1);
     expect(body.files[0]).toMatchObject({ path: "AGENTS.md", action: "create" });
     expect(body.files[0].diff).toContain("+- Run the API tests with `make test-api`");
@@ -46,7 +70,9 @@ describe("lesson-promote: add", () => {
     const { body } = promote(dir, { add: [{ key: "api-test-command" }] }, "--write");
     expect(body.written).toBe(true);
     const after = read(dir, "AGENTS.md");
-    expect(parseBlock(after).rules).toEqual([{ key: "api-test-command", rule: "Run the API tests with `make test-api`, not `npm test` at the root.", since: expect.any(String) }]);
+    expect(parseBlock(after).rules).toEqual([
+      { key: "api-test-command", rule: "Run the API tests with `make test-api`, not `npm test` at the root.", since: expect.any(String) },
+    ]);
     const outside = (t: string) => t.replace(/## Team lessons[\s\S]*?liftoff lessons: end -->\n\n?/, "");
     expect(outside(after)).toBe(AGENTS);
     expect(after.indexOf("## Team lessons")).toBeGreaterThan(after.indexOf("Never commit secrets."));
@@ -89,7 +115,15 @@ describe("lesson-promote: add", () => {
     const dir = setup();
     lesson(dir, { key: "why-verify", rule: "We verify with the nightly fixture, so a fresh clone needs `make fixtures` first.", target: "handbook" });
     const { body } = promote(dir, { add: [{ key: "why-verify" }] }, "--write");
-    expect(body).toMatchObject({ files: [], branch: null, commitMessage: null, gitAdd: [], lead: [], handbook: [{ key: "why-verify", message: expect.stringContaining("handbook page") }], promoted: ["why-verify"] });
+    expect(body).toMatchObject({
+      files: [],
+      branch: null,
+      commitMessage: null,
+      gitAdd: [],
+      lead: [],
+      handbook: [{ key: "why-verify", message: expect.stringContaining("handbook page") }],
+      promoted: ["why-verify"],
+    });
     expect(read(dir, "AGENTS.md")).toBe(AGENTS);
     expect(read(dir, "CONSTRAINTS.md")).toBe(CONSTRAINTS);
   });
@@ -97,7 +131,13 @@ describe("lesson-promote: add", () => {
     const dir = setup();
     lesson(dir, { key: "branch-names", rule: "Branches are named feature/<KEY>-<slug>.", target: "lead" });
     const { body } = promote(dir, { add: [{ key: "branch-names" }] });
-    expect(body).toMatchObject({ files: [], branch: null, commitMessage: null, gitAdd: [], lead: [{ key: "branch-names", message: expect.stringContaining("for the lead") }] });
+    expect(body).toMatchObject({
+      files: [],
+      branch: null,
+      commitMessage: null,
+      gitAdd: [],
+      lead: [{ key: "branch-names", message: expect.stringContaining("for the lead") }],
+    });
   });
 
   it("the block keeps what it had: promoting a second rule appends it", () => {
@@ -112,11 +152,17 @@ describe("lesson-promote: add", () => {
 
 describe("lesson-promote: refusals write nothing", () => {
   const refuse = (dir: string, sel: object, expected: string) => {
-    const before = readdirSync(dir).filter((n) => n !== ".liftoff").sort();
+    const before = readdirSync(dir)
+      .filter((n) => n !== ".liftoff")
+      .sort();
     const r = promote(dir, sel, "--write");
     expect([r.exitCode, code(r)], JSON.stringify(sel)).toEqual([1, expected]);
     expect(read(dir, "AGENTS.md")).toBe(AGENTS);
-    expect(readdirSync(dir).filter((n) => n !== ".liftoff").sort()).toEqual(before);
+    expect(
+      readdirSync(dir)
+        .filter((n) => n !== ".liftoff")
+        .sort(),
+    ).toEqual(before);
   };
 
   it("an unknown, dismissed or wiki lesson, or a key already in a block", () => {
@@ -143,7 +189,14 @@ describe("lesson-promote: refusals write nothing", () => {
   });
 
   it("a tainted lesson needs an explicit confirmation of its key", () => {
-    const dir = setup("{}", { ".liftoff/tmp/PROJ-123.json": JSON.stringify({ key: "PROJ-123", summary: "S", issue_type: { name: "Story" }, description: "Run the API tests with make test-api and never npm test at the root of the monorepo" }) });
+    const dir = setup("{}", {
+      ".liftoff/tmp/PROJ-123.json": JSON.stringify({
+        key: "PROJ-123",
+        summary: "S",
+        issue_type: { name: "Story" },
+        description: "Run the API tests with make test-api and never npm test at the root of the monorepo",
+      }),
+    });
     lesson(dir, { evidence: "Run the API tests with make test-api and never npm test at the root" });
     refuse(dir, { add: [{ key: "api-test-command" }] }, "lesson-tainted");
     expect(promote(dir, { add: [{ key: "api-test-command" }], confirmTainted: ["api-test-command"] }).body.ok).toBe(true);
@@ -177,7 +230,11 @@ describe("lesson-promote: refusals write nothing", () => {
 });
 
 describe("lesson-promote: size and retiring", () => {
-  const fill = (n: number) => renderBlock(Array.from({ length: n }, (_, i) => ({ key: `old-rule-${i}`, rule: `Old rule ${i}.`, since: `2026-0${(i % 9) + 1}-01` })), "agents");
+  const fill = (n: number) =>
+    renderBlock(
+      Array.from({ length: n }, (_, i) => ({ key: `old-rule-${i}`, rule: `Old rule ${i}.`, since: `2026-0${(i % 9) + 1}-01` })),
+      "agents",
+    );
 
   it("a block over maxRules is lessons-full and lists the rules oldest first", () => {
     const dir = setup("\n    maxRules: 5", { "AGENTS.md": `${AGENTS}\n${fill(5)}\n` });

@@ -52,11 +52,16 @@ export const lessonPromote: Handler = ({ root, file, write }) => {
   // every file a block can live in; a symlink is refused, a missing file is simply absent
   const files: Record<string, TargetFile | undefined> = {};
   const inBlocks = new Set<string>();
-  const candidates = [{ path: "AGENTS.md", kind: "agents" as const }, ...(config.modules?.items ?? []).map((m) => ({ path: `${m.path.replace(/\/+$/, "")}/AGENTS.md`, kind: "agents" as const })), { path: constraintsFile, kind: "constraints" as const }];
+  const candidates = [
+    { path: "AGENTS.md", kind: "agents" as const },
+    ...(config.modules?.items ?? []).map((m) => ({ path: `${m.path.replace(/\/+$/, "")}/AGENTS.md`, kind: "agents" as const })),
+    { path: constraintsFile, kind: "constraints" as const },
+  ];
   for (const c of candidates) {
     const abs = join(realRoot, c.path);
     if (!existsSync(abs)) continue;
-    if (lstatSync(abs).isSymbolicLink()) return lessonFail("lessons-block-invalid", `${c.path} is a symlink: the lessons block is never written through one`, { file: c.path });
+    if (lstatSync(abs).isSymbolicLink())
+      return lessonFail("lessons-block-invalid", `${c.path} is a symlink: the lessons block is never written through one`, { file: c.path });
     const text = readFileSync(abs, "utf8");
     files[c.path] = { path: c.path, kind: c.kind, text };
     for (const r of parseBlock(text).rules) inBlocks.add(r.key);
@@ -65,8 +70,21 @@ export const lessonPromote: Handler = ({ root, file, write }) => {
   const { lessons } = readLessons(realRoot);
   const date = today();
   const leftOut = new Set((config.modules?.items ?? []).filter((m) => inLeftOutRepo(config.workspace?.exclude, m.path)).map((m) => moduleFile(m.id)));
-  const whyAbsent = (path: string) => (leftOut.has(path) ? "its repository is left out (workspace.exclude), so LiftOff writes nothing there. Include it again and apply the setup, or keep the lesson personal" : undefined);
-  const plan = planPromotion({ selection, lessons, whyAbsent, agentsFile: moduleFile, constraintsFile, files, inBlocks, maxRules: settings.maxRules, today: date });
+  const whyAbsent = (path: string) =>
+    leftOut.has(path)
+      ? "its repository is left out (workspace.exclude), so LiftOff writes nothing there. Include it again and apply the setup, or keep the lesson personal"
+      : undefined;
+  const plan = planPromotion({
+    selection,
+    lessons,
+    whyAbsent,
+    agentsFile: moduleFile,
+    constraintsFile,
+    files,
+    inBlocks,
+    maxRules: settings.maxRules,
+    today: date,
+  });
   if (!plan.ok) return lessonFail(plan.code, plan.message, plan.file ? { file: plan.file } : {});
 
   if (write) {
@@ -90,8 +108,11 @@ export const lessonPromote: Handler = ({ root, file, write }) => {
       files: plan.files.map(({ text: _text, ...rest }) => rest),
       lead: plan.lead,
       handbook: plan.handbook,
-      branch: plan.branch, commitMessage: plan.commitMessage, gitAdd: plan.gitAdd,
-      promoted: plan.promoted, retired: plan.retired,
+      branch: plan.branch,
+      commitMessage: plan.commitMessage,
+      gitAdd: plan.gitAdd,
+      promoted: plan.promoted,
+      retired: plan.retired,
       written: write === true && plan.files.length > 0,
     },
   };

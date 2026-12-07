@@ -15,11 +15,24 @@ export const lessonMetrics: Handler = ({ root }) => {
   if (!read.config.brain) return brainFail("no-brain", NO_BRAIN);
   const settings = read.config.brain.lessons;
   if (!settings) return lessonFail("no-lessons", NO_LESSONS);
-  if (!settings.metrics) return { exitCode: 0, body: { ok: true, enabled: false, months: [], note: "metrics are off (brain.lessons.metrics: false): nothing is recorded" } };
+  if (!settings.metrics)
+    return { exitCode: 0, body: { ok: true, enabled: false, months: [], note: "metrics are off (brain.lessons.metrics: false): nothing is recorded" } };
   const realRoot = resolveReal(root);
   const notesOf = (key: string): number => {
     const file = join(realRoot, ".liftoff", "plans", `${key}.md`);
-    return existsSync(file) ? readFileSync(file, "utf8").split(/\r?\n/).filter((l) => /^\s*Note:/.test(l)).length : 0;
+    return existsSync(file)
+      ? readFileSync(file, "utf8")
+          .split(/\r?\n/)
+          .filter((l) => /^\s*Note:/.test(l)).length
+      : 0;
   };
-  return { exitCode: 0, body: { ok: true, enabled: true, months: summarize(readEvents(realRoot), notesOf), note: "local only: copy it by hand into the pilot results; it holds no ticket key, rule, path or name" } };
+  return {
+    exitCode: 0,
+    body: {
+      ok: true,
+      enabled: true,
+      months: summarize(readEvents(realRoot), notesOf),
+      note: "local only: copy it by hand into the pilot results; it holds no ticket key, rule, path or name",
+    },
+  };
 };

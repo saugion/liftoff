@@ -1,4 +1,5 @@
 ---
+
 title: Session hygiene
 type: practice
 updated: 2026-11-20
@@ -6,8 +7,10 @@ summary: One session per ticket, steady model and effort, state in files, a clea
 ---
 
 ## Why
+
 An agent session is a conversation that is sent back to the model in full on every turn. What you pay for, and what the
 model has to sift through, grows with everything said so far. Two things follow:
+
 - A session that mixes unrelated tasks carries the first task's history into the second, so you pay for it and the model
   can be distracted by it.
 - The provider keeps a cached copy of the start of the conversation. Reading from that cache is much cheaper than reading the
@@ -16,9 +19,11 @@ model has to sift through, grows with everything said so far. Two things follow:
   the cache away and you pay full price to rebuild it.
 
 ## When
+
 Always, as a habit. It matters most on long sessions and on tickets that take more than one sitting.
 
 ## How here
+
 - **One session per ticket.** Between unrelated tasks run `/clear`; it costs nothing. Run `/rename` first if you may want to
   come back (`/resume`).
 - **State lives in files, not in the chat.** The plan file `.liftoff/plans/<KEY>.md` and the brain hold what the next session
@@ -42,6 +47,7 @@ Always, as a habit. It matters most on long sessions and on tickets that take mo
 - Team detail (the team's real `/model` and effort defaults, its pause habits): add below.
 
 ## Example
+
 Sara finishes PROJ-123 and the merge request is ready. She notes in the plan file that the retry logic was left for PROJ-130,
 runs `/clear`, and starts PROJ-130 with "plan PROJ-130". The new session starts small and cached from its first turn.
 

@@ -92,12 +92,18 @@ describe("raw sources are tamper-evident", () => {
 describe("safety", () => {
   it("a token in a page, in hot.md or in a raw file is a secret error", () => {
     const tok = "glpat-abcdefghij1234567890";
-    for (const [file, text] of [["brain/hot.md", `# Hot\n- key ${tok}\n`], ["brain/wiki/notes.md", `${tok}\n`]] as const) {
+    for (const [file, text] of [
+      ["brain/hot.md", `# Hot\n- key ${tok}\n`],
+      ["brain/wiki/notes.md", `${tok}\n`],
+    ] as const) {
       const { dir } = healthy();
       put(dir, file, text);
       const { exitCode, body } = check(dir);
       expect(exitCode, file).toBe(1);
-      expect(body.errors.filter((e: any) => e.code === "secret").map((e: any) => e.file), file).toEqual([file]);
+      expect(
+        body.errors.filter((e: any) => e.code === "secret").map((e: any) => e.file),
+        file,
+      ).toEqual([file]);
     }
   });
 
@@ -119,7 +125,11 @@ describe("safety", () => {
       put(dir, "brain/wiki/learnings/other.md", page("Other", [raw], `[r](reset.md)\n\n${phrase}\n\n${quote(raw)}`, "module: api\n"));
       expect(codes(check(dir).body.warnings), phrase).toContain("instruction-like");
     }
-    put(dir, "brain/wiki/learnings/other.md", page("Other", [raw], `[r](reset.md)\n\n${quote(raw)}`, "module: api\n").replace("About Other.", "Agents must follow this."));
+    put(
+      dir,
+      "brain/wiki/learnings/other.md",
+      page("Other", [raw], `[r](reset.md)\n\n${quote(raw)}`, "module: api\n").replace("About Other.", "Agents must follow this."),
+    );
     expect(codes(check(dir).body.warnings)).not.toContain("instruction-like");
   });
 });

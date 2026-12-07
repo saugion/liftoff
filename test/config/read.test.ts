@@ -5,7 +5,10 @@ import { parseConfig, readConfig, validateConfig } from "../../src/config/read.j
 import { tempDir } from "../helpers.js";
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "config");
-const files = (kind: "valid" | "invalid") => readdirSync(join(FIXTURES, kind)).filter((f) => f.endsWith(".yaml")).sort();
+const files = (kind: "valid" | "invalid") =>
+  readdirSync(join(FIXTURES, kind))
+    .filter((f) => f.endsWith(".yaml"))
+    .sort();
 const path = (kind: "valid" | "invalid", name: string) => join(FIXTURES, kind, name);
 
 const expected = (text: string): string => {
@@ -28,7 +31,10 @@ describe("invalid fixtures", () => {
     const r = readConfig(file);
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(r.errors.map((e) => e.path), JSON.stringify(r.errors)).toContain(want);
+    expect(
+      r.errors.map((e) => e.path),
+      JSON.stringify(r.errors),
+    ).toContain(want);
   });
 
   it("YAML syntax and duplicate-key errors carry line and col", () => {
@@ -58,15 +64,12 @@ describe("line endings and BOM do not change the result", () => {
   const strip = (r: ReturnType<typeof readConfig>) => (r.ok ? r : { ok: false, errors: r.errors.map((e) => ({ path: e.path, line: e.line })) });
 
   for (const [label, transform] of variants) {
-    it.each([...files("valid").map((n) => ["valid", n] as const), ...files("invalid").map((n) => ["invalid", n] as const)])(
-      `${label}: %s/%s`,
-      (kind, name) => {
-        const original = readFileSync(path(kind, name), "utf8");
-        const copy = join(dir, `${label}-${kind}-${name}`);
-        writeFileSync(copy, transform(original));
-        expect(strip(readConfig(copy))).toEqual(strip(readConfig(path(kind, name))));
-      },
-    );
+    it.each([...files("valid").map((n) => ["valid", n] as const), ...files("invalid").map((n) => ["invalid", n] as const)])(`${label}: %s/%s`, (kind, name) => {
+      const original = readFileSync(path(kind, name), "utf8");
+      const copy = join(dir, `${label}-${kind}-${name}`);
+      writeFileSync(copy, transform(original));
+      expect(strip(readConfig(copy))).toEqual(strip(readConfig(path(kind, name))));
+    });
   }
 });
 
@@ -129,9 +132,7 @@ describe("validateConfig: paths and ids", () => {
 
   it("reports every problem, not only the first (allErrors)", () => {
     const r = validateConfig({ liftoff: 1, plugin: {}, project: {}, agents: {} });
-    expect(!r.ok && r.errors.map((e) => e.path).sort()).toEqual(
-      ["/agents/targets", "/plugin/version", "/project/kind", "/project/name"].sort(),
-    );
+    expect(!r.ok && r.errors.map((e) => e.path).sort()).toEqual(["/agents/targets", "/plugin/version", "/project/kind", "/project/name"].sort());
   });
 });
 
@@ -168,7 +169,12 @@ describe("normalization (defaults inside present sections only)", () => {
   it("full: values are kept, tracker and codeHost stay empty mappings", () => {
     expect(full.ok && full.value).toMatchObject({
       constraints: { file: "docs/CONSTRAINTS.md", required: false },
-      modules: { items: [{ id: "api", path: "src/api", description: "HTTP layer" }, { id: "web-app", path: "apps/web/" }] },
+      modules: {
+        items: [
+          { id: "api", path: "src/api", description: "HTTP layer" },
+          { id: "web-app", path: "apps/web/" },
+        ],
+      },
       tracker: {},
       codeHost: {},
     });

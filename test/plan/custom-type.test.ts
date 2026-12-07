@@ -6,7 +6,9 @@ import { isCustomType, jiraTypeOf, typeLabel, validateConfig } from "../../src/c
 import { CONFIG, cli, repo } from "./helpers.js";
 
 // A team's own ticket type ("e2e") that Jira only knows as a Task: created as a Task with a label, read back by the label.
-const WITH = CONFIG.replace('version: "0.2"', 'version: "0.3"').replace("    - name: Bug\n", `    - name: Task
+const WITH = CONFIG.replace('version: "0.2"', 'version: "0.3"').replace(
+  "    - name: Bug\n",
+  `    - name: Task
       branchType: chore
       readingMap:
         acceptanceCriteria: { heading: "Context" }
@@ -16,8 +18,16 @@ const WITH = CONFIG.replace('version: "0.2"', 'version: "0.3"').replace("    - n
       commitType: test
       readingMap:
         acceptanceCriteria: { heading: "Scenarios" }
-    - name: Bug\n`);
-const jiraTicket = (extra: object = {}) => ({ key: "PROJ-7", summary: "Check out flow", issue_type: { name: "Task" }, status: { name: "To Do" }, description: "## Context\nthe context\n\n## Scenarios\n- a buyer pays", ...extra });
+    - name: Bug\n`,
+);
+const jiraTicket = (extra: object = {}) => ({
+  key: "PROJ-7",
+  summary: "Check out flow",
+  issue_type: { name: "Task" },
+  status: { name: "To Do" },
+  description: "## Context\nthe context\n\n## Scenarios\n- a buyer pays",
+  ...extra,
+});
 const parse1 = (ticket: object) => cli(["parse-ticket", "--root", repo(WITH, { "t.json": JSON.stringify(ticket) }), "--file", "t.json"]).body;
 const draft = (tickets: object[]) => cli(["draft-tickets", "--root", repo(WITH, { "d.json": JSON.stringify({ tickets }) }), "--file", "d.json"]).body;
 
@@ -71,7 +81,6 @@ describe("a type the team named itself", () => {
   it("a type that is based on Bug still counts as a bug where that matters (the label hides it, the Jira type says it)", () => {
     expect(jiraTypeOf({ name: "support", jiraType: "Bug" })).toBe("Bug");
   });
-
 });
 
 describe("the config", () => {
@@ -91,8 +100,18 @@ describe("the config", () => {
 
 describe("every command reads a labelled ticket as its own type", () => {
   const CFG = WITH.replace('version: "0.3"', 'version: "0.5"') + 'practices:\n  verify-first: "on"\n  clean-review: "on"\n';
-  const TICKET = (labels: string[]) => JSON.stringify({ key: "PROJ-7", fields: { summary: "Check out", issuetype: { name: "Task" }, labels, description: "## Context\nthe context only\n\n## Scenarios\n- a buyer pays by card\n- a buyer pays by invoice\n" } });
-  const PLAN = "---\nticket: PROJ-7\nstatus: draft\n---\n# Plan: PROJ-7\n\n## 1. Pay\n- [ ] verify AC1: manual: pay by card\n- [ ] verify AC2: manual: pay by invoice\n";
+  const TICKET = (labels: string[]) =>
+    JSON.stringify({
+      key: "PROJ-7",
+      fields: {
+        summary: "Check out",
+        issuetype: { name: "Task" },
+        labels,
+        description: "## Context\nthe context only\n\n## Scenarios\n- a buyer pays by card\n- a buyer pays by invoice\n",
+      },
+    });
+  const PLAN =
+    "---\nticket: PROJ-7\nstatus: draft\n---\n# Plan: PROJ-7\n\n## 1. Pay\n- [ ] verify AC1: manual: pay by card\n- [ ] verify AC2: manual: pay by invoice\n";
   const setup = (labels: string[]) => repo(CFG, { ".liftoff/tmp/PROJ-7.json": TICKET(labels), ".liftoff/plans/PROJ-7.md": PLAN });
   it("plan counts the criteria of e2e (the Scenarios) for a ticket carrying its label", () => {
     const v = cli(["plan", "--root", setup(["liftoff-e2e"]), "--key", "PROJ-7"]).body.verify;
@@ -106,7 +125,10 @@ describe("every command reads a labelled ticket as its own type", () => {
   });
   it("clean-review asks a verdict for each of e2e's criteria", () => {
     const dir = setup(["liftoff-e2e"]);
-    writeFileSync(join(dir, ".liftoff/tmp/clean-review-PROJ-7.json"), JSON.stringify({ findings: [], criteria: [{ id: "AC1", verdict: "met", evidence: "x" }] }));
+    writeFileSync(
+      join(dir, ".liftoff/tmp/clean-review-PROJ-7.json"),
+      JSON.stringify({ findings: [], criteria: [{ id: "AC1", verdict: "met", evidence: "x" }] }),
+    );
     const out = cli(["clean-review", "--root", dir, "--key", "PROJ-7"]).body;
     expect(out.criteriaKnown).toBe(true);
     expect(JSON.stringify(out)).toContain("AC2"); // the second scenario has no verdict yet

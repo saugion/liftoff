@@ -209,7 +209,10 @@ describe("plugin/ is small and clean", () => {
     expect(plugin.mcpServers).toBeUndefined();
     // One subagent definition is allowed: a prompt that reads and searches (no Bash, Write, Edit or Task), loaded only when Build asks for it.
     expect(files.filter((f) => /^(hooks|\.mcp\.json|agents|commands)(\/|$)/.test(f))).toEqual(["agents/liftoff-reviewer.md"]);
-    const tools = /^tools:\s*(.+)$/m.exec(read("plugin", "agents", "liftoff-reviewer.md"))![1]!.split(",").map((t) => t.trim());
+    const tools = /^tools:\s*(.+)$/m
+      .exec(read("plugin", "agents", "liftoff-reviewer.md"))![1]!
+      .split(",")
+      .map((t) => t.trim());
     expect(tools.sort()).toEqual(["Glob", "Grep", "Read"]);
   });
 });
@@ -229,7 +232,14 @@ describe("the skill is loadable", () => {
     expect(front.name).toBe("liftoff-init");
     expect(front.name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     expect(front.name).toBe("liftoff-init");
-    expect(readdirSync(join(PLUGIN, "skills")).sort()).toEqual(["liftoff-brain", "liftoff-build", "liftoff-connect", "liftoff-init", "liftoff-plan", "liftoff-ticket"]);
+    expect(readdirSync(join(PLUGIN, "skills")).sort()).toEqual([
+      "liftoff-brain",
+      "liftoff-build",
+      "liftoff-connect",
+      "liftoff-init",
+      "liftoff-plan",
+      "liftoff-ticket",
+    ]);
   });
 
   it("has a description that says when to use it, and the license", () => {
@@ -266,7 +276,8 @@ describe("the skill is loadable", () => {
     expect(page.replace(/\s+/g, " ")).toContain("Never ask the person to type a command");
     expect(front.description).toContain("open LiftOff");
     // a committed config is the team's: whoever clones it is told what to pass on, not asked
-    for (const s of ["git ls-files --error-unmatch liftoff.yaml", "ask nothing", "tell the lead: no ticket type is set up"]) expect(page.replace(/\s+/g, " "), s).toContain(s);
+    for (const s of ["git ls-files --error-unmatch liftoff.yaml", "ask nothing", "tell the lead: no ticket type is set up"])
+      expect(page.replace(/\s+/g, " "), s).toContain(s);
   });
 
   it("names the three CLI commands and the plugin-recommendation settings file", () => {
@@ -296,7 +307,12 @@ describe("the skill speaks the CLI's contract (drift check)", () => {
   });
 
   it("every code the skill backticks as a code is a real one", () => {
-    const real = new Set([...union("types.ts", "ErrorCode"), ...union("check.ts", "ReasonCode"), ...union("apply.ts", "Action"), ...union("apply.ts", "ConflictReason")]);
+    const real = new Set([
+      ...union("types.ts", "ErrorCode"),
+      ...union("check.ts", "ReasonCode"),
+      ...union("apply.ts", "Action"),
+      ...union("apply.ts", "ConflictReason"),
+    ]);
     // tokens written as `kebab-case` that look like CLI vocabulary but are not in any union
     const candidates = new Set([...body.matchAll(/`([a-z]+(?:-[a-z]+)+)`/g)].map((m) => m[1]!));
     const notCodes = new Set(["check-config", "no-marker", "claude-code"]); // command name, agent name; no-marker is real (in the union)

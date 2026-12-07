@@ -174,12 +174,7 @@ describe("all reasons are collected, required first, each group sorted", () => {
     const { exitCode, body } = check(dir);
     expect(exitCode).toBe(1);
     expect(body.status).toBe("blocked");
-    expect(summary(body)).toEqual([
-      "required-changed:constraints",
-      "optional-changed:project",
-      "optional-changed:stack",
-      "unresolved-conflict:CLAUDE.md",
-    ]);
+    expect(summary(body)).toEqual(["required-changed:constraints", "optional-changed:project", "optional-changed:stack", "unresolved-conflict:CLAUDE.md"]);
   });
 });
 

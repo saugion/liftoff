@@ -39,7 +39,14 @@ describe("applyPatch", () => {
   });
 
   it("null deletes a key, a leaf that is absent from the patch stays", () => {
-    const { js } = run({ modules: { items: [{ id: "api", path: "services/api", description: null }, { id: "web", path: "apps/web" }] } });
+    const { js } = run({
+      modules: {
+        items: [
+          { id: "api", path: "services/api", description: null },
+          { id: "web", path: "apps/web" },
+        ],
+      },
+    });
     expect(js.modules.items[0]).toEqual({ id: "api", path: "services/api" });
   });
 

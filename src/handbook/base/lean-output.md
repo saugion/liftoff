@@ -1,4 +1,5 @@
 ---
+
 title: Keep tool output lean
 type: practice
 updated: 2026-11-20
@@ -6,15 +7,18 @@ summary: Filter logs before they enter the context and send noisy work to a suba
 ---
 
 ## Why
+
 A raw test log or a large tool result lands in the context and is then reread on every turn. A passing test run can be
 thousands of lines of which the agent needs a few. Tool definitions count too: a server that exposes many tools adds its
 definitions to what the agent carries.
 
 ## When
+
 When a command prints a lot (tests, builds, logs, a large `git diff`), when you add an MCP server, and when you ask for a
 broad search.
 
 ## How here
+
 - **Filter before it enters the context.** Ask for the failures only (`grep` for errors, or a runner's quiet mode), or limit the
   tail (`| tail -n 100`). A hook can rewrite a command this way (`PreToolUse` with `updatedInput`). Filter only commands whose
   output you know; cutting the line that explains the failure costs more than it saves.
@@ -36,6 +40,7 @@ broad search.
 - Team detail (the commands that are noisy in this repo and how to quiet them): add below.
 
 ## Example
+
 The API test suite prints 4,000 lines. Marco's agent runs it through a subagent that returns "3 failures: names, first error
 line of each". The main session keeps about 200 tokens of it instead of 40,000.
 

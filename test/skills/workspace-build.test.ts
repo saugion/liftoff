@@ -36,8 +36,20 @@ describe("Build leads a workspace to its own steps", () => {
 describe("the contract the workspace steps rely on", () => {
   const all = `${skill} ${guide}`;
   it.each([
-    "build.repositories", "`name`", "`path`", "`mrTemplate`", "`mrDescriptionFile`", "`mrCreate`", "workspace.changed", "workspace.repositories",
-    "sections[].repository", "`repositories`", "`unmet`", "`errors`", "clean-review --key <KEY>", "mr-template-missing",
+    "build.repositories",
+    "`name`",
+    "`path`",
+    "`mrTemplate`",
+    "`mrDescriptionFile`",
+    "`mrCreate`",
+    "workspace.changed",
+    "workspace.repositories",
+    "sections[].repository",
+    "`repositories`",
+    "`unmet`",
+    "`errors`",
+    "clean-review --key <KEY>",
+    "mr-template-missing",
   ])("%s is named", (key) => has(all, key));
   it("takes every folder from the CLI", () => {
     has(guide, 'git -C "<path>"', "Never join a folder name to the root yourself", "ignore the top-level `build.mrCreate`");
@@ -45,16 +57,34 @@ describe("the contract the workspace steps rely on", () => {
   it("no destructive command inside a code span", () => {
     const raw = readFileSync(join(PLUGIN, "skills", "liftoff-build", "references", "workspace.md"), "utf8");
     const spans = [...raw.matchAll(/```[\s\S]*?```/g), ...raw.matchAll(/`[^`\n]+`/g)].map((m) => m[0]);
-    for (const s of spans) expect(s).not.toMatch(/--force|-f\b.*push|add -f|--no-verify|mr merge|reset --hard|git stash|branch -D|--token|printenv|add-generic-password/);
+    for (const s of spans)
+      expect(s).not.toMatch(/--force|-f\b.*push|add -f|--no-verify|mr merge|reset --hard|git stash|branch -D|--token|printenv|add-generic-password/);
   });
 });
 
 describe("where Build starts, what it checks, the branches", () => {
   it("from a repository goes on only when the plan changes that one alone", () => {
-    has(guide, "pwd -P", "exactly one name and its entry's `path` is that folder", "create no branch and change no project file", "saved ticket", "start the agent in `<config root>`");
+    has(
+      guide,
+      "pwd -P",
+      "exactly one name and its entry's `path` is that folder",
+      "create no branch and change no project file",
+      "saved ticket",
+      "start the agent in `<config root>`",
+    );
   });
   it("checks every changed repository before creating anything, and reports all problems at once", () => {
-    has(guide, "rev-parse --verify -q HEAD", "status --porcelain", "are not counted", "refs/remotes/origin/<target>", "no `origin`", "does not stop", "all at once", "create nothing");
+    has(
+      guide,
+      "rev-parse --verify -q HEAD",
+      "status --porcelain",
+      "are not counted",
+      "refs/remotes/origin/<target>",
+      "no `origin`",
+      "does not stop",
+      "all at once",
+      "create nothing",
+    );
     before(guide, "## W1. Check every repository", "## W2. Branches");
   });
   it("one preview and one yes for the branches; manual hands them over", () => {
@@ -98,7 +128,16 @@ describe("review, descriptions, push, hand-over", () => {
 
 describe("resume", () => {
   it("reads git and asks about every mismatch, recreating nothing", () => {
-    has(guide, "## Resuming", "ls-remote --heads origin", "ticked section with no commit", "commit with no tick", "no current section", "branch that is gone", "Never recreate, reset or redo");
+    has(
+      guide,
+      "## Resuming",
+      "ls-remote --heads origin",
+      "ticked section with no commit",
+      "commit with no tick",
+      "no current section",
+      "branch that is gone",
+      "Never recreate, reset or redo",
+    );
   });
 });
 
@@ -116,7 +155,13 @@ describe("what the real runs found unclear", () => {
     has(guide, "ask once; on a no, go to W8");
   });
   it("on a resume: changes are not a failure, the baseline is taken now, one repository per message, a review still stands", () => {
-    has(guide, "uncommitted changes are not a failure", "the first section you do in this session", "one repository per message", "still stands when that repository's diff has not changed");
+    has(
+      guide,
+      "uncommitted changes are not a failure",
+      "the first section you do in this session",
+      "one repository per message",
+      "still stands when that repository's diff has not changed",
+    );
   });
   it("manual mode: branches just made are no resume, the self-check reads the working tree, the ticket is read again", () => {
     has(guide, "is not a resume", "read the working tree", "before the hand-over");

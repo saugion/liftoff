@@ -15,7 +15,9 @@ const importOf = (mods: string[]) => new RegExp(`(?:from\\s*|require\\(\\s*|impo
 const IMPORT = importOf(FORBIDDEN);
 const CODE = [/\bfetch\s*\(/, /\bWebSocket\b/, /\bimport\s*\(/, /\.listen\([^)]*["'](?:0\.0\.0\.0|::)["']/];
 
-const sources = readdirSync("ui").filter((f) => f.endsWith(".ts")).map((f) => join("ui", f));
+const sources = readdirSync("ui")
+  .filter((f) => f.endsWith(".ts"))
+  .map((f) => join("ui", f));
 const pages = ["ui/page.html", "ui/wizard.html"];
 
 describe("ui guard", () => {
@@ -56,7 +58,8 @@ describe("ui guard", () => {
   });
 
   it("the CLI bundle's sources never import ui/", () => {
-    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith(".ts") ? [join(d, e.name)] : []));
+    const walk = (d: string): string[] =>
+      readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith(".ts") ? [join(d, e.name)] : []));
     for (const f of walk("src")) expect({ f, imports: /from\s+["'][./]*\/ui\//.test(readFileSync(f, "utf8")) }).toMatchObject({ imports: false });
   });
 });

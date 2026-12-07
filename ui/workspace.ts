@@ -9,8 +9,15 @@ import { gitInfo } from "./detect.js";
 
 // A "workspace": a folder holding several repositories. The pages say how LiftOff works there and offer a repository for
 // the setup alone (ui/persist.ts makes it, on a click). Files only, no git call.
-export interface ChildRepo { path: string; url?: string }
-export interface Workspace { repos: ChildRepo[]; isRepo: boolean; skipped: boolean }
+export interface ChildRepo {
+  path: string;
+  url?: string;
+}
+export interface Workspace {
+  repos: ChildRepo[];
+  isRepo: boolean;
+  skipped: boolean;
+}
 export { workspaceRepos } from "../src/cli/workspace.js";
 export const WORKSPACE_DOC = "WORKSPACE.md";
 const CHOICE = `${LIFTOFF_DIR}/workspace.json`; // personal, in a folder that ignores itself
@@ -63,7 +70,10 @@ export const MAY_HOLD_KEYS = [".mcp.json", ".claude/settings.json", ".vscode/mcp
 // Lines that let one path through the "ignore everything" below. Two levels are open already; a deeper one is opened
 // folder by folder, each closed again except for the way down.
 function allow(path: string, folder = false): string[] {
-  const parts = path.split("/").filter((s) => s !== "" && s !== ".").map(literal);
+  const parts = path
+    .split("/")
+    .filter((s) => s !== "" && s !== ".")
+    .map(literal);
   const out: string[] = [];
   for (let n = 2; n < parts.length; n++) out.push(`!/${parts.slice(0, n).join("/")}/`, `/${parts.slice(0, n).join("/")}/*`);
   const full = parts.join("/");
@@ -77,7 +87,10 @@ export function letIn(file: string, closed: string[]): string[] {
 
 // The branch and commit message of the commands that share a repository's setup, from the team's own patterns, so they
 // match the names Build would make (the server accepts them only with a ticket key).
-export interface ShareNames { branch: string; message: string }
+export interface ShareNames {
+  branch: string;
+  message: string;
+}
 export function shareNames(key: string, codeHost?: CodeHostConfig): ShareNames {
   const summary = "LiftOff setup";
   const values = { key, slug: slugify(summary), type: "chore", summary, commitType: "chore" };
@@ -93,10 +106,16 @@ const PATTERN = /[*?[\]\\]|^:/; // git reads names after `--` as patterns: these
 // For the engineer to copy and run at the top of the workspace. LiftOff runs none of them. Undefined when a name cannot
 // be written safely. Only the listed files are named, so that other work stays out of the commit.
 export function shareCommands(repo: string, files: string[], names: ShareNames, push = true): string[] | undefined {
-  if (files.length === 0 || [repo, names.branch, names.message, ...files].some((s) => UNQUOTABLE.test(s)) || files.some((f) => PATTERN.test(f))) return undefined;
+  if (files.length === 0 || [repo, names.branch, names.message, ...files].some((s) => UNQUOTABLE.test(s)) || files.some((f) => PATTERN.test(f)))
+    return undefined;
   const at = `git -C ${shQuote(repo)}`;
   const list = files.map(shQuote).join(" ");
-  const steps = [`switch -c ${shQuote(names.branch)}`, `add -- ${list}`, `commit -m ${shQuote(names.message)} -- ${list}`, ...(push ? [`push -u origin ${shQuote(names.branch)}`] : [])];
+  const steps = [
+    `switch -c ${shQuote(names.branch)}`,
+    `add -- ${list}`,
+    `commit -m ${shQuote(names.message)} -- ${list}`,
+    ...(push ? [`push -u origin ${shQuote(names.branch)}`] : []),
+  ];
   // Chained: pasted as a block, nothing after a step that failed runs (a commit would land on the branch the person is on).
   return steps.map((step, i) => `${at} ${step}${i < steps.length - 1 ? " &&" : ""}`);
 }
@@ -109,7 +128,11 @@ export function configIgnore(had: string, repos: ChildRepo[], o: { files: string
   const block = [
     "# LiftOff configuration repository: everything is ignored except what LiftOff writes.",
     "# To share something else, add a line below, such as !/notes.md or !/my-folder/**",
-    "/*", "!/*/", "/*/*", "!/*/AGENTS.md", "!/*/CLAUDE.md",
+    "/*",
+    "!/*/",
+    "/*/*",
+    "!/*/AGENTS.md",
+    "!/*/CLAUDE.md",
     ...allow(o.brain, true),
     ...new Set(shared.flatMap((f) => allow(f))),
   ];
@@ -128,7 +151,9 @@ export function workspaceDoc(repos: ChildRepo[]): string {
     "",
     "This repository holds the shared LiftOff setup of a folder that contains several repositories. It does not hold their code.",
     "",
-    ...(commands.length > 0 ? ["To set up the same folder on another computer, clone this repository, then run these commands inside it:", "", "```sh", ...commands, "```", ""] : []),
+    ...(commands.length > 0
+      ? ["To set up the same folder on another computer, clone this repository, then run these commands inside it:", "", "```sh", ...commands, "```", ""]
+      : []),
     ...(others.length > 0 ? ["Add these by hand:", "", ...others, ""] : []),
     "LiftOff plans and builds across these repositories: each one a ticket changes gets its own branch and merge request.",
     "",

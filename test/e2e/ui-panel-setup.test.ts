@@ -141,7 +141,11 @@ describe("a config with a Jira and no ticket type", () => {
   it("cannot be applied until a type is added, as in the guide", async () => {
     const root = join(dir, "no-types");
     put(root, "AGENTS.md", "# app\n");
-    put(root, "liftoff.yaml", 'liftoff: 1\nplugin:\n  version: "0.6"\nproject:\n  name: app\n  kind: existing\nagents:\n  targets: [claude-code]\ntracker:\n  kind: jira-dc\n  url: https://jira.example.com\n  project: PROJ\n  server:\n    version: 0.23.1\n  issueTypes: []\n');
+    put(
+      root,
+      "liftoff.yaml",
+      'liftoff: 1\nplugin:\n  version: "0.6"\nproject:\n  name: app\n  kind: existing\nagents:\n  targets: [claude-code]\ntracker:\n  kind: jira-dc\n  url: https://jira.example.com\n  project: PROJ\n  server:\n    version: 0.23.1\n  issueTypes: []\n',
+    );
     const { p } = await panel(root);
     await p.press('data-s="8"');
     expect(p.button("Apply the saved config")!.disabled).toBe(true);
@@ -161,7 +165,11 @@ describe("a config that was saved but never applied", () => {
     const root = join(dir, "stuck");
     put(root, "AGENTS.md", "# app\n");
     put(root, "api/package.json", "{}");
-    put(root, "liftoff.yaml", 'liftoff: 1\nplugin:\n  version: "0.6"\nproject:\n  name: app\n  kind: existing\nagents:\n  targets: [claude-code]\nmodules:\n  items:\n    - id: api\n      path: api\n');
+    put(
+      root,
+      "liftoff.yaml",
+      'liftoff: 1\nplugin:\n  version: "0.6"\nproject:\n  name: app\n  kind: existing\nagents:\n  targets: [claude-code]\nmodules:\n  items:\n    - id: api\n      path: api\n',
+    );
     expect(checkConfig(root).status).toBe("blocked");
     const { p } = await panel(root);
     await p.press('data-s="8"');

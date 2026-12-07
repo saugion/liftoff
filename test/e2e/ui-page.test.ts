@@ -33,7 +33,12 @@ beforeAll(async () => {
   git(root, "add", "-A");
   git(root, "commit", "-qm", "init");
   git(root, "push", "-q", "-u", "origin", "main");
-  ui = await startUi({ root, page: "<p>panel</p>", wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"), assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets") });
+  ui = await startUi({
+    root,
+    page: "<p>panel</p>",
+    wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"),
+    assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets"),
+  });
 });
 afterAll(async () => {
   restorePlatform();

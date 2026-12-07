@@ -37,14 +37,19 @@ const put = (dir: string, rel: string, text: string | Buffer) => {
   writeFileSync(join(dir, rel), text);
   return rel;
 };
-const rawFiles = (dir: string) => readdirSync(join(dir, "brain/raw"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name !== ".gitkeep").map((e) => e.name);
+const rawFiles = (dir: string) =>
+  readdirSync(join(dir, "brain/raw"), { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile() && e.name !== ".gitkeep")
+    .map((e) => e.name);
 
 describe("source helpers", () => {
   it("the header carries the kind, id, origin and the body hash; the name carries 8 hex of it", () => {
     const f = sourceFile("ticket", "PROJ-1", "https://j/browse/PROJ-1", "body\n");
     expect(f.rel).toBe(`raw/tickets/PROJ-1-${sha256Hex("body\n").slice(0, 8)}.md`);
     expect(f.content).toBe(`${headerLine("ticket", "PROJ-1", "https://j/browse/PROJ-1", sha256Hex("body\n"))}\nbody\n`);
-    expect(f.content.split("\n")[0]).toMatch(/^<!-- liftoff brain source; kind: ticket; id: PROJ-1; from: https:\/\/j\/browse\/PROJ-1; body-sha256:[0-9a-f]{64} -->$/);
+    expect(f.content.split("\n")[0]).toMatch(
+      /^<!-- liftoff brain source; kind: ticket; id: PROJ-1; from: https:\/\/j\/browse\/PROJ-1; body-sha256:[0-9a-f]{64} -->$/,
+    );
   });
   it("an origin cannot close the header comment early", () => {
     expect(headerLine("doc", "x", "a --> b\nc", "0")).not.toMatch(/-->.*-->/);
@@ -95,7 +100,9 @@ describe("brain-source ticket", () => {
   it("the output carries the header line and a preview of the stored body, with or without --write", () => {
     const dir = setup(BRAIN_CONFIG, { "t.json": ISSUE() });
     const dry = src(dir, "--kind", "ticket", "--file", "t.json").body;
-    expect(dry.header).toMatch(/^<!-- liftoff brain source; kind: ticket; id: PROJ-123; from: https:\/\/jira\.company\.local\/browse\/PROJ-123; body-sha256:[0-9a-f]{64} -->$/);
+    expect(dry.header).toMatch(
+      /^<!-- liftoff brain source; kind: ticket; id: PROJ-123; from: https:\/\/jira\.company\.local\/browse\/PROJ-123; body-sha256:[0-9a-f]{64} -->$/,
+    );
     expect(dry.preview).toContain("# PROJ-123 Reset password by email");
     expect(dry.preview).toContain("The link expires after 30 minutes.");
     expect(dry.previewTruncated).toBe(false);
@@ -116,7 +123,9 @@ describe("brain-source ticket", () => {
   });
 
   it("no tracker -> no-tracker; a key from an unknown project, or bad JSON -> source-invalid", () => {
-    const noTracker = setup("liftoff: 1\nplugin: { version: \"0.4\" }\nproject: { name: a, kind: new }\nagents: { targets: [claude-code] }\nbrain: {}\n", { "t.json": ISSUE() });
+    const noTracker = setup('liftoff: 1\nplugin: { version: "0.4" }\nproject: { name: a, kind: new }\nagents: { targets: [claude-code] }\nbrain: {}\n', {
+      "t.json": ISSUE(),
+    });
     expect(src(noTracker, "--kind", "ticket", "--file", "t.json").body.errors[0].code).toBe("no-tracker");
     const dir = setup(BRAIN_CONFIG, { "t.json": ISSUE().replace("PROJ-123", "OTHER-1"), "bad.json": "{nope" });
     expect(src(dir, "--kind", "ticket", "--file", "t.json").body.errors[0].code).toBe("source-invalid");
@@ -176,7 +185,11 @@ describe("brain-source plan, mr, doc", () => {
   it("a 300 KB file, a binary file and a token are refused, nothing written", () => {
     const dir = setup(BRAIN_CONFIG, { "big.md": "a".repeat(300 * 1024), "token.md": "key: ghp_abcdefghijklmnopqrstu\n" });
     put(dir, "bin.md", Buffer.from([0x68, 0, 0x69]));
-    for (const [f, code] of [["big.md", "source-invalid"], ["bin.md", "source-invalid"], ["token.md", "source-secret"]]) {
+    for (const [f, code] of [
+      ["big.md", "source-invalid"],
+      ["bin.md", "source-invalid"],
+      ["token.md", "source-secret"],
+    ]) {
       const { exitCode, body } = src(dir, "--kind", "doc", "--file", f!, "--write");
       expect([exitCode, body.errors[0].code], f).toEqual([1, code]);
     }
@@ -196,7 +209,11 @@ describe("brain-source plan, mr, doc", () => {
 describe("brain-source usage and guards", () => {
   it("--kind or --file missing, or an unknown kind -> usage, exit 2", () => {
     const dir = setup();
-    for (const args of [["--file", "x"], ["--kind", "doc"], ["--kind", "video", "--file", "x"]]) {
+    for (const args of [
+      ["--file", "x"],
+      ["--kind", "doc"],
+      ["--kind", "video", "--file", "x"],
+    ]) {
       const r = src(dir, ...args);
       expect([r.exitCode, r.body.errors[0].code], args.join(" ")).toEqual([2, "usage"]);
     }
@@ -213,7 +230,15 @@ describe("brain-source usage and guards", () => {
 
 describe("brain-source lesson", () => {
   const LESSONS_CONFIG = BRAIN_CONFIG.replace("brain: {}\n", "brain:\n  lessons: {}\n");
-  const draft = { key: "api-test-command", rule: "Run the API tests with `make test-api`.", kind: "command", target: "wiki", skill: "build", ticket: "PROJ-123", evidence: "no, here the API tests run with make test-api" };
+  const draft = {
+    key: "api-test-command",
+    rule: "Run the API tests with `make test-api`.",
+    kind: "command",
+    target: "wiki",
+    skill: "build",
+    ticket: "PROJ-123",
+    evidence: "no, here the API tests run with make test-api",
+  };
   const lessonSetup = () => {
     const dir = setup(LESSONS_CONFIG);
     put(dir, ".liftoff/tmp/l.json", JSON.stringify(draft));
@@ -230,14 +255,21 @@ describe("brain-source lesson", () => {
     expect(body.path).toMatch(/^brain\/raw\/lessons\/api-test-command-[0-9a-f]{8}\.md$/);
     const text = readFileSync(join(dir, body.path), "utf8");
     expect(text.split("\n")[0]).toMatch(/kind: lesson; id: api-test-command;/);
-    expect(text).toContain("# api-test-command\n\nRun the API tests with `make test-api`.\n\n> no, here the API tests run with make test-api\n\n> again: make test-api\n");
-    for (const leak of ["PROJ-123", "PROJ-131", "status", "tainted", "occurrences", "2026"]) expect(text.split("\n").slice(1).join("\n"), leak).not.toContain(leak);
+    expect(text).toContain(
+      "# api-test-command\n\nRun the API tests with `make test-api`.\n\n> no, here the API tests run with make test-api\n\n> again: make test-api\n",
+    );
+    for (const leak of ["PROJ-123", "PROJ-131", "status", "tainted", "occurrences", "2026"])
+      expect(text.split("\n").slice(1).join("\n"), leak).not.toContain(leak);
   });
 
   it("a quote of the engineer's words in a wiki page passes brain-check", () => {
     const dir = lessonSetup();
     const raw = src(dir, "--kind", "lesson", "--file", ".liftoff/brain/lessons/api-test-command.md", "--write").body.path.replace(/^brain\//, "");
-    put(dir, "brain/wiki/learnings/api-tests.md", `---\ntitle: API tests\ntype: learning\nupdated: 2026-11-19\nsummary: How the API tests run.\nsources: [${raw}]\n---\n# API tests\n\n> no, here the API tests run with make test-api\n> -- [lesson](../../${raw})\n`);
+    put(
+      dir,
+      "brain/wiki/learnings/api-tests.md",
+      `---\ntitle: API tests\ntype: learning\nupdated: 2026-11-19\nsummary: How the API tests run.\nsources: [${raw}]\n---\n# API tests\n\n> no, here the API tests run with make test-api\n> -- [lesson](../../${raw})\n`,
+    );
     run(["brain-index", "--root", dir, "--write"], "/");
     const r = JSON.parse(run(["brain-check", "--root", dir], "/").stdout);
     expect(r.errors).toEqual([]);
@@ -264,6 +296,8 @@ describe("brain-source lesson", () => {
   });
 
   it("lessonBody is the key, the rule and the quoted words, nothing else", () => {
-    expect(lessonBody({ key: "k-1", rule: "A rule.", occurrences: [{ text: "one\ntwo" }, { text: "three" }] })).toBe("# k-1\n\nA rule.\n\n> one\n> two\n\n> three\n");
+    expect(lessonBody({ key: "k-1", rule: "A rule.", occurrences: [{ text: "one\ntwo" }, { text: "three" }] })).toBe(
+      "# k-1\n\nA rule.\n\n> one\n> two\n\n> three\n",
+    );
   });
 });

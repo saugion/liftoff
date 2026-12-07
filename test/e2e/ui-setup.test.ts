@@ -15,7 +15,11 @@ let restorePlatform: () => void = () => {};
 const saved = { PATH: process.env.PATH, FAKE_KEYCHAIN_FILE: process.env.FAKE_KEYCHAIN_FILE, LIFTOFF_JIRA_TOKEN: process.env.LIFTOFF_JIRA_TOKEN };
 
 const call = async (method: string, path: string, body?: unknown) => {
-  const r = await fetch(base + path, { method, headers: { "x-liftoff-token": token, ...(body !== undefined ? { "content-type": "application/json" } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(base + path, {
+    method,
+    headers: { "x-liftoff-token": token, ...(body !== undefined ? { "content-type": "application/json" } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   return { status: r.status, body: (await r.json()) as any };
 };
 const yaml = () => parse(readFileSync(join(root, "liftoff.yaml"), "utf8"));
@@ -36,7 +40,7 @@ beforeAll(async () => {
   git(root, "config", "user.name", "Po");
   git(root, "remote", "add", "origin", remote);
   write(root, "README.md", "# my app\n");
-  write(root, "backend/package.json", JSON.stringify({ name: "api", scripts: { build: "tsc", test: "vitest" }, devDependencies: { typescript: "5", } }));
+  write(root, "backend/package.json", JSON.stringify({ name: "api", scripts: { build: "tsc", test: "vitest" }, devDependencies: { typescript: "5" } }));
   write(root, "frontend/package.json", JSON.stringify({ name: "web", dependencies: { react: "19" } }));
   git(root, "add", "-A");
   git(root, "commit", "-qm", "init");
@@ -81,7 +85,10 @@ describe("connecting to Jira", () => {
   it("skipping the check lists the projects the token sees, and keeps the token in the keychain", async () => {
     const r = await call("POST", "/api/jira/projects", { url: jira.url, token: TOKEN, insecure: true });
     expect(r.body).toMatchObject({ ok: true, saved: true });
-    expect(r.body.projects).toEqual([{ key: "PROJ", name: "Product" }, { key: "STR", name: "Streams" }]);
+    expect(r.body.projects).toEqual([
+      { key: "PROJ", name: "Product" },
+      { key: "STR", name: "Streams" },
+    ]);
     expect(readFileSync(keychain, "utf8").trim()).toBe(TOKEN);
   });
   it("later calls use the keychain, so the page never needs the token again", async () => {
@@ -127,11 +134,23 @@ describe("the product owner's part", () => {
     expect(existsSync(join(root, "liftoff.yaml"))).toBe(false);
   });
   it("writes a valid liftoff.yaml with the tickets, and every file Init used to write", async () => {
-    const r = await call("POST", "/api/setup/po", { name: "My App", purpose: "Lets people book rooms.", url: jira.url, project: "PROJ", insecure: true, types });
+    const r = await call("POST", "/api/setup/po", {
+      name: "My App",
+      purpose: "Lets people book rooms.",
+      url: jira.url,
+      project: "PROJ",
+      insecure: true,
+      types,
+    });
     expect(r.status).toBe(200);
     expect(validateConfig(yaml())).toMatchObject({ ok: true });
     const c = yaml();
-    expect(c).toMatchObject({ project: { name: "My App", kind: "existing", setup: "po" }, agents: { targets: ["claude-code"] }, build: { git: "assisted" }, tracker: { url: jira.url, project: "PROJ", server: { sslVerify: false } } });
+    expect(c).toMatchObject({
+      project: { name: "My App", kind: "existing", setup: "po" },
+      agents: { targets: ["claude-code"] },
+      build: { git: "assisted" },
+      tracker: { url: jira.url, project: "PROJ", server: { sslVerify: false } },
+    });
     expect(c.tracker.issueTypes.map((t: any) => t.name)).toEqual(["Story", "Bug", "e2e"]);
     expect(c.tracker.issueTypes[2]).toMatchObject({ jiraType: "Task", commitType: "test", readingMap: { acceptanceCriteria: { heading: "Scenarios" } } });
     expect(c.tracker.issueTypes[0].jiraType).toBeUndefined(); // a type that is its own Jira type says nothing
@@ -201,14 +220,43 @@ describe("the technical lead's part", () => {
     writeFileSync(join(root, "liftoff.yaml"), stringify(learned));
     expect((await call("GET", "/api/setup")).body.detected.git).toMatchObject({ branch: "liftoff/setup-po", defaultBranch: "main" }); // merge requests still go to main
     const r = await call("POST", "/api/setup/tl", {
-      modules: [{ id: "backend", path: "backend", languages: ["Java"], frameworks: ["Spring Boot"], build: "mvn verify", test: "mvn test", lint: "" }, { id: "frontend", path: "frontend", languages: ["TypeScript"], frameworks: ["React"], build: "", test: "", lint: "" }],
-      languages: ["Cobol"], frameworks: ["Ignored"], targets: ["claude-code", "copilot"], git: "manual", host: "GitLab.Example.com",
-      conventions: { targetBranch: "main", branchPattern: "{type}/{key}-{slug}", titlePattern: "{commitType}({key}): {summary}", labels: ["backend"], reviewers: [] }, constraintsText: "# Constraints\n\nOur bar.\n",
-      types: [{ name: "support prio", jiraType: "Task", template: "## Context\n\n## Acceptance criteria\n", ac: "Acceptance criteria", branch: "chore", commit: "chore" }],
+      modules: [
+        { id: "backend", path: "backend", languages: ["Java"], frameworks: ["Spring Boot"], build: "mvn verify", test: "mvn test", lint: "" },
+        { id: "frontend", path: "frontend", languages: ["TypeScript"], frameworks: ["React"], build: "", test: "", lint: "" },
+      ],
+      languages: ["Cobol"],
+      frameworks: ["Ignored"],
+      targets: ["claude-code", "copilot"],
+      git: "manual",
+      host: "GitLab.Example.com",
+      conventions: {
+        targetBranch: "main",
+        branchPattern: "{type}/{key}-{slug}",
+        titlePattern: "{commitType}({key}): {summary}",
+        labels: ["backend"],
+        reviewers: [],
+      },
+      constraintsText: "# Constraints\n\nOur bar.\n",
+      types: [
+        {
+          name: "support prio",
+          jiraType: "Task",
+          template: "## Context\n\n## Acceptance criteria\n",
+          ac: "Acceptance criteria",
+          branch: "chore",
+          commit: "chore",
+        },
+      ],
     });
     expect(r.status).toBe(200);
     expect(validateConfig(yaml())).toMatchObject({ ok: true });
-    expect(yaml()).toMatchObject({ project: { setup: "done" }, build: { git: "manual" }, agents: { targets: ["claude-code", "copilot"] }, codeHost: { host: "gitlab.example.com", conventions: { titlePattern: "{commitType}({key}): {summary}" } }, modules: { items: [{ id: "backend" }, { id: "frontend" }] } });
+    expect(yaml()).toMatchObject({
+      project: { setup: "done" },
+      build: { git: "manual" },
+      agents: { targets: ["claude-code", "copilot"] },
+      codeHost: { host: "gitlab.example.com", conventions: { titlePattern: "{commitType}({key}): {summary}" } },
+      modules: { items: [{ id: "backend" }, { id: "frontend" }] },
+    });
     expect(readFileSync(join(root, "backend", "AGENTS.md"), "utf8")).toContain("mvn verify");
     // the project's stack is what its parts add up to, told once: the global lists the page might still send are not used
     expect(yaml().stack).toEqual({ languages: ["Java", "TypeScript"], frameworks: ["Spring Boot", "React"] });
@@ -230,18 +278,37 @@ describe("the technical lead's part", () => {
     expect(await (await fetch(ui.url)).text()).toContain("WIZARD"); // so the page offers the save again, whatever the stage
   });
   it("refreshing the root file never touches what a team wrote, even when the modules change again", async () => {
-    const mine = readFileSync(join(root, "AGENTS.md"), "utf8").replace("## Rules that always apply", "## Rules that always apply\n\n- Our own rule, written by hand.");
+    const mine = readFileSync(join(root, "AGENTS.md"), "utf8").replace(
+      "## Rules that always apply",
+      "## Rules that always apply\n\n- Our own rule, written by hand.",
+    );
     write(root, "AGENTS.md", mine);
-    const r = await call("POST", "/api/setup/tl", { modules: [{ id: "backend", path: "backend", languages: ["Kotlin"], frameworks: [], build: "", test: "", lint: "" }], targets: ["claude-code", "copilot"], git: "manual" });
+    const r = await call("POST", "/api/setup/tl", {
+      modules: [{ id: "backend", path: "backend", languages: ["Kotlin"], frameworks: [], build: "", test: "", lint: "" }],
+      targets: ["claude-code", "copilot"],
+      git: "manual",
+    });
     expect(r.status).toBe(200);
     const after = readFileSync(join(root, "AGENTS.md"), "utf8");
     expect(after).toContain("- Our own rule, written by hand.");
     expect(after).toContain("| backend | `backend` | Kotlin |");
     expect(after).not.toContain("| frontend |"); // the marked block was refreshed
-    await call("POST", "/api/setup/tl", { modules: [{ id: "backend", path: "backend", languages: ["Java"], frameworks: ["Spring Boot"], build: "mvn verify", test: "mvn test", lint: "" }, { id: "frontend", path: "frontend", languages: ["TypeScript"], frameworks: ["React"], build: "", test: "", lint: "" }], targets: ["claude-code", "copilot"], git: "manual", host: "gitlab.example.com" });
+    await call("POST", "/api/setup/tl", {
+      modules: [
+        { id: "backend", path: "backend", languages: ["Java"], frameworks: ["Spring Boot"], build: "mvn verify", test: "mvn test", lint: "" },
+        { id: "frontend", path: "frontend", languages: ["TypeScript"], frameworks: ["React"], build: "", test: "", lint: "" },
+      ],
+      targets: ["claude-code", "copilot"],
+      git: "manual",
+      host: "gitlab.example.com",
+    });
   });
   it("the project brain: off unless the lead says yes, and a yes makes the folders and the four shared settings", async () => {
-    const base = { modules: [{ id: "backend", path: "backend", languages: ["Java"], frameworks: [], build: "", test: "", lint: "" }], targets: ["claude-code", "copilot"], git: "manual" };
+    const base = {
+      modules: [{ id: "backend", path: "backend", languages: ["Java"], frameworks: [], build: "", test: "", lint: "" }],
+      targets: ["claude-code", "copilot"],
+      git: "manual",
+    };
     const no = await call("POST", "/api/setup/tl", { ...base, brain: "off" });
     expect(no.status).toBe(200);
     expect(yaml().brain).toBeUndefined();
@@ -249,7 +316,9 @@ describe("the technical lead's part", () => {
     const yes = await call("POST", "/api/setup/tl", { ...base, brain: "lessons" });
     expect(yes.status).toBe(200);
     expect(yaml().brain).toEqual({ lessons: {} });
-    expect(yes.body.written).toEqual(expect.arrayContaining(["brain/README.md", "brain/hot.md", "AGENTS.md", ".claude/settings.json", ".vscode/settings.json", ".gitattributes"]));
+    expect(yes.body.written).toEqual(
+      expect.arrayContaining(["brain/README.md", "brain/hot.md", "AGENTS.md", ".claude/settings.json", ".vscode/settings.json", ".gitattributes"]),
+    );
     expect(JSON.parse(readFileSync(join(root, ".claude", "settings.json"), "utf8")).permissions.deny).toContain("Edit(/brain/raw/**)");
     expect(JSON.parse(readFileSync(join(root, ".claude", "settings.json"), "utf8")).enabledPlugins).toBeTruthy(); // what was there stays
     expect(readFileSync(join(root, ".gitattributes"), "utf8")).toContain("brain/log/*.md merge=union");
@@ -264,7 +333,9 @@ describe("the technical lead's part", () => {
   });
   it("saves on its own branch", async () => {
     const files = (await call("POST", "/api/save/preview", { stage: "tl" })).body.files;
-    expect(files).toEqual(expect.arrayContaining(["liftoff.yaml", "backend/AGENTS.md", "backend/CLAUDE.md", ".vscode/mcp.json", ".github/copilot-instructions.md"]));
+    expect(files).toEqual(
+      expect.arrayContaining(["liftoff.yaml", "backend/AGENTS.md", "backend/CLAUDE.md", ".vscode/mcp.json", ".github/copilot-instructions.md"]),
+    );
     const r = await call("POST", "/api/save", { stage: "tl", files });
     expect(r.body).toMatchObject({ ok: true, branch: "liftoff/setup-tl", pushed: true });
     expect((await call("GET", "/api/setup")).body.unsaved).toEqual([]);
@@ -289,7 +360,14 @@ describe("changing the ticket types after the setup (what the control panel send
     const names = st.config.tracker.issueTypes.map((x: any) => x.name);
     const keep = names.map((name: string) => ({ $was: name, name }));
     keep[0] = { $was: "Story", name: "Story", template: "## Why\n\n## Acceptance criteria\n\n## Risks\n" };
-    const spike = { name: "spike", jiraType: "Task", commitType: "chore", branchType: "chore", template: "## Question\n\n## Findings\n", readingMap: { acceptanceCriteria: { heading: "Findings" } } };
+    const spike = {
+      name: "spike",
+      jiraType: "Task",
+      commitType: "chore",
+      branchType: "chore",
+      template: "## Question\n\n## Findings\n",
+      readingMap: { acceptanceCriteria: { heading: "Findings" } },
+    };
     const r = await call("POST", "/api/apply", { patch: { tracker: { issueTypes: [...keep, spike] } }, baseHash: st.hash });
     expect(r.status).toBe(200);
     const c = yaml();
@@ -302,12 +380,24 @@ describe("changing the ticket types after the setup (what the control panel send
   it("taking a type out of the list removes that one only", async () => {
     const st = (await call("GET", "/api/state")).body;
     const names: string[] = st.config.tracker.issueTypes.map((x: any) => x.name);
-    const r = await call("POST", "/api/apply", { patch: { tracker: { issueTypes: names.filter((n) => n !== "spike").map((name) => ({ $was: name, name })) } }, baseHash: st.hash });
+    const r = await call("POST", "/api/apply", {
+      patch: { tracker: { issueTypes: names.filter((n) => n !== "spike").map((name) => ({ $was: name, name })) } },
+      baseHash: st.hash,
+    });
     expect(r.status).toBe(200);
     expect(yaml().tracker.issueTypes.map((x: any) => x.name)).toEqual(names.filter((n) => n !== "spike"));
   });
   it("two types that would share a Jira label are refused with a message", async () => {
-    const r = await call("POST", "/api/validate", { patch: { tracker: { issueTypes: [{ $was: "e2e", name: "e2e" }, { name: "E2E!", jiraType: "Task" }] } } });
+    const r = await call("POST", "/api/validate", {
+      patch: {
+        tracker: {
+          issueTypes: [
+            { $was: "e2e", name: "e2e" },
+            { name: "E2E!", jiraType: "Task" },
+          ],
+        },
+      },
+    });
     expect(JSON.stringify(r.body.errors)).toContain("liftoff-e2e");
   });
 });
@@ -318,7 +408,11 @@ describe("a project that is not under git", () => {
     write(plain, "README.md", "x\n");
     const u2 = await startUi({ root: plain, page: "p", wizard: "w", assetsDir: ASSETS });
     const t = new URL(u2.url);
-    const r = await fetch(t.origin + "/api/save/preview", { method: "POST", headers: { "x-liftoff-token": t.searchParams.get("t")!, "content-type": "application/json" }, body: JSON.stringify({ stage: "po" }) });
+    const r = await fetch(t.origin + "/api/save/preview", {
+      method: "POST",
+      headers: { "x-liftoff-token": t.searchParams.get("t")!, "content-type": "application/json" },
+      body: JSON.stringify({ stage: "po" }),
+    });
     expect(((await r.json()) as any).git).toBe(false);
     await u2.close();
   });

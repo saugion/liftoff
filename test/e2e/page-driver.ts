@@ -9,17 +9,41 @@ export function openPage(pageFile: string, address: string) {
   const token = u.searchParams.get("t")!;
   const html = readFileSync(pageFile, "utf8");
   const script = /<script>([\s\S]*)<\/script>/.exec(html)![1]!.replace("__TOKEN__", token);
-  type El = { id: string; _h: string; buttons: { dataset: { act: string }; disabled: boolean }[]; handlers: Record<string, (e: unknown) => unknown>; textContent: string; href: string };
+  type El = {
+    id: string;
+    _h: string;
+    buttons: { dataset: { act: string }; disabled: boolean }[];
+    handlers: Record<string, (e: unknown) => unknown>;
+    textContent: string;
+    href: string;
+  };
   type Dom = El & { innerHTML: string; addEventListener(t: string, f: (e: unknown) => unknown): void; querySelectorAll(): El["buttons"] };
   const els: Record<string, Dom> = {};
-  const buttons = (h: string) => [...h.matchAll(/<button\b([^>]*)>/g)].map((m) => ({ dataset: { act: /data-act="(\w+)"/.exec(m[1]!)?.[1] ?? "" }, disabled: /\sdisabled(\s|=|$)/.test(m[1]!) })).filter((b) => b.dataset.act);
+  const buttons = (h: string) =>
+    [...h.matchAll(/<button\b([^>]*)>/g)]
+      .map((m) => ({ dataset: { act: /data-act="(\w+)"/.exec(m[1]!)?.[1] ?? "" }, disabled: /\sdisabled(\s|=|$)/.test(m[1]!) }))
+      .filter((b) => b.dataset.act);
   const el = (id: string): Dom =>
     (els[id] ??= {
-      id, _h: "", buttons: [], handlers: {}, textContent: "", href: "",
-      set innerHTML(v: string) { this._h = v; this.buttons = buttons(v); },
-      get innerHTML() { return this._h; },
-      addEventListener(t: string, f: (e: unknown) => unknown) { this.handlers[t] = f; },
-      querySelectorAll() { return this.buttons; },
+      id,
+      _h: "",
+      buttons: [],
+      handlers: {},
+      textContent: "",
+      href: "",
+      set innerHTML(v: string) {
+        this._h = v;
+        this.buttons = buttons(v);
+      },
+      get innerHTML() {
+        return this._h;
+      },
+      addEventListener(t: string, f: (e: unknown) => unknown) {
+        this.handlers[t] = f;
+      },
+      querySelectorAll() {
+        return this.buttons;
+      },
     } as Dom);
   let pending = 0; // requests the page has sent and not had an answer to: the page is quiet when there are none
   const track = async (p: string, o: RequestInit) => {
@@ -30,7 +54,14 @@ export function openPage(pageFile: string, address: string) {
       pending--;
     }
   };
-  const ctx = vm.createContext({ document: { getElementById: el }, history: { replaceState() {} }, location: { pathname: "/" }, fetch: track, console, setTimeout });
+  const ctx = vm.createContext({
+    document: { getElementById: el },
+    history: { replaceState() {} },
+    location: { pathname: "/" },
+    fetch: track,
+    console,
+    setTimeout,
+  });
   vm.runInContext(script, ctx);
   const app = () => el("app");
   const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -43,8 +74,15 @@ export function openPage(pageFile: string, address: string) {
     if (pending > 0) throw new Error("the page is still waiting for the server");
   };
   const api = {
-    get text() { return app().innerHTML.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); },
-    get html() { return app().innerHTML; },
+    get text() {
+      return app()
+        .innerHTML.replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    },
+    get html() {
+      return app().innerHTML;
+    },
     state: <T>(expr: string) => vm.runInContext(expr, ctx) as T,
     button: (act: string) => app().buttons.find((b) => b.dataset.act === act),
     // what a person does: only a button that is on can be pressed
@@ -55,8 +93,12 @@ export function openPage(pageFile: string, address: string) {
       await app().handlers.click!({ target: { closest: () => ({ dataset: { act, ...data }, disabled: false }) } });
       await settle();
     },
-    type(props: Record<string, unknown>) { app().handlers.input!({ target: props }); },
-    change(props: Record<string, unknown>) { app().handlers.change!({ target: props }); },
+    type(props: Record<string, unknown>) {
+      app().handlers.input!({ target: props });
+    },
+    change(props: Record<string, unknown>) {
+      app().handlers.change!({ target: props });
+    },
     settle,
   };
   return settle().then(() => api);
@@ -86,18 +128,40 @@ export function openPanel(pageFile: string, address: string) {
     }
   };
   const ctx = vm.createContext({
-    document: { getElementById: el, addEventListener: (t: string, f: (e: unknown) => unknown) => void (listeners[t] ??= []).push(f), activeElement: null, querySelector: () => null },
-    history: { replaceState() {} }, location: { pathname: "/" }, fetch: track, console, setTimeout, clearTimeout,
+    document: {
+      getElementById: el,
+      addEventListener: (t: string, f: (e: unknown) => unknown) => void (listeners[t] ??= []).push(f),
+      activeElement: null,
+      querySelector: () => null,
+    },
+    history: { replaceState() {} },
+    location: { pathname: "/" },
+    fetch: track,
+    console,
+    setTimeout,
+    clearTimeout,
   });
   vm.runInContext(script, ctx);
   const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const form = () => el("form").innerHTML;
   // the form and the navigation both hold buttons a person can press
   const screen = () => form() + el("nav").innerHTML;
-  const buttons = () => [...screen().matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => ({ attrs: m[1]!, label: m[2]!.replace(/<[^>]+>/g, "").trim(), disabled: /\sdisabled(\s|=|$)/.test(m[1]!) }));
+  const buttons = () =>
+    [...screen().matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].map((m) => ({
+      attrs: m[1]!,
+      label: m[2]!.replace(/<[^>]+>/g, "").trim(),
+      disabled: /\sdisabled(\s|=|$)/.test(m[1]!),
+    }));
   const api = {
-    get text() { return form().replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(); },
-    get html() { return form(); },
+    get text() {
+      return form()
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    },
+    get html() {
+      return form();
+    },
     buttons,
     // validation runs a moment after an edit; wait for it and for everything the page asked
     async settle() {

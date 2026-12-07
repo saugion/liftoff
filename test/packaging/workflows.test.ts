@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 const DIR = join(import.meta.dirname, "..", "..", ".github", "workflows");
 const load = (name: string) => parse(readFileSync(join(DIR, name), "utf8")) as Record<string, any>;
 const steps = (wf: Record<string, any>, job: string): any[] => wf.jobs[job].steps;
-const runs = (wf: Record<string, any>, job: string): string[] => steps(wf, job).filter((s) => s.run).map((s) => s.run as string);
+const runs = (wf: Record<string, any>, job: string): string[] =>
+  steps(wf, job)
+    .filter((s) => s.run)
+    .map((s) => s.run as string);
 
 // `git diff` ignores files that were never committed, and a release adds generated files.
 const UNTRACKED = 'test -z "$(git status --porcelain -- plugin)"';
@@ -39,8 +42,8 @@ describe("ci.yml", () => {
     expect(steps(wf, "test").find((s) => s.uses?.startsWith("actions/setup-node"))!.with["node-version"]).toBe("${{ matrix.node }}");
   });
 
-  it("installs from the lockfile, then typechecks, builds and tests, then checks the committed plugin files", () => {
-    expect(runs(wf, "test")).toEqual(["npm ci", "npm run typecheck", "npm run build", "npm test", "git diff --exit-code -- plugin", UNTRACKED]);
+  it("installs from the lockfile, then typechecks, lints, builds and tests, then checks the committed plugin files", () => {
+    expect(runs(wf, "test")).toEqual(["npm ci", "npm run typecheck", "npm run lint", "npm run build", "npm test", "git diff --exit-code -- plugin", UNTRACKED]);
   });
 });
 

@@ -18,7 +18,12 @@ vi.mock("node:https", () => ({
     return req;
   },
 }));
-vi.mock("node:child_process", () => ({ execFile: (_c: string, _a: string[], _o: unknown, done: (e: null, out: string) => void) => { done(null, ""); return { stdin: { end() {} } }; } }));
+vi.mock("node:child_process", () => ({
+  execFile: (_c: string, _a: string[], _o: unknown, done: (e: null, out: string) => void) => {
+    done(null, "");
+    return { stdin: { end() {} } };
+  },
+}));
 
 const { listProjects } = await import("../../ui/connect.js");
 beforeEach(() => void (chunks = []));

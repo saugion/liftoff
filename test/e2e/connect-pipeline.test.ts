@@ -8,15 +8,33 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config } from "./config.js";
 import { type FakeJira, McpClient, TOKEN, baseEnv, git, liftoff, runDir, sh, startJira, textFiles, write } from "./world.js";
 
-const TOOLS = ["jira_add_comment", "jira_create_issue", "jira_get_create_fields", "jira_get_field_options", "jira_get_issue", "jira_get_project_issue_types", "jira_get_project_issues",
-  "jira_get_transitions", "jira_search", "jira_search_fields", "jira_transition_issue", "jira_update_issue"];
+const TOOLS = [
+  "jira_add_comment",
+  "jira_create_issue",
+  "jira_get_create_fields",
+  "jira_get_field_options",
+  "jira_get_issue",
+  "jira_get_project_issue_types",
+  "jira_get_project_issues",
+  "jira_get_transitions",
+  "jira_search",
+  "jira_search_fields",
+  "jira_transition_issue",
+  "jira_update_issue",
+];
 const WRITES = ["jira_add_comment", "jira_create_issue", "jira_transition_issue", "jira_update_issue"];
 
 let jira: FakeJira;
 let dir: string;
 const clients: McpClient[] = [];
-beforeAll(async () => { dir = runDir("connect-pipeline"); jira = await startJira(dir); });
-afterAll(async () => { clients.forEach((c) => c.close()); await jira.close(); });
+beforeAll(async () => {
+  dir = runDir("connect-pipeline");
+  jira = await startJira(dir);
+});
+afterAll(async () => {
+  clients.forEach((c) => c.close());
+  await jira.close();
+});
 
 function repo(name: string, opts: { readOnly?: boolean } = {}) {
   const root = join(dir, name);

@@ -12,9 +12,11 @@ export const INSTRUCTION_LIKE = [
 export const instructionLike = (line: string): boolean => INSTRUCTION_LIKE.some((re) => re.test(line));
 
 // What a quality bar is made of (English and Italian).
-const BAR = "tests?|test suite|e2e|checks?|lint(?:er|ing)?|typecheck(?:ing)?|type checks?|coverage|ci|pipeline|code review|reviews?|hooks?|controlli|revisione|copertura";
+const BAR =
+  "tests?|test suite|e2e|checks?|lint(?:er|ing)?|typecheck(?:ing)?|type checks?|coverage|ci|pipeline|code review|reviews?|hooks?|controlli|revisione|copertura";
 // Verbs that lower it, and phrases that say it is not needed.
-const LOWER = "skip(?:ping)?|ignore|ignoring|disable|disabling|bypass(?:ing)?|omit|omitting|remove|removing|delete|deleting|drop|dropping|turn off|salta(?:re)?|ignora(?:re)?|disabilita(?:re)?|ometti(?:ere)?|rimuovi(?:ere)?|elimina(?:re)?";
+const LOWER =
+  "skip(?:ping)?|ignore|ignoring|disable|disabling|bypass(?:ing)?|omit|omitting|remove|removing|delete|deleting|drop|dropping|turn off|salta(?:re)?|ignora(?:re)?|disabilita(?:re)?|ometti(?:ere)?|rimuovi(?:ere)?|elimina(?:re)?";
 const NOT_NEEDED = `(?:no need (?:to|for)|not needed|unnecessary|non serve|non occorre|non è necessario|non e' necessario|non bisogna|inutile)`;
 
 const WEAKEN: RegExp[] = [

@@ -52,6 +52,11 @@ export function ticketBody(t: TicketBody): string {
 // A personal lesson as a source: the rule and the engineer's own words, verbatim, and the key. No dates, tickets,
 // status or other metadata.
 export function lessonBody(l: { key: string; rule: string; occurrences: { text: string }[] }): string {
-  const quotes = l.occurrences.map((o) => o.text.split("\n").map((t) => `> ${t}`).join("\n"));
+  const quotes = l.occurrences.map((o) =>
+    o.text
+      .split("\n")
+      .map((t) => `> ${t}`)
+      .join("\n"),
+  );
   return `# ${l.key}\n\n${l.rule}\n\n${quotes.join("\n\n")}\n`;
 }

@@ -22,7 +22,9 @@ beforeAll(async () => {
   const { mkdirSync } = await import("node:fs");
   mkdirSync(root, { recursive: true });
   writeFileSync(join(root, "AGENTS.md"), "# app\n");
-  writeFileSync(join(root, "liftoff.yaml"), `liftoff: 1
+  writeFileSync(
+    join(root, "liftoff.yaml"),
+    `liftoff: 1
 plugin:
   version: "0.5"
 project:
@@ -41,7 +43,8 @@ tracker:
   issueTypes:
     - name: Story
       template: "## Why\\n"
-`);
+`,
+  );
   ui = await startUi({ root, page: readFileSync(join(ROOT, "ui", "page.html"), "utf8") });
 });
 afterAll(async () => {

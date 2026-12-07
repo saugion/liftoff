@@ -47,4 +47,3 @@ export const expectedFiles = (dir: string): Record<string, string> => {
   if (!r.ok) throw new Error("bad test render");
   return Object.fromEntries(r.value.map((f) => [f.path, f.content]));
 };
-

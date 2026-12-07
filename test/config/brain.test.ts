@@ -59,7 +59,11 @@ describe("brain section", () => {
     for (const dir of ["./", "./.liftoff/x", ".LiftOff/brain", ".liftoff\\\\x"]) {
       const r = parseConfig(HEAD + `brain:\n  dir: "${dir}"\n`);
       expect(r.ok, dir).toBe(false);
-      if (!r.ok) expect(r.errors.map((e) => e.path), dir).toContain("/brain/dir");
+      if (!r.ok)
+        expect(
+          r.errors.map((e) => e.path),
+          dir,
+        ).toContain("/brain/dir");
     }
   });
 });
@@ -79,7 +83,9 @@ describe("brain.lessons", () => {
     expect(plain.brain).toEqual({ dir: "brain", hotMaxLines: 15, afterBuild: "propose", required: false });
     expect("lessons" in plain.brain!).toBe(false);
     // the section hash of `brain: {}` is the hash recorded when the brain section was introduced (B2): unchanged
-    expect(sectionHashes(plain).brain).toBe("sha256:" + createHash("sha256").update('{"afterBuild":"propose","dir":"brain","hotMaxLines":15,"required":false}').digest("hex"));
+    expect(sectionHashes(plain).brain).toBe(
+      "sha256:" + createHash("sha256").update('{"afterBuild":"propose","dir":"brain","hotMaxLines":15,"required":false}').digest("hex"),
+    );
   });
 
   it("adding or changing lessons changes only `brain` and the config hash", () => {
@@ -95,9 +101,15 @@ describe("brain.lessons", () => {
   });
 
   it.each([
-    ["promoteAfter 1", "\n    promoteAfter: 1"], ["promoteAfter 11", "\n    promoteAfter: 11"], ["maxRules 4", "\n    maxRules: 4"],
-    ["maxRules 41", "\n    maxRules: 41"], ["reviewAfterDays 29", "\n    reviewAfterDays: 29"], ["reviewAfterDays 366", "\n    reviewAfterDays: 366"],
-    ["capture always", "\n    capture: always"], ["metrics maybe", "\n    metrics: maybe"], ["required inside lessons", "\n    required: true"],
+    ["promoteAfter 1", "\n    promoteAfter: 1"],
+    ["promoteAfter 11", "\n    promoteAfter: 11"],
+    ["maxRules 4", "\n    maxRules: 4"],
+    ["maxRules 41", "\n    maxRules: 41"],
+    ["reviewAfterDays 29", "\n    reviewAfterDays: 29"],
+    ["reviewAfterDays 366", "\n    reviewAfterDays: 366"],
+    ["capture always", "\n    capture: always"],
+    ["metrics maybe", "\n    metrics: maybe"],
+    ["required inside lessons", "\n    required: true"],
   ])("rejects %s", (_n, body) => {
     expect(parseConfig(HEAD + `brain:\n  lessons:${body}\n`).ok).toBe(false);
   });
@@ -112,7 +124,11 @@ describe("brain.handbook", () => {
   };
   it("`handbook: {}` takes the defaults, and explicit defaults hash the same", () => {
     const empty = parse5("brain:\n  handbook: {}\n");
-    expect(empty.brain?.handbook).toEqual({ maxPages: 40, reviewAfterDays: 180, context: { maxInstructionLines: 200, maxHooks: 40, maxMcpServers: 5, skip: [] } });
+    expect(empty.brain?.handbook).toEqual({
+      maxPages: 40,
+      reviewAfterDays: 180,
+      context: { maxInstructionLines: 200, maxHooks: 40, maxMcpServers: 5, skip: [] },
+    });
     expect(configHash(parse5("brain:\n  handbook: { maxPages: 40, reviewAfterDays: 180 }\n"))).toBe(configHash(empty));
   });
   it("a brain without a handbook has no `handbook` key and keeps its hash", () => {
@@ -128,7 +144,17 @@ describe("brain.handbook", () => {
   it("needs plugin.version 0.5, and the limits are ranges", () => {
     const old = parseConfig(HEAD + "brain:\n  handbook: {}\n");
     expect(old).toMatchObject({ ok: false, errors: [{ path: "/plugin/version", message: expect.stringContaining("0.5") }] });
-    for (const bad of ["maxPages: 5", "maxPages: 101", "reviewAfterDays: 10", "reviewAfterDays: 800", "colour: red", "context: true", "context: { maxHooks: 0 }", "context: { skip: [nope] }", "context: { skip: [emphasis, emphasis] }"]) {
+    for (const bad of [
+      "maxPages: 5",
+      "maxPages: 101",
+      "reviewAfterDays: 10",
+      "reviewAfterDays: 800",
+      "colour: red",
+      "context: true",
+      "context: { maxHooks: 0 }",
+      "context: { skip: [nope] }",
+      "context: { skip: [emphasis, emphasis] }",
+    ]) {
       expect(parseConfig(HEAD5 + `brain:\n  handbook: { ${bad} }\n`).ok, bad).toBe(false);
     }
   });
@@ -143,6 +169,11 @@ describe("brain.handbook.context", () => {
   it("defaults, false to turn it off, a limit and a skip list; skip is sorted and deduplicated for the hash", () => {
     expect(p("")).toEqual({ maxInstructionLines: 200, maxHooks: 40, maxMcpServers: 5, skip: [] });
     expect(p("context: false")).toBe(false);
-    expect(p("context: { maxHooks: 10, skip: [emphasis, context-size] }")).toEqual({ maxInstructionLines: 200, maxHooks: 10, maxMcpServers: 5, skip: ["context-size", "emphasis"] });
+    expect(p("context: { maxHooks: 10, skip: [emphasis, context-size] }")).toEqual({
+      maxInstructionLines: 200,
+      maxHooks: 10,
+      maxMcpServers: 5,
+      skip: ["context-size", "emphasis"],
+    });
   });
 });

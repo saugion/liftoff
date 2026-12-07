@@ -27,7 +27,11 @@ tracker:
 
 let root: string, ui: UiServer, base: string, token: string;
 const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
-  const r = await fetch(base + path, { method, headers: { "x-liftoff-token": token, ...(body !== undefined ? { "content-type": "application/json" } : {}), ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(base + path, {
+    method,
+    headers: { "x-liftoff-token": token, ...(body !== undefined ? { "content-type": "application/json" } : {}), ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
   return { status: r.status, body: (await r.json()) as any };
 };
 
@@ -55,7 +59,10 @@ describe("access", () => {
   it("refuses an API call without the token, and a foreign Host header (DNS rebinding)", async () => {
     expect((await fetch(base + "/api/state")).status).toBe(403);
     const status = await new Promise<number>((resolve, reject) => {
-      const req = request({ host: "127.0.0.1", port: new URL(base).port, path: "/api/state", headers: { host: "evil.example.com", "x-liftoff-token": token } }, (res) => resolve(res.statusCode ?? 0));
+      const req = request(
+        { host: "127.0.0.1", port: new URL(base).port, path: "/api/state", headers: { host: "evil.example.com", "x-liftoff-token": token } },
+        (res) => resolve(res.statusCode ?? 0),
+      );
       req.on("error", reject);
       req.end();
     });
@@ -150,7 +157,7 @@ describe("a project with no liftoff.yaml", () => {
     const o = new URL(u2.url);
     const hdr = { "x-liftoff-token": o.searchParams.get("t")!, "content-type": "application/json" };
     const patch = { project: { name: "fresh", kind: "new" }, agents: { targets: ["claude-code"] } };
-    const prev = await (await fetch(o.origin + "/api/validate", { method: "POST", headers: hdr, body: JSON.stringify({ patch }) })).json() as any;
+    const prev = (await (await fetch(o.origin + "/api/validate", { method: "POST", headers: hdr, body: JSON.stringify({ patch }) })).json()) as any;
     expect(prev.errors).toEqual([]);
     expect(prev.yaml).toMatch(/plugin:\n {2}version: "\d+\.\d+"/);
     const res = await fetch(o.origin + "/api/apply", { method: "POST", headers: hdr, body: JSON.stringify({ patch, baseHash: "" }) });

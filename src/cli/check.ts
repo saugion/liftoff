@@ -79,11 +79,20 @@ export function checkConfig(root: string): CheckResult {
       const near = nearestRoot(root);
       // A repository of a workspace: the setup one level up. The skill passes it as --root; this command switches nothing.
       const parent = adoptable(root);
-      const hint = near === undefined && parent === undefined ? undefined : { ...(near !== undefined && { nearestRoot: near }), ...(parent !== undefined && { workspaceRoot: parent }) };
+      const hint =
+        near === undefined && parent === undefined
+          ? undefined
+          : { ...(near !== undefined && { nearestRoot: near }), ...(parent !== undefined && { workspaceRoot: parent }) };
       return blocked([{ code: "config-missing", message: `${CONFIG_FILE} not found in ${root}` }], hint);
     }
     case "invalid":
-      return blocked([{ code: "config-invalid", message: `${CONFIG_FILE} is invalid (${read.errors.length} problem${read.errors.length === 1 ? "" : "s"}); see errors`, errors: read.errors }]);
+      return blocked([
+        {
+          code: "config-invalid",
+          message: `${CONFIG_FILE} is invalid (${read.errors.length} problem${read.errors.length === 1 ? "" : "s"}); see errors`,
+          errors: read.errors,
+        },
+      ]);
     case "outdated":
       return blocked([{ code: "plugin-outdated", message: outdatedMessage(read.minimum), ...(read.minimum !== undefined && { minimum: read.minimum }) }]);
   }
@@ -92,13 +101,20 @@ export function checkConfig(root: string): CheckResult {
   const applied = readApplied(realpathSync(root));
   if (applied.kind === "missing") {
     const gaps = setupGaps(root, read.config);
-    return blocked([{ code: "not-applied", message: "this repo's config has not been applied here yet: run the LiftOff Init skill (it runs render)" }], gaps.length > 0 ? { setupGaps: gaps } : undefined);
+    return blocked(
+      [{ code: "not-applied", message: "this repo's config has not been applied here yet: run the LiftOff Init skill (it runs render)" }],
+      gaps.length > 0 ? { setupGaps: gaps } : undefined,
+    );
   }
   if (applied.kind === "corrupt") {
-    return blocked([{ code: "not-applied", message: ".liftoff/applied.json is unreadable: run the LiftOff Init skill to apply the config again and rewrite it" }]);
+    return blocked([
+      { code: "not-applied", message: ".liftoff/applied.json is unreadable: run the LiftOff Init skill to apply the config again and rewrite it" },
+    ]);
   }
   if (applied.kind === "newer") {
-    return blocked([{ code: "not-applied", message: ".liftoff/applied.json was written by a newer LiftOff than the installed one: update the plugin, then run Init again" }]);
+    return blocked([
+      { code: "not-applied", message: ".liftoff/applied.json was written by a newer LiftOff than the installed one: update the plugin, then run Init again" },
+    ]);
   }
 
   // Changes since the record. A change is *required* if the section is required in the old OR the new config
@@ -113,9 +129,17 @@ export function checkConfig(root: string): CheckResult {
     if (before[section] === after[section]) continue;
     const what = before[section] === undefined ? "was added" : after[section] === undefined ? "was removed" : "changed";
     if (required.has(section)) {
-      requiredChanges.push({ code: "required-changed", section, message: `required section '${section}' ${what} since this repo's config was last applied: run the LiftOff Init skill to apply it` });
+      requiredChanges.push({
+        code: "required-changed",
+        section,
+        message: `required section '${section}' ${what} since this repo's config was last applied: run the LiftOff Init skill to apply it`,
+      });
     } else {
-      optionalChanges.push({ code: "optional-changed", section, message: `section '${section}' ${what} since this repo's config was last applied (not required): run the LiftOff Init skill to apply it, or ignore it` });
+      optionalChanges.push({
+        code: "optional-changed",
+        section,
+        message: `section '${section}' ${what} since this repo's config was last applied (not required): run the LiftOff Init skill to apply it, or ignore it`,
+      });
     }
   }
 

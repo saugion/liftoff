@@ -14,6 +14,8 @@ if (values.help || !statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
 }
 // The templates of the Init skill: next to this file in the installed plugin (bin/), in the repo checkout (dist/).
 const here = dirname(fileURLToPath(import.meta.url));
-const assetsDir = [join(here, "..", "skills", "liftoff-init", "assets"), join(here, "..", "plugin", "skills", "liftoff-init", "assets")].find((d) => existsSync(d));
+const assetsDir = [join(here, "..", "skills", "liftoff-init", "assets"), join(here, "..", "plugin", "skills", "liftoff-init", "assets")].find((d) =>
+  existsSync(d),
+);
 const ui = await startUi({ root, page, wizard, ...(assetsDir && { assetsDir }), port: values.port ? Number(values.port) : undefined });
 process.stdout.write(`LiftOff setup for ${root}\nOpen: ${ui.url}\nPress Ctrl+C to stop. Your draft is kept.\n`);

@@ -10,7 +10,9 @@ const env = { ...process.env, GIT_AUTHOR_NAME: "T", GIT_AUTHOR_EMAIL: "t@e.c", G
 // The code under test runs git with this process's own environment, so the isolation has to be there too.
 const before = Object.fromEntries(Object.keys(GIT_ISOLATION).map((k) => [k, process.env[k]]));
 beforeAll(() => void Object.assign(process.env, GIT_ISOLATION));
-afterAll(() => { for (const [k, v] of Object.entries(before)) v === undefined ? delete process.env[k] : (process.env[k] = v); });
+afterAll(() => {
+  for (const [k, v] of Object.entries(before)) v === undefined ? delete process.env[k] : (process.env[k] = v);
+});
 const git = (cwd: string, ...a: string[]) => execFileSync("git", a, { cwd, env, encoding: "utf8" }).trim();
 const put = (root: string, rel: string, text = "x\n") => {
   mkdirSync(join(root, rel, ".."), { recursive: true });

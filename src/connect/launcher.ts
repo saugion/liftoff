@@ -24,11 +24,9 @@ function lines(tracker: TrackerConfig, last: string): string[] {
 
 const pkg = (tracker: TrackerConfig) => `mcp-atlassian@${tracker.server.version}`;
 
-export const launcher = (tracker: TrackerConfig): string =>
-  lines(tracker, `JIRA_PERSONAL_TOKEN="$T" exec uvx ${pkg(tracker)} --env-file /dev/null`).join("; ");
+export const launcher = (tracker: TrackerConfig): string => lines(tracker, `JIRA_PERSONAL_TOKEN="$T" exec uvx ${pkg(tracker)} --env-file /dev/null`).join("; ");
 
-export const preflight = (tracker: TrackerConfig): string =>
-  `sh -c ${shQuote(lines(tracker, `exec uvx ${pkg(tracker)} --version >/dev/null`).join("; "))}`;
+export const preflight = (tracker: TrackerConfig): string => `sh -c ${shQuote(lines(tracker, `exec uvx ${pkg(tracker)} --version >/dev/null`).join("; "))}`;
 
 export const keychainCommands = (tracker: TrackerConfig) => {
   const service = keychainService(tracker);

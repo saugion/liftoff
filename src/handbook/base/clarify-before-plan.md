@@ -1,4 +1,5 @@
 ---
+
 title: Clarify before you plan
 type: practice
 updated: 2026-11-20
@@ -6,15 +7,18 @@ summary: Ask what is ambiguous, and what only the product owner can decide, befo
 ---
 
 ## Why
+
 A vague ticket is a vague prompt. If the agent fills the gaps with plausible guesses, the plan looks complete and rests on
 decisions nobody took. Two things are never the agent's to decide: why we do this, and what we do not do. Asking costs a
 sentence; building the wrong thing costs a ticket.
 
 ## When
+
 At the start of Plan, and when a ticket is written (the Ticket flow). Skip only when the ticket already answers everything and
 says so.
 
 ## How here
+
 - **When writing a ticket,** the agent asks the person two things before it drafts: the **why** (who is it for, what changes for
   them) and the **out of scope** (what we are not doing). Epics and stories ask both, tasks the why, bugs neither. The answers
   are written in the person's own words.
@@ -30,6 +34,7 @@ says so.
 - Team detail (who answers for scope on this team, how long a question may wait): add below.
 
 ## Example
+
 Marco asks for "users can reset their password by email". The agent asks why (shoppers abandon the cart when they must register
 first) and what is out of scope (social login). It proposes "the link expires after 24 hours" as an assumption; Marco changes it
 to 48. He does not know about rate limits, so that section stays `_TBD_`, and Sara's Plan stops on it and asks him.

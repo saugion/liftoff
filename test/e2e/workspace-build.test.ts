@@ -33,7 +33,11 @@ beforeAll(() => {
     git(repo(name), "remote", "add", "origin", remote(name));
     git(repo(name), "push", "-q", "-u", "origin", "main");
   }
-  write(root, "liftoff.yaml", config("https://127.0.0.1:1").replace(/    - \{ id: backend.*\n/, "    - { id: api, path: api }\n    - { id: web, path: web }\n"));
+  write(
+    root,
+    "liftoff.yaml",
+    config("https://127.0.0.1:1").replace(/    - \{ id: backend.*\n/, "    - { id: api, path: api }\n    - { id: web, path: web }\n"),
+  );
   write(root, "AGENTS.md", "# Rules\n");
   write(root, "CONSTRAINTS.md", "# Constraints\n");
   write(root, "api/.gitlab/merge_request_templates/Default.md", "## api template\n");
@@ -41,13 +45,24 @@ beforeAll(() => {
   git(repo("api"), "commit", "-qm", "template");
   git(repo("api"), "push", "-q");
   git(root, "init", "-q", "-b", "main");
-  writeFileSync(join(root, ".gitignore"), configIgnore("", REPOS.map((path) => ({ path })), { files: [], brain: "brain", keepOut: [] }));
+  writeFileSync(
+    join(root, ".gitignore"),
+    configIgnore(
+      "",
+      REPOS.map((path) => ({ path })),
+      { files: [], brain: "brain", keepOut: [] },
+    ),
+  );
   git(root, "add", "-A");
   git(root, "commit", "-qm", "init");
   env = baseEnv(dir, { FAKE_GLAB_LOG: join(dir, "glab.log") });
   write(root, ".liftoff/.gitignore", "*\n");
   write(root, `.liftoff/tmp/${KEY}.json`, JSON.stringify({ key: KEY, summary: "Add login", issue_type: { name: "Story" }, description: "x" }));
-  write(root, `.liftoff/plans/${KEY}.md`, `---\nticket: ${KEY}\nstatus: draft\n---\n# Plan\n\n## 1. Endpoint\nRepository: api\n- [ ] create login.txt\n\n## 2. Form\nRepository: web\n- [ ] create form.txt\n\n## 3. Check\nRepository: none\n- [ ] read both\n`);
+  write(
+    root,
+    `.liftoff/plans/${KEY}.md`,
+    `---\nticket: ${KEY}\nstatus: draft\n---\n# Plan\n\n## 1. Endpoint\nRepository: api\n- [ ] create login.txt\n\n## 2. Form\nRepository: web\n- [ ] create form.txt\n\n## 3. Check\nRepository: none\n- [ ] read both\n`,
+  );
   expect(liftoff(root, ["plan", "--key", KEY, "--approve"]).body).toMatchObject({ approvedValid: true });
 });
 
@@ -56,13 +71,20 @@ describe("two repositories, one ticket", () => {
     expect(plan().workspace.changed).toEqual(["api", "web"]);
     expect(entries().map((e) => e.name)).toEqual(["api", "web"]);
     expect(entries().map((e) => e.mrTemplate)).toEqual([join(repo("api"), ".gitlab/merge_request_templates/Default.md"), null]);
-    expect(parsed().warnings.map((w: any) => w.message).join()).toContain("web");
+    expect(
+      parsed()
+        .warnings.map((w: any) => w.message)
+        .join(),
+    ).toContain("web");
   });
 
   it("each section's commit lands in its repository; the others have no branch and no commit", () => {
     const { branch } = parsed().build;
     const before = [git(root, "rev-parse", "HEAD"), git(repo("docs"), "rev-parse", "HEAD")];
-    for (const [n, name, file, title] of [[1, "api", "login.txt", "Endpoint"], [2, "web", "form.txt", "Form"]] as const) {
+    for (const [n, name, file, title] of [
+      [1, "api", "login.txt", "Endpoint"],
+      [2, "web", "form.txt", "Form"],
+    ] as const) {
       git(repo(name), "switch", "-q", "-c", branch);
       write(repo(name), file, `${file}\n`);
       git(repo(name), "add", "--", file);

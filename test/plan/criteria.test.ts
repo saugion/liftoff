@@ -10,7 +10,11 @@ describe("splitCriteria", () => {
     expect(splitCriteria("The user can reset the password\nby email.")).toEqual([{ id: "AC1", text: "The user can reset the password by email." }]);
   });
   it("one per top-level bullet, numbered in order, whatever the list marker", () => {
-    expect(splitCriteria("- a\n- b\n- c")).toEqual([{ id: "AC1", text: "a" }, { id: "AC2", text: "b" }, { id: "AC3", text: "c" }]);
+    expect(splitCriteria("- a\n- b\n- c")).toEqual([
+      { id: "AC1", text: "a" },
+      { id: "AC2", text: "b" },
+      { id: "AC3", text: "c" },
+    ]);
     expect(texts("* a\n* b")).toEqual(["a", "b"]);
     expect(texts("1. a\n2. b")).toEqual(["a", "b"]);
     expect(texts("# a\n# b")).toEqual(["a", "b"]);
@@ -25,7 +29,8 @@ describe("splitCriteria", () => {
     expect(texts("* a\n** nested\n* b")).toEqual(["a nested", "b"]);
   });
   it("Given/When/Then: one criterion per scenario, with or without a Scenario label", () => {
-    const gwt = "Scenario 1: expired\nGiven a link older than 24 hours\nWhen the user opens it\nThen an error is shown\n\nScenario 2: valid\nGiven a fresh link\nWhen the user opens it\nThen the form shows";
+    const gwt =
+      "Scenario 1: expired\nGiven a link older than 24 hours\nWhen the user opens it\nThen an error is shown\n\nScenario 2: valid\nGiven a fresh link\nWhen the user opens it\nThen the form shows";
     const r = splitCriteria(gwt);
     expect(r).toHaveLength(2);
     expect(r[0]!.text).toContain("older than 24 hours");

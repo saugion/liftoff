@@ -8,7 +8,12 @@ import { tempDir } from "../helpers.js";
 // A settings file LiftOff cannot read (comments, a trailing comma) belongs to a person: it is never written over.
 const ASSETS = join("plugin", "skills", "liftoff-init", "assets");
 const THEIRS = '// my settings\n{\n  "permissions": { "deny": ["Read(./secrets/**)"] },\n}\n';
-const proposals = { claudeSettings: { permissions: { deny: ["Edit(/brain/raw/**)"] } }, vscodeSettings: { "files.readonlyInclude": { "brain/raw/**": true } }, gitattributes: "brain/log merge=union", agentsMd: "x" };
+const proposals = {
+  claudeSettings: { permissions: { deny: ["Edit(/brain/raw/**)"] } },
+  vscodeSettings: { "files.readonlyInclude": { "brain/raw/**": true } },
+  gitattributes: "brain/log merge=union",
+  agentsMd: "x",
+};
 const put = (root: string, rel: string, text: string) => {
   mkdirSync(dirname(join(root, rel)), { recursive: true });
   writeFileSync(join(root, rel), text);
@@ -16,8 +21,17 @@ const put = (root: string, rel: string, text: string) => {
 const get = (root: string, rel: string) => readFileSync(join(root, rel), "utf8");
 const config = () => {
   const r = validateConfig({
-    liftoff: 1, plugin: { version: "0.6.0" }, project: { name: "x", kind: "new" }, agents: { targets: ["claude-code", "copilot"] },
-    tracker: { kind: "jira-dc", url: "https://jira.example.com", project: "PROJ", server: { version: "0.23.1", sslVerify: true, readOnly: false }, issueTypes: [{ name: "Story", template: "## Context\n", readingMap: { acceptanceCriteria: { heading: "Context" } } }] },
+    liftoff: 1,
+    plugin: { version: "0.6.0" },
+    project: { name: "x", kind: "new" },
+    agents: { targets: ["claude-code", "copilot"] },
+    tracker: {
+      kind: "jira-dc",
+      url: "https://jira.example.com",
+      project: "PROJ",
+      server: { version: "0.23.1", sslVerify: true, readOnly: false },
+      issueTypes: [{ name: "Story", template: "## Context\n", readingMap: { acceptanceCriteria: { heading: "Context" } } }],
+    },
   });
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
   return r.value;

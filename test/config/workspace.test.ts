@@ -17,7 +17,9 @@ describe("workspace", () => {
   it("MIN_WORKSPACE_PLUGIN is 0.8", () => expect(MIN_WORKSPACE_PLUGIN).toBe("0.8"));
 
   it("keeps the repositories left out, in the order written", () => {
-    expect(parse("workspace:\n  exclude: [legacy-tool, docs.site, 'old app', ..dots]\n").workspace).toEqual({ exclude: ["legacy-tool", "docs.site", "old app", "..dots"] });
+    expect(parse("workspace:\n  exclude: [legacy-tool, docs.site, 'old app', ..dots]\n").workspace).toEqual({
+      exclude: ["legacy-tool", "docs.site", "old app", "..dots"],
+    });
   });
 
   it("an empty section leaves nothing out", () => {

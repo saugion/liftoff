@@ -10,7 +10,10 @@ import { readConfigWithPin, readFailure } from "./read-config.js";
 import type { Handler, Outcome } from "./types.js";
 import { ROOT_REPOSITORY, workspaceInfo } from "./workspace.js";
 
-const fail = (code: "no-tracker" | "ticket-invalid" | "usage", message: string, exitCode: 1 | 2 = 1): Outcome => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
+const fail = (code: "no-tracker" | "ticket-invalid" | "usage", message: string, exitCode: 1 | 2 = 1): Outcome => ({
+  exitCode,
+  body: { ok: false, errors: [{ code, message }] },
+});
 
 const MAX_BYTES = 2_000_000;
 
@@ -36,7 +39,9 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
   if (!km) return fail("ticket-invalid", `'${ticket.key}' is not an issue key like ${tracker.project}-123`);
   const project = projectsOf(read.config).find((p) => p.project === km[1]);
   if (!project) {
-    const known = projectsOf(read.config).map((p) => p.project).join(", ");
+    const known = projectsOf(read.config)
+      .map((p) => p.project)
+      .join(", ");
     return fail("ticket-invalid", `${ticket.key} is not in a configured project (${known})`);
   }
 
@@ -44,16 +49,28 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
   const workspace = workspaceInfo(root, read.config);
   const reading = readWithMap(ticket, type);
   const warnings: { code: string; message: string }[] = [];
-  if (!type) warnings.push({ code: "unknown-issue-type", message: `issue type '${ticket.issueType}' is not in liftoff.yaml: read with defaults; the lead can add it with the Connect skill` });
-  if (reading.acceptanceCriteria.source === "none") warnings.push({ code: "no-acceptance-criteria", message: "no acceptance criteria found with the reading map: ask the engineer, do not invent them" });
+  if (!type)
+    warnings.push({
+      code: "unknown-issue-type",
+      message: `issue type '${ticket.issueType}' is not in liftoff.yaml: read with defaults; the lead can add it with the Connect skill`,
+    });
+  if (reading.acceptanceCriteria.source === "none")
+    warnings.push({ code: "no-acceptance-criteria", message: "no acceptance criteria found with the reading map: ask the engineer, do not invent them" });
   if (!ticket.description) warnings.push({ code: "empty-description", message: "the ticket has no description" });
-  if (project.stream && project.inherited) warnings.push({ code: "types-inherited", message: `stream ${project.stream.id} has no issue types of its own: read with the tracker's; its workflow may differ, ask the lead to learn them with the Connect skill` });
+  if (project.stream && project.inherited)
+    warnings.push({
+      code: "types-inherited",
+      message: `stream ${project.stream.id} has no issue types of its own: read with the tracker's; its workflow may differ, ask the lead to learn them with the Connect skill`,
+    });
   // The description as the MCP returned it; if Jira's markup hid the marker there, the rendered HTML still shows it.
   const fromText = openPoints(ticket.description);
   const open = fromText.length > 0 || !ticket.rendered ? fromText : openPoints(ticket.rendered);
   if (open.length > 0) {
     const where = [...new Set(open.map((o) => o.section || "(no section)"))].join(", ");
-    warnings.push({ code: "tbd-open-points", message: `the ticket still says _TBD_ in: ${where}. Settle each with the product owner before the outline; do not guess it and do not invent scope` });
+    warnings.push({
+      code: "tbd-open-points",
+      message: `the ticket still says _TBD_ in: ${where}. Settle each with the product owner before the outline; do not guess it and do not invent scope`,
+    });
   }
   const tpl = codeHost?.conventions.mrTemplate;
   // In a workspace a template usually lives in each repository; the root's serves those without one.
@@ -65,22 +82,36 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
     return { name, path, mrTemplate };
   });
   if (repositories === undefined) {
-    if (tpl && !existsSync(resolve(root, tpl))) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} does not exist in the repo: write a short summary and tell the engineer` });
+    if (tpl && !existsSync(resolve(root, tpl)))
+      warnings.push({
+        code: "mr-template-missing",
+        message: `the configured merge request template ${tpl} does not exist in the repo: write a short summary and tell the engineer`,
+      });
   } else {
     const without = tpl === undefined ? [] : repositories.filter((r) => r.mrTemplate === null).map((r) => r.name);
-    if (without.length > 0) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} is neither in these repositories nor in the root: ${without.join(", ")}. For one of them that the plan changes, write a short summary and tell the engineer` });
+    if (without.length > 0)
+      warnings.push({
+        code: "mr-template-missing",
+        message: `the configured merge request template ${tpl} is neither in these repositories nor in the root: ${without.join(", ")}. For one of them that the plan changes, write a short summary and tell the engineer`,
+      });
   }
   for (const id of reading.missing) warnings.push({ code: "field-missing", message: `field ${id} has no value on this ticket` });
 
   // Where Plan and Build read the project's brain: null unless the lead turned it on.
   const lessons = read.config.brain?.lessons;
-  const brain = read.config.brain && (({ dir, hot, index, personalHot }) => ({
-    dir, hot, index, personalHot, afterBuild: read.config.brain!.afterBuild,
-    // the living handbook: whether the lead turned it on (the skills then point at a page when they apply a practice)
-    handbook: read.config.brain!.handbook !== undefined,
-    // the lessons loop: null unless the lead turned it on inside the brain
-    lessons: lessons ? { capture: lessons.capture, promoteAfter: lessons.promoteAfter, metrics: lessons.metrics } : null,
-  }))(brainPaths(read.config.brain.dir));
+  const brain =
+    read.config.brain &&
+    (({ dir, hot, index, personalHot }) => ({
+      dir,
+      hot,
+      index,
+      personalHot,
+      afterBuild: read.config.brain!.afterBuild,
+      // the living handbook: whether the lead turned it on (the skills then point at a page when they apply a practice)
+      handbook: read.config.brain!.handbook !== undefined,
+      // the lessons loop: null unless the lead turned it on inside the brain
+      lessons: lessons ? { capture: lessons.capture, promoteAfter: lessons.promoteAfter, metrics: lessons.metrics } : null,
+    }))(brainPaths(read.config.brain.dir));
 
   const build = buildInfo(ticket, tracker, type, codeHost, realRoot);
 
@@ -91,13 +122,24 @@ export const parseTicketCommand: Handler = ({ root, file }) => {
       brain: brain ?? null,
       ...(workspace && { workspace }),
       practices: resolvedPractices(read.config),
-      ticket: { key: ticket.key, url: `${tracker.url}/browse/${ticket.key}`, summary: ticket.summary, issueType: ticket.issueType, ...(ticket.status && { status: ticket.status }), description: ticket.description },
+      ticket: {
+        key: ticket.key,
+        url: `${tracker.url}/browse/${ticket.key}`,
+        summary: ticket.summary,
+        issueType: ticket.issueType,
+        ...(ticket.status && { status: ticket.status }),
+        description: ticket.description,
+      },
       known: type !== undefined,
       stream: project.stream ? { id: project.stream.id, mode: project.stream.mode, module: project.stream.module ?? null, epics: project.stream.epics } : null,
       reading: { acceptanceCriteria: { ...reading.acceptanceCriteria, items: splitCriteria(reading.acceptanceCriteria.text) }, fields: reading.fields },
       openPoints: open,
       warnings,
-      build: { git: read.config.build?.git ?? "assisted", ...build, ...(repositories && { repositories: repositories.map((r) => repositoryBuild(build, ticket.key, realRoot!, r)) }) },
+      build: {
+        git: read.config.build?.git ?? "assisted",
+        ...build,
+        ...(repositories && { repositories: repositories.map((r) => repositoryBuild(build, ticket.key, realRoot!, r)) }),
+      },
     },
   };
 };

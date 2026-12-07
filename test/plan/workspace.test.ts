@@ -20,9 +20,16 @@ describe("which module is in which repository", () => {
   it("parse-ticket and plan report the repositories and each module's one", () => {
     const root = workspace({ rootRepo: true, extra: "workspace:\n  exclude: [web]\n" });
     const expected = {
-      repositories: [{ folder: "api", leftOut: false }, { folder: "web", leftOut: true }],
+      repositories: [
+        { folder: "api", leftOut: false },
+        { folder: "web", leftOut: true },
+      ],
       rootRepository: true,
-      modules: [{ id: "api", path: "api", repository: "api" }, { id: "web", path: "web/app", repository: "web" }, { id: "ops", path: "tools/ops", repository: "." }],
+      modules: [
+        { id: "api", path: "api", repository: "api" },
+        { id: "web", path: "web/app", repository: "web" },
+        { id: "ops", path: "tools/ops", repository: "." },
+      ],
     };
     expect(parse(root).workspace).toEqual(expected);
     expect(plan(root, ["Repository: api"]).body.workspace).toEqual({ ...expected, changed: ["api"] });
@@ -94,7 +101,11 @@ describe("Repository: in a plan section", () => {
 
   it("a section that names files of another repository is accepted, with a warning", () => {
     const root = workspace({ rootRepo: true });
-    const { body } = plan(root, ["Repository: api\nEdit `api/a.ts`, `web/README.md` and `tools/ops/run.sh`", "Repository: web\nEdit `web/app/b.ts`"], "--approve");
+    const { body } = plan(
+      root,
+      ["Repository: api\nEdit `api/a.ts`, `web/README.md` and `tools/ops/run.sh`", "Repository: web\nEdit `web/app/b.ts`"],
+      "--approve",
+    );
     expect(body.approvedValid).toBe(true);
     expect(body.warnings).toEqual([{ code: "repository-mismatch", message: expect.stringContaining('section 1 ("Part 1") is for api') }]);
     expect(body.warnings[0].message).toContain("web, .");

@@ -40,7 +40,12 @@ export const brainCheck: Handler = ({ root }) => {
         moduleIds: (modules?.items ?? []).map((m) => m.id),
         today: today(),
         context: brain.handbook.context,
-        instructionFiles: ["CLAUDE.md", "AGENTS.md", ...(modules?.items ?? []).map((m) => `${m.path.replace(/\/+$/, "")}/AGENTS.md`), read.config.constraints?.file ?? "CONSTRAINTS.md"],
+        instructionFiles: [
+          "CLAUDE.md",
+          "AGENTS.md",
+          ...(modules?.items ?? []).map((m) => `${m.path.replace(/\/+$/, "")}/AGENTS.md`),
+          read.config.constraints?.file ?? "CONSTRAINTS.md",
+        ],
       },
     }),
   });

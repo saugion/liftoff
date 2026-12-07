@@ -19,7 +19,8 @@ export const lessonList: Handler = ({ root }) => {
   if (!settings) return lessonFail("no-lessons", NO_LESSONS);
   const realRoot = resolveReal(root);
   const problem = lessonsProblem(realRoot);
-  if (problem) return lessonFail("lessons-block-invalid", `${problem} is or goes through a symlink: the lessons must be plain files inside the repo`, { file: problem });
+  if (problem)
+    return lessonFail("lessons-block-invalid", `${problem} is or goes through a symlink: the lessons must be plain files inside the repo`, { file: problem });
 
   const warnings: { code: string; file: string; message: string; line?: number }[] = [];
   // the files that may hold a team block: the root and module AGENTS.md, the constraints file
@@ -33,10 +34,14 @@ export const lessonList: Handler = ({ root }) => {
   for (const file of candidates) {
     const abs = join(realRoot, file);
     if (!existsSync(abs)) continue;
-    if (lstatSync(abs).isSymbolicLink()) { warnings.push({ code: "lessons-block-invalid", file, message: "a symlink: its lessons block is not read" }); continue; }
+    if (lstatSync(abs).isSymbolicLink()) {
+      warnings.push({ code: "lessons-block-invalid", file, message: "a symlink: its lessons block is not read" });
+      continue;
+    }
     const block = parseBlock(readFileSync(abs, "utf8"));
     for (const e of block.errors) warnings.push({ code: "lessons-block-invalid", file, message: e.message, line: e.line });
-    for (const r of block.rules) shared.push({ file, key: r.key, rule: r.rule, since: r.since, reviewDue: daysBetween(r.since, date) > settings.reviewAfterDays });
+    for (const r of block.rules)
+      shared.push({ file, key: r.key, rule: r.rule, since: r.since, reviewDue: daysBetween(r.since, date) > settings.reviewAfterDays });
   }
   const inBlock = new Set(shared.map((s) => s.key));
 
@@ -45,10 +50,17 @@ export const lessonList: Handler = ({ root }) => {
   const items = lessons.map((l) => {
     const promoted = inBlock.has(l.key);
     return {
-      key: l.key, rule: l.rule, kind: l.kind, target: l.target, module: l.module ?? null,
+      key: l.key,
+      rule: l.rule,
+      kind: l.kind,
+      target: l.target,
+      module: l.module ?? null,
       status: promoted ? "promoted" : l.status,
-      count: countOf(l.occurrences), ready: !promoted && isReady(l, settings.promoteAfter), tainted: l.tainted,
-      similar: similarTo(l, lessons), path: `${LESSONS_DIR}/${l.key}.md`,
+      count: countOf(l.occurrences),
+      ready: !promoted && isReady(l, settings.promoteAfter),
+      tainted: l.tainted,
+      similar: similarTo(l, lessons),
+      path: `${LESSONS_DIR}/${l.key}.md`,
     };
   });
   return { exitCode: 0, body: { ok: true, lessons: items, shared, ready: items.filter((i) => i.ready).map((i) => i.key), warnings } };

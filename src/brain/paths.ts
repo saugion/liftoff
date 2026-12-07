@@ -17,7 +17,11 @@ export interface BrainPaths {
 }
 
 // `brain.dir` as the config validated it ("brain", "docs/brain/", "./brain"): one clean relative path.
-export const cleanDir = (dir: string): string => dir.split(/[\\/]/).filter((s) => s !== "" && s !== ".").join("/");
+export const cleanDir = (dir: string): string =>
+  dir
+    .split(/[\\/]/)
+    .filter((s) => s !== "" && s !== ".")
+    .join("/");
 
 export function brainPaths(dirSetting: string): BrainPaths {
   const dir = cleanDir(dirSetting);

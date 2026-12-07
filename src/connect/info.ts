@@ -38,8 +38,7 @@ export function buildInfo(config: Config, installedVersion: string) {
     envCheck: `[ -n "$(printenv ${TOKEN_ENV})" ]`,
     keychain: keychainCommands(tracker),
     preflight: preflight(tracker),
-    createToken:
-      "In Jira: your profile, Personal Access Tokens, Create token (an admin may have to enable personal access tokens).",
+    createToken: "In Jira: your profile, Personal Access Tokens, Create token (an admin may have to enable personal access tokens).",
   };
 
   const prerequisites = [

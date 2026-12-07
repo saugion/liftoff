@@ -33,7 +33,10 @@ beforeAll(async () => {
   git(root, "commit", "-qm", "init");
   git(root, "push", "-q", "-u", "origin", "main");
 });
-afterAll(async () => { mcp?.close(); await jira.close(); });
+afterAll(async () => {
+  mcp?.close();
+  await jira.close();
+});
 
 describe("1. the teammate sequence after a lead adds Connect", () => {
   it("v1 repo is ok; the lead's connector edit needs apply (plugin pin and tracker changed); render brings it back to ok", () => {
@@ -69,13 +72,23 @@ describe("2. Plan", () => {
     const p = liftoff(root, ["parse-ticket", "--file", ".liftoff/tmp/PROJ-123.json"]);
     expect(p.status, p.stderr + JSON.stringify(p.body)).toBe(0);
     expect(p.body.ticket).toMatchObject({ key: "PROJ-123", summary: "Add login", issueType: "Story", status: "To Do" });
-    expect(p.body.reading.acceptanceCriteria).toMatchObject({ source: "heading", text: "* valid credentials open the dashboard\n* a wrong password is refused", items: [{ id: "AC1", text: "valid credentials open the dashboard" }, { id: "AC2", text: "a wrong password is refused" }] });
+    expect(p.body.reading.acceptanceCriteria).toMatchObject({
+      source: "heading",
+      text: "* valid credentials open the dashboard\n* a wrong password is refused",
+      items: [
+        { id: "AC1", text: "valid credentials open the dashboard" },
+        { id: "AC2", text: "a wrong password is refused" },
+      ],
+    });
     expect(p.body.reading.fields).toEqual([{ id: "customfield_10016", label: "Story points", value: "5" }]);
     expect(p.body.warnings).toEqual([]);
     expect(p.body.build).toMatchObject({ branch: "feature/PROJ-123-add-login", title: "PROJ-123: Add login", targetBranch: "main" });
   });
   it("a bug is read through its criteria field, an epic is read with defaults and a warning", async () => {
-    for (const [key, expected] of [["PROJ-124", { source: "field", text: "no crash on an empty cart; a message is shown" }], ["PROJ-125", { source: "none", text: "" }]] as const) {
+    for (const [key, expected] of [
+      ["PROJ-124", { source: "field", text: "no crash on an empty cart; a message is shown" }],
+      ["PROJ-125", { source: "none", text: "" }],
+    ] as const) {
       write(root, `.liftoff/tmp/${key}.json`, JSON.stringify((await mcp.call("jira_get_issue", { issue_key: key })).json));
       const p = liftoff(root, ["parse-ticket", "--file", `.liftoff/tmp/${key}.json`]);
       expect(p.body.reading.acceptanceCriteria).toMatchObject(expected);
@@ -84,7 +97,11 @@ describe("2. Plan", () => {
   });
   it("writes the plan, validates it, approves it once; nothing leaves the machine", () => {
     const writes = jira.requests.filter((r) => r.method !== "GET").length;
-    write(root, ".liftoff/plans/PROJ-123.md", `---\nticket: PROJ-123\nstatus: draft\n---\n# Plan: PROJ-123 Add login\n\n## 1. Login endpoint\n- [ ] create backend/login.txt\n- [ ] run check.sh\n\n## 2. Wire the form\n- [ ] create frontend/form.txt\n`);
+    write(
+      root,
+      ".liftoff/plans/PROJ-123.md",
+      `---\nticket: PROJ-123\nstatus: draft\n---\n# Plan: PROJ-123 Add login\n\n## 1. Login endpoint\n- [ ] create backend/login.txt\n- [ ] run check.sh\n\n## 2. Wire the form\n- [ ] create frontend/form.txt\n`,
+    );
     expect(liftoff(root, ["plan", "--key", "PROJ-123"]).body).toMatchObject({ status: "draft", approvedValid: false, total: 3 });
     expect(liftoff(root, ["plan", "--key", "PROJ-123", "--approve"]).body).toMatchObject({ status: "approved", approvedValid: true });
     expect(jira.requests.filter((r) => r.method !== "GET").length).toBe(writes);
@@ -116,10 +133,12 @@ describe("3. Build", () => {
     write(root, "backend/login.txt", "login\n");
     expect(sh("sh check.sh", root, env).status).toBe(0);
     writeFileSync(plan, readFileSync(plan, "utf8").replace(/- \[ \] (create backend|run check)/g, "- [x] $1"));
-    git(root, "add", "-A"); git(root, "commit", "-qm", "PROJ-123: Login endpoint");
+    git(root, "add", "-A");
+    git(root, "commit", "-qm", "PROJ-123: Login endpoint");
     write(root, "frontend/form.txt", "form\n");
     writeFileSync(plan, readFileSync(plan, "utf8").replace("- [ ] create frontend", "- [x] create frontend"));
-    git(root, "add", "-A"); git(root, "commit", "-qm", "PROJ-123: Wire the form");
+    git(root, "add", "-A");
+    git(root, "commit", "-qm", "PROJ-123: Wire the form");
     expect(liftoff(root, ["plan", "--key", key]).body).toMatchObject({ approvedValid: true, stale: false, done: 3, total: 3 });
     expect(git(root, "rev-list", "--count", "main..HEAD")).toBe("2");
   });
@@ -133,8 +152,29 @@ describe("3. Build", () => {
     const r = sh(build().mrCreate, root, env);
     expect(r.status, r.stderr).toBe(0);
     expect(r.stdout.trim()).toBe("https://gitlab.company.local/acme/billing/-/merge_requests/7");
-    const calls = readFileSync(env.FAKE_GLAB_LOG!, "utf8").split("---\n").filter(Boolean).map((c) => c.trim().split("\n"));
-    expect(calls).toEqual([[ "mr", "create", "--source-branch", "feature/PROJ-123-add-login", "--target-branch", "main", "--title", "PROJ-123: Add login", "--description-file", ".liftoff/plans/PROJ-123.mr.md", "--label", "backend", "--reviewer", "alice", "--yes" ]]);
+    const calls = readFileSync(env.FAKE_GLAB_LOG!, "utf8")
+      .split("---\n")
+      .filter(Boolean)
+      .map((c) => c.trim().split("\n"));
+    expect(calls).toEqual([
+      [
+        "mr",
+        "create",
+        "--source-branch",
+        "feature/PROJ-123-add-login",
+        "--target-branch",
+        "main",
+        "--title",
+        "PROJ-123: Add login",
+        "--description-file",
+        ".liftoff/plans/PROJ-123.mr.md",
+        "--label",
+        "backend",
+        "--reviewer",
+        "alice",
+        "--yes",
+      ],
+    ]);
     expect(readFileSync(env.FAKE_GLAB_LOG + ".description", "utf8")).toContain("## How to test");
   });
   it("the result: branch with two commits on the remote, main untouched, tree clean, and Jira received no write at all", () => {
@@ -155,7 +195,10 @@ describe("4. the lead chooses manual git: it is a required team rule", () => {
     const before = liftoff(root, ["parse-ticket", "--file", ".liftoff/tmp/PROJ-123.json"]).body.build;
     expect(before.git).toBe("assisted");
     const cfg = readFileSync(join(root, "liftoff.yaml"), "utf8");
-    writeFileSync(join(root, "liftoff.yaml"), cfg.replace('plugin: { version: "0.2" }', 'plugin: { version: "0.3" }') + "build:\n  required: true\n  git: manual\n");
+    writeFileSync(
+      join(root, "liftoff.yaml"),
+      cfg.replace('plugin: { version: "0.2" }', 'plugin: { version: "0.3" }') + "build:\n  required: true\n  git: manual\n",
+    );
     expect(liftoff(root, ["validate"]).status).toBe(0);
     const c = liftoff(root, ["check-config"]);
     expect(c.body.status).toBe("blocked");

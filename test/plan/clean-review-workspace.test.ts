@@ -20,7 +20,9 @@ const BOTH = ["Repository: api", "Repository: web", "Repository: none"];
 describe("clean-review in a workspace", () => {
   it("reads one result for each repository the plan changes; met by one yes and no no", () => {
     const { exitCode, body } = setup(BOTH, {
-      "clean-review-PROJ-1.api.json": verdict({ AC1: "yes", AC2: "unclear" }, [{ id: "F1", kind: "untested", severity: "should", file: "a.ts", line: 1, text: "no test" }]),
+      "clean-review-PROJ-1.api.json": verdict({ AC1: "yes", AC2: "unclear" }, [
+        { id: "F1", kind: "untested", severity: "should", file: "a.ts", line: 1, text: "no test" },
+      ]),
       "clean-review-PROJ-1.web.json": verdict({ AC1: "unclear", AC2: "yes" }),
     });
     expect(exitCode).toBe(0);

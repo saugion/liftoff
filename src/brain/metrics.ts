@@ -12,7 +12,10 @@ export { metricsOn } from "../config/practices.js";
 
 const h8 = (s: string): string => createHash("sha256").update(s).digest("hex").slice(0, 8);
 
-export interface SectionHash { title: string; body: string }
+export interface SectionHash {
+  title: string;
+  body: string;
+}
 // Per section of a plan body: a hash of its title and one of its content (checkbox state and Note: lines are progress,
 // not content, as for the plan's own approval hash).
 export function sectionHashes(body: string): SectionHash[] {
@@ -36,10 +39,35 @@ export const draftFile = (key: string): string => `${METRICS_DIR}/drafts/${key}.
 const eventFile = (date: string): string => `${METRICS_DIR}/${date.slice(0, 7)}.jsonl`;
 
 export type MetricEvent =
-  | { e: "plan-approved"; t: string; key: string; sections: number; changed: number; added: number; removed: number; approval: number; afterBuildStart: boolean; brainPages: number; lessonRules: number }
+  | {
+      e: "plan-approved";
+      t: string;
+      key: string;
+      sections: number;
+      changed: number;
+      added: number;
+      removed: number;
+      approval: number;
+      afterBuildStart: boolean;
+      brainPages: number;
+      lessonRules: number;
+    }
   | { e: "correction"; t: string; key: string; skill: string; kind: string; brainPages: number; lessonRules: number }
   // The PO's review of a ticket batch (Ticket skill). No key, no text: counts only. `h` makes it once per batch.
-  | { e: "ticket-reviewed"; t: string; h: string; mode: "on" | "nudge"; tickets: number; questionsAsked: number; questionsAnswered: number; assumptions: number; confirmed: number; changed: number; dropped: number; noEditApproval: boolean };
+  | {
+      e: "ticket-reviewed";
+      t: string;
+      h: string;
+      mode: "on" | "nudge";
+      tickets: number;
+      questionsAsked: number;
+      questionsAnswered: number;
+      assumptions: number;
+      confirmed: number;
+      changed: number;
+      dropped: number;
+      noEditApproval: boolean;
+    };
 
 export function appendEvent(realRoot: string, event: MetricEvent): void {
   const file = join(realRoot, eventFile(event.t));
@@ -51,7 +79,9 @@ export function readEvents(realRoot: string): MetricEvent[] {
   const dir = join(realRoot, METRICS_DIR);
   if (!existsSync(dir)) return [];
   const events: MetricEvent[] = [];
-  for (const n of readdirSync(dir).filter((f) => f.endsWith(".jsonl")).sort()) {
+  for (const n of readdirSync(dir)
+    .filter((f) => f.endsWith(".jsonl"))
+    .sort()) {
     for (const line of readFileSync(join(dir, n), "utf8").split("\n")) {
       if (line.trim() === "") continue;
       try {
@@ -68,8 +98,15 @@ export function readEvents(realRoot: string): MetricEvent[] {
 // Wiki pages and team-block rules right now: the "with / without brain" split of one repo over time.
 export function brainSize(realRoot: string, config: Config): { brainPages: number; lessonRules: number } {
   const wiki = join(realRoot, (config.brain?.dir ?? "brain").replace(/\/+$/, ""), "wiki");
-  const pages = (d: string): number => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? pages(join(d, e.name)) : e.name.endsWith(".md") ? 1 : 0), 0) : 0);
-  const files = ["AGENTS.md", ...(config.modules?.items ?? []).map((m) => `${m.path.replace(/\/+$/, "")}/AGENTS.md`), config.constraints?.file ?? "CONSTRAINTS.md"];
+  const pages = (d: string): number =>
+    existsSync(d)
+      ? readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? pages(join(d, e.name)) : e.name.endsWith(".md") ? 1 : 0), 0)
+      : 0;
+  const files = [
+    "AGENTS.md",
+    ...(config.modules?.items ?? []).map((m) => `${m.path.replace(/\/+$/, "")}/AGENTS.md`),
+    config.constraints?.file ?? "CONSTRAINTS.md",
+  ];
   let lessonRules = 0;
   for (const f of files) if (existsSync(join(realRoot, f))) lessonRules += parseBlock(readFileSync(join(realRoot, f), "utf8")).rules.length;
   return { brainPages: pages(wiki), lessonRules };
@@ -88,7 +125,11 @@ export interface BucketSummary {
   correctionsByKind: Record<string, number>;
   notesPerTicket: number;
 }
-export interface MonthSummary { month: string; empty: BucketSummary | null; brain: BucketSummary | null }
+export interface MonthSummary {
+  month: string;
+  empty: BucketSummary | null;
+  brain: BucketSummary | null;
+}
 
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
@@ -143,9 +184,17 @@ export function summarizeTicketReviews(events: MetricEvent[]): TicketReviewSumma
     const sum = (f: (e: (typeof m)[number]) => number) => m.reduce((n, e) => n + f(e), 0);
     const noEdit = m.filter((e) => e.noEditApproval).length;
     return {
-      month, batches: m.length, tickets: sum((e) => e.tickets), questionsAsked: sum((e) => e.questionsAsked), questionsAnswered: sum((e) => e.questionsAnswered),
-      assumptions: sum((e) => e.assumptions), confirmed: sum((e) => e.confirmed), changed: sum((e) => e.changed), dropped: sum((e) => e.dropped),
-      noEditApprovals: noEdit, noEditShare: m.length === 0 ? 0 : round2(noEdit / m.length),
+      month,
+      batches: m.length,
+      tickets: sum((e) => e.tickets),
+      questionsAsked: sum((e) => e.questionsAsked),
+      questionsAnswered: sum((e) => e.questionsAnswered),
+      assumptions: sum((e) => e.assumptions),
+      confirmed: sum((e) => e.confirmed),
+      changed: sum((e) => e.changed),
+      dropped: sum((e) => e.dropped),
+      noEditApprovals: noEdit,
+      noEditShare: m.length === 0 ? 0 : round2(noEdit / m.length),
     };
   });
 }

@@ -6,7 +6,10 @@ import { type RenderedFile, renderAgentFiles } from "../../src/render/index.js";
 export const GOLDEN_VERSION = "0.1.0";
 const ROOT = join(import.meta.dirname, "..", "fixtures", "render");
 
-export const cases = (): string[] => readdirSync(ROOT).filter((n) => statSync(join(ROOT, n)).isDirectory()).sort();
+export const cases = (): string[] =>
+  readdirSync(ROOT)
+    .filter((n) => statSync(join(ROOT, n)).isDirectory())
+    .sort();
 
 export function loadConfig(name: string): Config {
   const r = readConfig(join(ROOT, name, "liftoff.yaml"));
@@ -22,7 +25,13 @@ export function expectedFiles(name: string): Record<string, string> {
     for (const entry of readdirSync(d)) {
       const p = join(d, entry);
       if (statSync(p).isDirectory()) walk(p);
-      else out[relative(dir, p).replace(/\.expected$/, "").split("\\").join("/")] = readFileSync(p, "utf8");
+      else
+        out[
+          relative(dir, p)
+            .replace(/\.expected$/, "")
+            .split("\\")
+            .join("/")
+        ] = readFileSync(p, "utf8");
     }
   };
   walk(dir);

@@ -15,7 +15,11 @@ afterAll(async () => {
 async function changeReview(name: string, pin: string) {
   const root = join(dir, name);
   write(root, "liftoff.yaml", `liftoff: 1\nplugin:\n  version: "${pin}"\nproject:\n  name: app\n  kind: existing\nagents:\n  targets: [claude-code]\n`);
-  const ui = await startUi({ root, page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"), assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets") });
+  const ui = await startUi({
+    root,
+    page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"),
+    assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets"),
+  });
   servers.push(ui);
   const p = await openPanel(join(ROOT, "ui", "page.html"), ui.url);
   await p.press('data-s="7"');
