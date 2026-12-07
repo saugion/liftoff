@@ -11,7 +11,14 @@ describe("what a teammate is told after Init, and how the Jira token is kept", (
   });
   it("the token lives in an environment variable or the Keychain, nowhere else, and Connect never takes it", () => {
     const connect = skill("liftoff-connect");
-    for (const x of ["an environment variable or the Keychain", "`LIFTOFF_JIRA_TOKEN` environment variable", "restarts the agent", "You never see the token", "that is a different problem"]) expect(connect, x).toContain(x);
+    for (const x of [
+      "an environment variable or the Keychain",
+      "`LIFTOFF_JIRA_TOKEN` environment variable",
+      "restarts the agent",
+      "You never see the token",
+      "that is a different problem",
+    ])
+      expect(connect, x).toContain(x);
     expect(connect).not.toMatch(/openssl|add-trusted-cert|NODE_EXTRA_CA_CERTS|\.liftoff\/ca/);
   });
   it("Connect knows the three homes of GitHub Copilot", () => {

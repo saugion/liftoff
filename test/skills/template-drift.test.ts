@@ -6,7 +6,8 @@ import { parseConfig } from "../../src/config/index.js";
 const SKILL = join(import.meta.dirname, "..", "..", "plugin", "skills", "liftoff-init");
 const asset = (name: string) => readFileSync(join(SKILL, "assets", name), "utf8");
 
-const fill = (template: string, values: Record<string, string>) => template.replace(/\{\{([A-Z_]+)\}\}/g, (_m, key: string) => values[key] ?? `<<MISSING ${key}>>`);
+const fill = (template: string, values: Record<string, string>) =>
+  template.replace(/\{\{([A-Z_]+)\}\}/g, (_m, key: string) => values[key] ?? `<<MISSING ${key}>>`);
 
 // What the skill substitutes into liftoff-yaml-template.yaml (the placeholder table in the Init skill, step 5).
 const SAMPLE = {
@@ -35,7 +36,12 @@ describe("liftoff-yaml-template.yaml cannot drift from the schema", () => {
       project: { name: "acme-billing", kind: "new" },
       agents: { targets: ["claude-code", "copilot"] },
       stack: { languages: ["typescript"], frameworks: ["nestjs"] },
-      modules: { items: [{ id: "api", path: "src/api", description: "HTTP layer" }, { id: "web", path: "apps/web" }] },
+      modules: {
+        items: [
+          { id: "api", path: "src/api", description: "HTTP layer" },
+          { id: "web", path: "apps/web" },
+        ],
+      },
       constraints: { required: true, file: "CONSTRAINTS.md" },
       build: { git: "manual", required: true },
     });
@@ -131,7 +137,15 @@ describe("the constraints template and the references", () => {
 
 describe("the Init skill covers what the first real-agent run had to guess", () => {
   const body = readFileSync(join(SKILL, "SKILL.md"), "utf8").replace(/\s+/g, " ");
-  it.each(["propose adding the heading as an additive diff", "will not nag", "test -L", "columns Module, Path, Stack, Description", "must install it by hand", "each tagged with its module", "when the stack has one that is not set up yet"])("says: %s", (x) => {
+  it.each([
+    "propose adding the heading as an additive diff",
+    "will not nag",
+    "test -L",
+    "columns Module, Path, Stack, Description",
+    "must install it by hand",
+    "each tagged with its module",
+    "when the stack has one that is not set up yet",
+  ])("says: %s", (x) => {
     expect(body).toContain(x);
   });
 });

@@ -15,7 +15,12 @@ beforeAll(async () => {
   Object.defineProperty(process, "platform", { value: "linux" });
   delete process.env.LIFTOFF_JIRA_TOKEN;
   write(dir, "api/package.json", JSON.stringify({ name: "api" }));
-  ui = await startUi({ root: dir, page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"), wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"), assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets") });
+  ui = await startUi({
+    root: dir,
+    page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"),
+    wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"),
+    assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets"),
+  });
 });
 afterAll(async () => {
   Object.defineProperty(process, "platform", real);

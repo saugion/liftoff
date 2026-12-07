@@ -12,7 +12,11 @@ import { checkRepositories } from "./repository-check.js";
 import type { Handler, Outcome } from "./types.js";
 import { ROOT_REPOSITORY, workspaceInfo } from "./workspace.js";
 
-const fail = (code: "usage" | "clean-review-missing" | "clean-review-invalid" | "plan-missing" | "plan-invalid", message: string, exitCode: 1 | 2 = 1): Outcome => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
+const fail = (
+  code: "usage" | "clean-review-missing" | "clean-review-invalid" | "plan-missing" | "plan-invalid",
+  message: string,
+  exitCode: 1 | 2 = 1,
+): Outcome => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
 
 type Loaded = { raw: unknown } | { code: "clean-review-missing" | "clean-review-invalid"; message: string };
 
@@ -28,7 +32,8 @@ function load(realRoot: string, rel: string): Loaded {
 }
 
 // In a workspace the configuration repository ('.') keeps the plain name; every other one adds its folder.
-const resultFile = (key: string, repository?: string) => `.liftoff/tmp/clean-review-${key}${repository === undefined || repository === ROOT_REPOSITORY ? "" : `.${repository}`}.json`;
+const resultFile = (key: string, repository?: string) =>
+  `.liftoff/tmp/clean-review-${key}${repository === undefined || repository === ROOT_REPOSITORY ? "" : `.${repository}`}.json`;
 
 // The ticket's criteria, when its saved JSON is there: every one needs a verdict.
 function ticketCriteria(realRoot: string, key: string, config: Config): string[] | undefined {

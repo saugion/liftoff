@@ -11,11 +11,13 @@ import type { Handler } from "./types.js";
 
 // Every .md under the wiki folder, as a path relative to it. Symlinks were refused before this runs.
 function wikiPages(wikiAbs: string, prefix = ""): IndexPage[] {
-  return readdirSync(join(wikiAbs, prefix)).sort().flatMap((name) => {
-    const rel = prefix === "" ? name : `${prefix}/${name}`;
-    if (lstatSync(join(wikiAbs, rel)).isDirectory()) return wikiPages(wikiAbs, rel);
-    return name.endsWith(".md") ? [{ path: rel, text: readFileSync(join(wikiAbs, rel), "utf8") }] : [];
-  });
+  return readdirSync(join(wikiAbs, prefix))
+    .sort()
+    .flatMap((name) => {
+      const rel = prefix === "" ? name : `${prefix}/${name}`;
+      if (lstatSync(join(wikiAbs, rel)).isDirectory()) return wikiPages(wikiAbs, rel);
+      return name.endsWith(".md") ? [{ path: rel, text: readFileSync(join(wikiAbs, rel), "utf8") }] : [];
+    });
 }
 
 // Builds index.md from the pages' front matter; with --write writes it only when it changed.
@@ -39,7 +41,12 @@ const buildBrainIndex: Handler = ({ root, write }) => {
   if (read.config.brain.handbook) {
     const hp = handbookPaths(read.config.brain.dir);
     const dirAbs = join(realRoot, hp.dir);
-    const pages = existsSync(dirAbs) ? readdirSync(dirAbs).sort().filter((n) => n.endsWith(".md") && n !== "index.md").map((n) => ({ id: n.slice(0, -3), text: readFileSync(join(dirAbs, n), "utf8") })) : [];
+    const pages = existsSync(dirAbs)
+      ? readdirSync(dirAbs)
+          .sort()
+          .filter((n) => n.endsWith(".md") && n !== "index.md")
+          .map((n) => ({ id: n.slice(0, -3), text: readFileSync(join(dirAbs, n), "utf8") }))
+      : [];
     const built = buildHandbookIndex(pages);
     const hfile = join(realRoot, hp.index);
     const hchanged = existsSync(dirAbs) && (!existsSync(hfile) || readFileSync(hfile, "utf8") !== built.content);

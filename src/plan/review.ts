@@ -6,7 +6,10 @@ import { secretGuard } from "../config/secrets.js";
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => v !== null && typeof v === "object" && !Array.isArray(v);
 
-export interface Issue { code: string; message: string }
+export interface Issue {
+  code: string;
+  message: string;
+}
 
 export const TBD = "_TBD_";
 export type PoField = "why" | "outOfScope";
@@ -38,14 +41,15 @@ export interface PoCheck {
 // `po` is what the person said, copied as given: { why, outOfScope }. A question the type asks and the person did not
 // answer (absent, blank or `_TBD_`) is a warning, never a guess: the ticket can still be created and Plan stops on it.
 export function checkPo(po: unknown, typeName: string | undefined, description: string | undefined, mode: "on" | "nudge" | "off" = "on"): PoCheck {
-  const errors: Issue[] = [], warnings: Issue[] = [];
+  const errors: Issue[] = [],
+    warnings: Issue[] = [];
   const status: Record<PoField, PoStatus> = { why: "not-asked", outOfScope: "not-asked" };
   const texts: string[] = [];
   const want = asked(typeName);
   let given: Json = {};
   if (po !== undefined) {
     if (!isObj(po) || Object.keys(po).some((k) => !PO_FIELDS.includes(k as PoField) || typeof po[k] !== "string")) {
-      errors.push({ code: "bad-po", message: "po must be an object with the person's own words as strings: { \"why\": \"...\", \"outOfScope\": \"...\" }" });
+      errors.push({ code: "bad-po", message: 'po must be an object with the person\'s own words as strings: { "why": "...", "outOfScope": "..." }' });
     } else given = po;
   }
   for (const f of PO_FIELDS) {
@@ -59,11 +63,17 @@ export function checkPo(po: unknown, typeName: string | undefined, description: 
       status[f] = "answered";
       texts.push(text);
       if (description !== undefined && !norm(description).includes(norm(text))) {
-        warnings.push({ code: "po-text-not-in-description", message: `the person's words for '${LABEL[f]}' are not in the description: put them in, as said (only the format may change)` });
+        warnings.push({
+          code: "po-text-not-in-description",
+          message: `the person's words for '${LABEL[f]}' are not in the description: put them in, as said (only the format may change)`,
+        });
       }
     } else if (want[f]) {
       status[f] = "missing";
-      warnings.push({ code: "po-decision-missing", message: `no answer from the person for '${LABEL[f]}': leave the section as ${TBD}, never fill it with a guess; Plan will stop on it` });
+      warnings.push({
+        code: "po-decision-missing",
+        message: `no answer from the person for '${LABEL[f]}': leave the section as ${TBD}, never fill it with a guess; Plan will stop on it`,
+      });
     }
   }
   return { errors, warnings, status, texts };
@@ -90,13 +100,31 @@ const REF = /^#(\d+)$/;
 export function checkReview(raw: unknown, descriptions: (string | undefined)[]): ReviewReport {
   const empty = { total: 0, confirmed: 0, changed: 0, dropped: 0, unanswered: 0 };
   if (raw === undefined) {
-    return { provided: false, ok: false, errors: [{ code: "review-missing", message: "no review file: list what you added on your own as assumptions, take the person's answer to each one, and pass the file with --review" }], warnings: [], assumptions: empty };
+    return {
+      provided: false,
+      ok: false,
+      errors: [
+        {
+          code: "review-missing",
+          message: "no review file: list what you added on your own as assumptions, take the person's answer to each one, and pass the file with --review",
+        },
+      ],
+      warnings: [],
+      assumptions: empty,
+    };
   }
-  const errors: ReviewReport["errors"] = [], warnings: ReviewReport["warnings"] = [];
+  const errors: ReviewReport["errors"] = [],
+    warnings: ReviewReport["warnings"] = [];
   const counts = { ...empty };
   const entries = isObj(raw) && Array.isArray(raw.tickets) ? raw.tickets : undefined;
   if (!entries) {
-    return { provided: true, ok: false, errors: [{ code: "review-invalid", message: "the review file must be { \"tickets\": [ { \"ref\": \"#0\", \"assumptions\": [ ... ] } ] }" }], warnings, assumptions: counts };
+    return {
+      provided: true,
+      ok: false,
+      errors: [{ code: "review-invalid", message: 'the review file must be { "tickets": [ { "ref": "#0", "assumptions": [ ... ] } ] }' }],
+      warnings,
+      assumptions: counts,
+    };
   }
   const seen = new Set<number>();
   entries.forEach((e, i) => {
@@ -136,14 +164,22 @@ export function checkReview(raw: unknown, descriptions: (string | undefined)[]):
       if (answer === "changed" && final === "") at("assumption-invalid", `${label} is changed: give the text the person wants in final`, n);
       if (description === undefined) continue;
       const present = (s: string) => norm(description).includes(norm(s));
-      if (answer === "confirmed" && !present(a.text)) warnings.push({ code: "assumption-not-in-description", message: `${label} is confirmed but its text is not in the description`, ticket: n });
-      if (answer === "changed" && final !== "" && !present(final)) warnings.push({ code: "assumption-not-in-description", message: `${label} is changed but the new text is not in the description`, ticket: n });
-      if (answer === "dropped" && present(a.text)) warnings.push({ code: "assumption-still-in-description", message: `${label} was dropped but its text is still in the description`, ticket: n });
+      if (answer === "confirmed" && !present(a.text))
+        warnings.push({ code: "assumption-not-in-description", message: `${label} is confirmed but its text is not in the description`, ticket: n });
+      if (answer === "changed" && final !== "" && !present(final))
+        warnings.push({ code: "assumption-not-in-description", message: `${label} is changed but the new text is not in the description`, ticket: n });
+      if (answer === "dropped" && present(a.text))
+        warnings.push({ code: "assumption-still-in-description", message: `${label} was dropped but its text is still in the description`, ticket: n });
     }
     if (secretGuard({ assumptions: e.assumptions }).length > 0) at("credential-like", `${e.ref}: an assumption looks like a credential`, n);
   });
   descriptions.forEach((_d, n) => {
-    if (!seen.has(n)) errors.push({ code: "review-ticket-missing", message: `ticket #${n} has no entry in the review file (an entry with an empty assumptions list is fine)`, ticket: n });
+    if (!seen.has(n))
+      errors.push({
+        code: "review-ticket-missing",
+        message: `ticket #${n} has no entry in the review file (an entry with an empty assumptions list is fine)`,
+        ticket: n,
+      });
   });
   return { provided: true, ok: errors.length === 0, errors, warnings, assumptions: counts };
 }

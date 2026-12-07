@@ -106,7 +106,10 @@ describe("liftoff render: idempotent", () => {
 describe("liftoff render: AGENTS.md preflight (nothing is written before it passes)", () => {
   const untouched = (dir: string) => {
     expect(existsSync(join(dir, ".liftoff")), ".liftoff created").toBe(false);
-    expect(list(dir).filter((p) => /CLAUDE\.md$|copilot-instructions\.md$/.test(p)), "files written").toEqual([]);
+    expect(
+      list(dir).filter((p) => /CLAUDE\.md$|copilot-instructions\.md$/.test(p)),
+      "files written",
+    ).toEqual([]);
   };
 
   it("a missing module AGENTS.md is fatal; every missing path is listed; nothing is written", () => {

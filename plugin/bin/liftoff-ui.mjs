@@ -14327,7 +14327,12 @@ function projectsOf(config) {
   const streams = isConnector(config.streams) ? config.streams.items : [];
   return [
     { project: tracker.project, issueTypes: tracker.issueTypes, inherited: false },
-    ...streams.map((s) => ({ project: s.project, stream: s, issueTypes: s.issueTypes.length > 0 ? s.issueTypes : tracker.issueTypes, inherited: s.issueTypes.length === 0 }))
+    ...streams.map((s) => ({
+      project: s.project,
+      stream: s,
+      issueTypes: s.issueTypes.length > 0 ? s.issueTypes : tracker.issueTypes,
+      inherited: s.issueTypes.length === 0
+    }))
   ];
 }
 function connectors(config) {
@@ -14408,7 +14413,8 @@ function issueTypeErrors(types, base) {
     const first = seen.get(key);
     const label = typeLabel(t);
     const other = isCustomType(t) ? types.findIndex((o, j) => j < i && isCustomType(o) && typeLabel(o) === label) : -1;
-    if (other >= 0 && first === void 0) errors.push({ path: `${base}/${i}/name`, message: `'${t.name}' gives the same Jira label (${label}) as '${types[other].name}': rename one` });
+    if (other >= 0 && first === void 0)
+      errors.push({ path: `${base}/${i}/name`, message: `'${t.name}' gives the same Jira label (${label}) as '${types[other].name}': rename one` });
     if (first === void 0) seen.set(key, i);
     else errors.push({ path: `${base}/${i}/name`, message: `duplicate issue type '${t.name}' (first at ${base}/${first}/name)` });
     const ids = /* @__PURE__ */ new Map();
@@ -14447,12 +14453,16 @@ function connectorErrors(raw) {
     }
     const dir = (raw.brain.dir ?? "brain").split(/[\\/]/).filter((seg) => seg !== "" && seg !== ".");
     if (dir.length === 0) errors.push({ path: "/brain/dir", message: "the brain folder cannot be the repo root" });
-    else if (dir[0].toLowerCase() === ".liftoff") errors.push({ path: "/brain/dir", message: "the shared brain cannot live under .liftoff (that folder is personal and ignored by git)" });
+    else if (dir[0].toLowerCase() === ".liftoff")
+      errors.push({ path: "/brain/dir", message: "the shared brain cannot live under .liftoff (that folder is personal and ignored by git)" });
   }
   if (tracker) {
     if (!portOk(tracker.url.slice("https://".length))) errors.push({ path: "/tracker/url", message: "port must be 1-65535" });
     if ((compareVersions(tracker.server.version, MIN_JIRA_SERVER_VERSION) ?? -1) < 0) {
-      errors.push({ path: "/tracker/server/version", message: `mcp-atlassian ${MIN_JIRA_SERVER_VERSION} or newer is needed (the lead flow uses tools added in it)` });
+      errors.push({
+        path: "/tracker/server/version",
+        message: `mcp-atlassian ${MIN_JIRA_SERVER_VERSION} or newer is needed (the lead flow uses tools added in it)`
+      });
     }
     errors.push(...issueTypeErrors(tracker.issueTypes ?? [], "/tracker/issueTypes"));
   }
@@ -14462,20 +14472,24 @@ function connectorErrors(raw) {
     const bp = c?.branchPattern !== void 0 ? badPlaceholders(c.branchPattern, ["key", "slug", "type"]) : [];
     if (bp.length) errors.push({ path: "/codeHost/conventions/branchPattern", message: `unknown placeholder {${bp[0]}}; allowed: {key} {slug} {type}` });
     const tp = c?.titlePattern !== void 0 ? badPlaceholders(c.titlePattern, ["key", "summary", "type", "commitType"]) : [];
-    if (tp.length) errors.push({ path: "/codeHost/conventions/titlePattern", message: `unknown placeholder {${tp[0]}}; allowed: {key} {summary} {type} {commitType}` });
+    if (tp.length)
+      errors.push({ path: "/codeHost/conventions/titlePattern", message: `unknown placeholder {${tp[0]}}; allowed: {key} {summary} {type} {commitType}` });
   }
   const items = isConnector(raw.streams) ? raw.streams.items ?? [] : [];
   if (items.length > 0) {
     if (!tracker) errors.push({ path: "/streams", message: "streams need a tracker: link the Jira instance first (Connect skill)" });
-    if ((compareVersions(raw.plugin.version, MIN_STREAMS_PLUGIN) ?? -1) < 0) errors.push({ path: "/plugin/version", message: `streams need plugin.version ${MIN_STREAMS_PLUGIN} or newer` });
+    if ((compareVersions(raw.plugin.version, MIN_STREAMS_PLUGIN) ?? -1) < 0)
+      errors.push({ path: "/plugin/version", message: `streams need plugin.version ${MIN_STREAMS_PLUGIN} or newer` });
     const ids = /* @__PURE__ */ new Map(), projects = /* @__PURE__ */ new Map();
     const modules = new Set((raw.modules?.items ?? []).map((m) => m.id));
     items.forEach((s, i) => {
       const at = `/streams/items/${i}`;
       if (ids.has(s.id)) errors.push({ path: `${at}/id`, message: `duplicate stream id '${s.id}' (first at /streams/items/${ids.get(s.id)}/id)` });
       else ids.set(s.id, i);
-      if (tracker && s.project === tracker.project) errors.push({ path: `${at}/project`, message: `'${s.project}' is the tracker's own project, not a stream` });
-      else if (projects.has(s.project)) errors.push({ path: `${at}/project`, message: `duplicate stream project '${s.project}' (first at /streams/items/${projects.get(s.project)}/project)` });
+      if (tracker && s.project === tracker.project)
+        errors.push({ path: `${at}/project`, message: `'${s.project}' is the tracker's own project, not a stream` });
+      else if (projects.has(s.project))
+        errors.push({ path: `${at}/project`, message: `duplicate stream project '${s.project}' (first at /streams/items/${projects.get(s.project)}/project)` });
       else projects.set(s.project, i);
       if (s.module !== void 0 && !modules.has(s.module)) errors.push({ path: `${at}/module`, message: `module '${s.module}' is not in modules.items` });
       (s.epics ?? []).forEach((e, j) => {
@@ -15772,7 +15786,13 @@ import { request } from "node:https";
 import { userInfo } from "node:os";
 var TOKEN_ENV = "LIFTOFF_JIRA_TOKEN";
 var TOKEN_OK = /^[\x21\x23-\x5b\x5d-\x7e]{8,512}$/;
-var UNTRUSTED = /* @__PURE__ */ new Set(["DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "CERT_UNTRUSTED"]);
+var UNTRUSTED = /* @__PURE__ */ new Set([
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "CERT_UNTRUSTED"
+]);
 var OTHER_CERT = /* @__PURE__ */ new Set(["ERR_TLS_CERT_ALTNAME_INVALID", "CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID", "HOSTNAME_MISMATCH"]);
 var fail2 = (code, message) => ({ ok: false, code, message });
 function parseUrl(text) {
@@ -15788,7 +15808,12 @@ var service = (u) => `liftoff-jira@${u.host}`;
 var isLocal = (u) => ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname);
 var skipsCheck = (u, asked) => asked === true && isLocal(u);
 var run = (cmd2, args, input) => new Promise((resolve3) => {
-  const p = execFile(cmd2, args, { encoding: "utf8", timeout: 2e4 }, (err, stdout) => resolve3({ code: err ? err.code ?? 1 : 0, out: String(stdout ?? "") }));
+  const p = execFile(
+    cmd2,
+    args,
+    { encoding: "utf8", timeout: 2e4 },
+    (err, stdout) => resolve3({ code: err ? err.code ?? 1 : 0, out: String(stdout ?? "") })
+  );
   if (input !== void 0) p.stdin?.end(input);
 });
 var tokenInEnv = () => Boolean(process.env[TOKEN_ENV]);
@@ -15810,26 +15835,37 @@ function get(u, path, token, insecure) {
   return new Promise((resolve3, reject) => {
     const cap = 5e6;
     const deadline = setTimeout(() => req.destroy(Object.assign(new Error("deadline"), { code: "ETIMEDOUT" })), 25e3);
-    const req = request({ hostname: u.hostname.replace(/^\[|\]$/g, ""), port: u.port || 443, path: u.pathname.replace(/\/$/, "") + path, method: "GET", timeout: 15e3, rejectUnauthorized: !insecure, headers: { authorization: `Bearer ${token}`, accept: "application/json" } }, (res) => {
-      const parts = [];
-      let size = 0;
-      res.on("data", (c) => {
-        const part = typeof c === "string" ? Buffer.from(c) : c;
-        parts.push(part);
-        size += part.length;
-        if (size > cap) req.destroy(Object.assign(new Error("too large"), { code: "ETOOBIG" }));
-      });
-      res.on("end", () => {
-        clearTimeout(deadline);
-        let body = null;
-        try {
-          body = JSON.parse(Buffer.concat(parts).toString("utf8"));
-        } catch {
-          body = null;
-        }
-        resolve3({ status: res.statusCode ?? 0, body });
-      });
-    });
+    const req = request(
+      {
+        hostname: u.hostname.replace(/^\[|\]$/g, ""),
+        port: u.port || 443,
+        path: u.pathname.replace(/\/$/, "") + path,
+        method: "GET",
+        timeout: 15e3,
+        rejectUnauthorized: !insecure,
+        headers: { authorization: `Bearer ${token}`, accept: "application/json" }
+      },
+      (res) => {
+        const parts = [];
+        let size = 0;
+        res.on("data", (c) => {
+          const part = typeof c === "string" ? Buffer.from(c) : c;
+          parts.push(part);
+          size += part.length;
+          if (size > cap) req.destroy(Object.assign(new Error("too large"), { code: "ETOOBIG" }));
+        });
+        res.on("end", () => {
+          clearTimeout(deadline);
+          let body = null;
+          try {
+            body = JSON.parse(Buffer.concat(parts).toString("utf8"));
+          } catch {
+            body = null;
+          }
+          resolve3({ status: res.statusCode ?? 0, body });
+        });
+      }
+    );
     req.on("timeout", () => req.destroy(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" })));
     req.on("error", (e) => {
       clearTimeout(deadline);
@@ -15839,15 +15875,23 @@ function get(u, path, token, insecure) {
   });
 }
 async function ask(u, path, token, insecure) {
-  if (!token) return fail2("no-token", hasKeychain() ? "No Jira token yet." : `This computer has no keychain for LiftOff to use. Set the ${TOKEN_ENV} environment variable to your Jira token where you start Claude Code and this page, then start this page again.`);
+  if (!token)
+    return fail2(
+      "no-token",
+      hasKeychain() ? "No Jira token yet." : `This computer has no keychain for LiftOff to use. Set the ${TOKEN_ENV} environment variable to your Jira token where you start Claude Code and this page, then start this page again.`
+    );
   try {
     return { ok: true, reply: await get(u, path, token, insecure) };
   } catch (e) {
     const code = e.code ?? "";
     if (UNTRUSTED.has(code)) {
-      return isLocal(u) ? fail2("untrusted-local", "This Jira uses a security certificate this computer does not know. It runs on this computer, so it is probably a test Jira.") : fail2("untrusted-cert", `${u.host} uses a security certificate this computer does not know. Ask your IT to install the company certificate on this computer (it is normally already there on a company laptop), or ask the technical lead.`);
+      return isLocal(u) ? fail2("untrusted-local", "This Jira uses a security certificate this computer does not know. It runs on this computer, so it is probably a test Jira.") : fail2(
+        "untrusted-cert",
+        `${u.host} uses a security certificate this computer does not know. Ask your IT to install the company certificate on this computer (it is normally already there on a company laptop), or ask the technical lead.`
+      );
     }
-    if (OTHER_CERT.has(code)) return fail2("cert-problem", `${u.host} presents a certificate that does not match its address or has expired. Ask whoever runs Jira.`);
+    if (OTHER_CERT.has(code))
+      return fail2("cert-problem", `${u.host} presents a certificate that does not match its address or has expired. Ask whoever runs Jira.`);
     return fail2("unreachable", `Cannot reach ${u.host}. Check the address and your network or VPN.`);
   }
 }
@@ -15862,7 +15906,8 @@ function problem(status, what, fromEnv = false) {
 }
 var tokenOf = async (u, input) => {
   const typed = typeof input.token === "string" && input.token !== "" ? input.token : void 0;
-  if (typed !== void 0 && !TOKEN_OK.test(typed)) return { bad: fail2("bad-token", "That does not look like a token (no spaces, quotes or backslashes, at least 8 characters).") };
+  if (typed !== void 0 && !TOKEN_OK.test(typed))
+    return { bad: fail2("bad-token", "That does not look like a token (no spaces, quotes or backslashes, at least 8 characters).") };
   return { ...typed !== void 0 && { typed }, token: typed ?? await storedToken(u) };
 };
 async function listProjects(input) {
@@ -15916,7 +15961,16 @@ var read = (file) => {
     return "";
   }
 };
-var JS_FRAMEWORKS = { react: "React", vue: "Vue", next: "Next.js", "@angular/core": "Angular", express: "Express", "@nestjs/core": "NestJS", svelte: "Svelte", "@capacitor/core": "Capacitor" };
+var JS_FRAMEWORKS = {
+  react: "React",
+  vue: "Vue",
+  next: "Next.js",
+  "@angular/core": "Angular",
+  express: "Express",
+  "@nestjs/core": "NestJS",
+  svelte: "Svelte",
+  "@capacitor/core": "Capacitor"
+};
 function inspect(dir) {
   const has = (f) => existsSync4(join5(dir, f));
   if (has("package.json")) {
@@ -15946,7 +16000,11 @@ function inspect(dir) {
   }
   if (has("pyproject.toml") || has("requirements.txt")) {
     const text = (read(join5(dir, "pyproject.toml")) + read(join5(dir, "requirements.txt"))).toLowerCase();
-    return { languages: ["Python"], frameworks: ["django", "fastapi", "flask"].filter((f) => text.includes(f)).map((f) => f[0].toUpperCase() + f.slice(1)), test: "pytest" };
+    return {
+      languages: ["Python"],
+      frameworks: ["django", "fastapi", "flask"].filter((f) => text.includes(f)).map((f) => f[0].toUpperCase() + f.slice(1)),
+      test: "pytest"
+    };
   }
   if (has("go.mod")) return { languages: ["Go"], frameworks: [], build: "go build ./...", test: "go test ./..." };
   if (has("Cargo.toml")) return { languages: ["Rust"], frameworks: [], build: "cargo build", test: "cargo test" };
@@ -16003,7 +16061,9 @@ function detect(root2) {
   const src = (n) => existsSync4(join5(root2, n)) && statSync2(join5(root2, n)).isDirectory();
   let git2 = gitInfo(root2);
   if (!git2.originUrl) {
-    const hosts = uniq(readdirSync3(root2, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => gitInfo(join5(root2, e.name)).host ?? []));
+    const hosts = uniq(
+      readdirSync3(root2, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => gitInfo(join5(root2, e.name)).host ?? [])
+    );
     if (hosts.length === 1) git2 = { ...git2, host: hosts[0] };
   }
   return {
@@ -16013,7 +16073,11 @@ function detect(root2) {
     languages: uniq(all.flatMap((m) => m.languages)),
     frameworks: uniq(all.flatMap((m) => m.frameworks)),
     git: git2,
-    commands: { ...rootInfo?.build && { build: rootInfo.build }, ...rootInfo?.test && { test: rootInfo.test }, ...rootInfo?.lint && { lint: rootInfo.lint } }
+    commands: {
+      ...rootInfo?.build && { build: rootInfo.build },
+      ...rootInfo?.test && { test: rootInfo.test },
+      ...rootInfo?.lint && { lint: rootInfo.lint }
+    }
   };
 }
 
@@ -16045,14 +16109,17 @@ function syncKeyed(doc, path, cur, next) {
   for (const i of [...gone].reverse()) doc.deleteIn([...path, i]);
   for (const item of next) {
     const old = cur.findIndex((x) => keyOf(x) === was(item));
-    if (old < 0) doc.addIn(path, strip(item));
+    if (old < 0)
+      doc.addIn(path, strip(item));
     else sync(doc, [...path, old - gone.filter((g) => g < old).length], cur[old], item);
   }
 }
 function strip(v) {
   if (Array.isArray(v)) return v.map(strip);
   if (!isObj(v)) return v;
-  return Object.fromEntries(Object.entries(v).filter(([k, x]) => k !== "$was" && x !== null && x !== void 0).map(([k, x]) => [k, strip(x)]));
+  return Object.fromEntries(
+    Object.entries(v).filter(([k, x]) => k !== "$was" && x !== null && x !== void 0).map(([k, x]) => [k, strip(x)])
+  );
 }
 
 // ui/persist.ts
@@ -16230,7 +16297,13 @@ ${text}
 var modulesText = (i) => i.modules.length === 0 ? "Single application: no modules." : ["| Module | Path | Stack |", "|---|---|---|", ...i.modules.map((m) => `| ${m.id} | \`${m.path}\` | ${m.stack || "-"} |`)].join("\n");
 var pathsText = (i) => i.modules.map((m) => `| \`${m.path}/\` | ${m.id} module |`).join("\n");
 var agentsText = (i) => i.targets.map((t) => `- ${AGENT_FILE[t] ?? t}`).join("\n");
-var commandsText = (i) => i.modules.length === 0 ? ["| Task | Command |", "|---|---|", `| Build | ${cmd(i.commands.build)} |`, `| Test | ${cmd(i.commands.test)} |`, `| Lint/format | ${cmd(i.commands.lint)} |`].join("\n") : "Each module lists its own commands in its `AGENTS.md`.";
+var commandsText = (i) => i.modules.length === 0 ? [
+  "| Task | Command |",
+  "|---|---|",
+  `| Build | ${cmd(i.commands.build)} |`,
+  `| Test | ${cmd(i.commands.test)} |`,
+  `| Lint/format | ${cmd(i.commands.lint)} |`
+].join("\n") : "Each module lists its own commands in its `AGENTS.md`.";
 var isMissing = (file) => {
   try {
     const st = lstatSync3(file);
@@ -16239,7 +16312,9 @@ var isMissing = (file) => {
     return !existsSync5(file);
   }
 };
-var toCreate = (root2, modulePaths, constraintsFile) => [.../* @__PURE__ */ new Set(["AGENTS.md", ...modulePaths.map((p) => `${p.replace(/^\.\/|\/+$/g, "")}/AGENTS.md`), constraintsFile])].filter((rel) => isMissing(join7(root2, rel)));
+var toCreate = (root2, modulePaths, constraintsFile) => [.../* @__PURE__ */ new Set(["AGENTS.md", ...modulePaths.map((p) => `${p.replace(/^\.\/|\/+$/g, "")}/AGENTS.md`), constraintsFile])].filter(
+  (rel) => isMissing(join7(root2, rel))
+);
 var stacksIn = (root2) => {
   const file = join7(root2, "AGENTS.md");
   const text = existsSync5(file) ? readFileSync5(file, "utf8") : "";
@@ -16250,7 +16325,11 @@ function refreshRoot(root2, input, only = ["modules", "commands", "agents"]) {
   if (!existsSync5(file)) return false;
   const before = readFileSync5(file, "utf8");
   let text = before;
-  for (const [name, now] of [["modules", modulesText(input)], ["commands", commandsText(input)], ["agents", agentsText(input)]]) {
+  for (const [name, now] of [
+    ["modules", modulesText(input)],
+    ["commands", commandsText(input)],
+    ["agents", agentsText(input)]
+  ]) {
     if (!only.includes(name)) continue;
     const re = new RegExp(`<!-- liftoff:${name} -->\\n[\\s\\S]*?\\n<!-- /liftoff:${name} -->`);
     if (re.test(text)) text = text.replace(re, () => block(name, now));
@@ -16270,38 +16349,47 @@ function scaffold(root2, assetsDir2, input) {
     atomicWrite(file, text);
     out.written.push(rel);
   };
-  put("AGENTS.md", fill(tpl("agents-md-template.md"), {
-    PROJECT_NAME: input.name,
-    PURPOSE: input.purpose.trim() || "<!-- TODO: purpose -->",
-    CONSTRAINTS_FILE: input.constraintsFile,
-    MODULE_TABLE: block("modules", modulesText(input)),
-    COMMANDS_TABLE: block("commands", commandsText(input)),
-    EXTRA_RULES: "",
-    EXTRA_PATHS: pathsText(input),
-    // rows of a table: no marker can sit inside it
-    AGENT_FILES_LIST: block("agents", agentsText(input))
-  }));
+  put(
+    "AGENTS.md",
+    fill(tpl("agents-md-template.md"), {
+      PROJECT_NAME: input.name,
+      PURPOSE: input.purpose.trim() || "<!-- TODO: purpose -->",
+      CONSTRAINTS_FILE: input.constraintsFile,
+      MODULE_TABLE: block("modules", modulesText(input)),
+      COMMANDS_TABLE: block("commands", commandsText(input)),
+      EXTRA_RULES: "",
+      EXTRA_PATHS: pathsText(input),
+      // rows of a table: no marker can sit inside it
+      AGENT_FILES_LIST: block("agents", agentsText(input))
+    })
+  );
   for (const m of input.modules.filter((x) => !inLeftOutRepo(input.exclude, x.path))) {
-    put(`${m.path}/AGENTS.md`, fill(tpl("module-agents-md-template.md"), {
-      MODULE_NAME: m.id,
-      REL_PATH_TO_ROOT: "../".repeat(m.path.split("/").filter(Boolean).length),
-      STACK: m.stack || "-",
-      MODULE_PATH: m.path,
-      BUILD_CMD: cmd(m.build),
-      TEST_CMD: cmd(m.test),
-      LINT_CMD: cmd(m.lint),
-      RUN_CMD: "not configured"
-    }));
+    put(
+      `${m.path}/AGENTS.md`,
+      fill(tpl("module-agents-md-template.md"), {
+        MODULE_NAME: m.id,
+        REL_PATH_TO_ROOT: "../".repeat(m.path.split("/").filter(Boolean).length),
+        STACK: m.stack || "-",
+        MODULE_PATH: m.path,
+        BUILD_CMD: cmd(m.build),
+        TEST_CMD: cmd(m.test),
+        LINT_CMD: cmd(m.lint),
+        RUN_CMD: "not configured"
+      })
+    );
   }
   const first = input.modules[0] ?? input.commands;
-  put(input.constraintsFile, fill(tpl("constraints-template.md"), {
-    PROJECT_NAME: input.name,
-    BUILD_CMD: first.build ? `\`${first.build}\`` : "not configured",
-    TEST_CMD: first.test ? `\`${first.test}\`` : "not configured",
-    LINT_CMD: first.lint ? `\`${first.lint}\`` : "not configured",
-    COVERAGE_TARGET: first.test ? "80%" : "n/a",
-    COVERAGE_CMD: first.test ? `\`${first.test}\`` : "not configured"
-  }));
+  put(
+    input.constraintsFile,
+    fill(tpl("constraints-template.md"), {
+      PROJECT_NAME: input.name,
+      BUILD_CMD: first.build ? `\`${first.build}\`` : "not configured",
+      TEST_CMD: first.test ? `\`${first.test}\`` : "not configured",
+      LINT_CMD: first.lint ? `\`${first.lint}\`` : "not configured",
+      COVERAGE_TARGET: first.test ? "80%" : "n/a",
+      COVERAGE_CMD: first.test ? `\`${first.test}\`` : "not configured"
+    })
+  );
   return out;
 }
 var readJson = (file) => {
@@ -16332,7 +16420,11 @@ function claudeSettings(root2, assetsDir2, byHand = []) {
   const fragment = readJson(join7(assetsDir2, "marketplace-entry.json"));
   const now = settingsAt(file);
   if (now === void 0) return void byHand.push({ file: rel, add: fragment });
-  const next = { ...now, extraKnownMarketplaces: { ...fragment.extraKnownMarketplaces, ...now.extraKnownMarketplaces }, enabledPlugins: { ...fragment.enabledPlugins, ...now.enabledPlugins } };
+  const next = {
+    ...now,
+    extraKnownMarketplaces: { ...fragment.extraKnownMarketplaces, ...now.extraKnownMarketplaces },
+    enabledPlugins: { ...fragment.enabledPlugins, ...now.enabledPlugins }
+  };
   if (JSON.stringify(next) === JSON.stringify(now) && existsSync5(file)) return void 0;
   writeJson(root2, rel, next);
   return rel;
@@ -16350,7 +16442,9 @@ function repoDenyRule(root2, config, notices = []) {
   const deny = settingsAt(join7(root2, ".claude", "settings.json"))?.permissions?.deny;
   if (!Array.isArray(deny) || !deny.includes(`Edit(/${raw}/**)`)) return void 0;
   if (/[*?[\]{}()!\\\u0000-\u001f]/.test(raw)) {
-    notices.push(`The repositories got no rule protecting ${raw}: its name would change what the rule denies. Rename the brain's folder, or protect it by hand.`);
+    notices.push(
+      `The repositories got no rule protecting ${raw}: its name would change what the rule denies. Rename the brain's folder, or protect it by hand.`
+    );
     return void 0;
   }
   return `Edit(//**/${raw}/**)`;
@@ -16373,7 +16467,9 @@ function repoSettings(root2, assetsDir2, repos, byHand, notices, rule) {
   const entry = mine?.extraKnownMarketplaces?.liftoff;
   if (entry === void 0) notices.push(`The ${rel} of this folder holds no readable LiftOff entry: the repositories get the one LiftOff ships.`);
   const marketplaces = { liftoff: entry ?? shipped.extraKnownMarketplaces.liftoff };
-  const plugins = Object.fromEntries(Object.entries(shipped.enabledPlugins).map(([k, v]) => [k, (entry === void 0 ? void 0 : mine?.enabledPlugins?.[k]) ?? v]));
+  const plugins = Object.fromEntries(
+    Object.entries(shipped.enabledPlugins).map(([k, v]) => [k, (entry === void 0 ? void 0 : mine?.enabledPlugins?.[k]) ?? v])
+  );
   const written = [];
   for (const repo of repos) {
     const name = `${repo}/${rel}`;
@@ -16393,7 +16489,12 @@ function repoSettings(root2, assetsDir2, repos, byHand, notices, rule) {
         const had = permissions[key] ?? [];
         permissions[key] = [...had, ...add.filter((x) => !had.includes(x))];
       }
-      const next = { ...now, extraKnownMarketplaces: { ...marketplaces, ...now.extraKnownMarketplaces }, enabledPlugins: { ...plugins, ...now.enabledPlugins }, permissions };
+      const next = {
+        ...now,
+        extraKnownMarketplaces: { ...marketplaces, ...now.extraKnownMarketplaces },
+        enabledPlugins: { ...plugins, ...now.enabledPlugins },
+        permissions
+      };
       if (JSON.stringify(next) === JSON.stringify(now)) continue;
       writeJson(root2, name, next);
       written.push(name);
@@ -16451,8 +16552,19 @@ ${p.agentsMd}
       touched.push("AGENTS.md");
     }
   }
-  if (p.claudeSettings && mergeJson(root2, ".claude/settings.json", p.claudeSettings, byHand, (c) => ({ ...c, permissions: { ...c.permissions, deny: [.../* @__PURE__ */ new Set([...c.permissions?.deny ?? [], ...p.claudeSettings.permissions.deny])] } }))) touched.push(".claude/settings.json");
-  if (p.vscodeSettings && mergeJson(root2, ".vscode/settings.json", p.vscodeSettings, byHand, (c) => Object.fromEntries([...Object.entries(c), ...Object.entries(p.vscodeSettings).map(([k, v]) => [k, { ...c[k] ?? {}, ...v }])]))) touched.push(".vscode/settings.json");
+  if (p.claudeSettings && mergeJson(root2, ".claude/settings.json", p.claudeSettings, byHand, (c) => ({
+    ...c,
+    permissions: { ...c.permissions, deny: [.../* @__PURE__ */ new Set([...c.permissions?.deny ?? [], ...p.claudeSettings.permissions.deny])] }
+  })))
+    touched.push(".claude/settings.json");
+  if (p.vscodeSettings && mergeJson(
+    root2,
+    ".vscode/settings.json",
+    p.vscodeSettings,
+    byHand,
+    (c) => Object.fromEntries([...Object.entries(c), ...Object.entries(p.vscodeSettings).map(([k, v]) => [k, { ...c[k] ?? {}, ...v }])])
+  ))
+    touched.push(".vscode/settings.json");
   const attrs = inside(root2, ".gitattributes");
   const now = existsSync5(attrs) ? readFileSync5(attrs, "utf8") : "";
   if (!now.split(/\r?\n/).includes(p.gitattributes)) {
@@ -16572,10 +16684,16 @@ function shareNames(key, codeHost) {
 var UNQUOTABLE = /[\u0000-\u001f\u007f]/;
 var PATTERN = /[*?[\]\\]|^:/;
 function shareCommands(repo, files, names, push = true) {
-  if (files.length === 0 || [repo, names.branch, names.message, ...files].some((s) => UNQUOTABLE.test(s)) || files.some((f) => PATTERN.test(f))) return void 0;
+  if (files.length === 0 || [repo, names.branch, names.message, ...files].some((s) => UNQUOTABLE.test(s)) || files.some((f) => PATTERN.test(f)))
+    return void 0;
   const at = `git -C ${shQuote(repo)}`;
   const list = files.map(shQuote).join(" ");
-  const steps = [`switch -c ${shQuote(names.branch)}`, `add -- ${list}`, `commit -m ${shQuote(names.message)} -- ${list}`, ...push ? [`push -u origin ${shQuote(names.branch)}`] : []];
+  const steps = [
+    `switch -c ${shQuote(names.branch)}`,
+    `add -- ${list}`,
+    `commit -m ${shQuote(names.message)} -- ${list}`,
+    ...push ? [`push -u origin ${shQuote(names.branch)}`] : []
+  ];
   return steps.map((step, i) => `${at} ${step}${i < steps.length - 1 ? " &&" : ""}`);
 }
 function configIgnore(had, repos, o) {
@@ -16638,7 +16756,12 @@ var recordWritten = (root2, files) => {
 };
 var markSaved = (root2) => writeRecord(root2, { ...readRecord(root2), pending: false });
 var git = (root2, args, timeout = 3e4) => new Promise(
-  (resolve3) => execFile2("git", args, { cwd: root2, encoding: "utf8", timeout, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } }, (e, stdout, stderr) => resolve3({ code: e ? e.code ?? 1 : 0, out: String(stdout), err: String(stderr) }))
+  (resolve3) => execFile2(
+    "git",
+    args,
+    { cwd: root2, encoding: "utf8", timeout, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } },
+    (e, stdout, stderr) => resolve3({ code: e ? e.code ?? 1 : 0, out: String(stdout), err: String(stderr) })
+  )
 );
 var line = (r) => (r.err || r.out).trim().split("\n")[0] ?? "";
 async function changed(root2) {
@@ -16699,24 +16822,54 @@ async function previewSave(root2, stage) {
   }
   let branch = `liftoff/setup-${stage}`;
   for (let n = 2; (await git(root2, ["rev-parse", "--verify", "-q", `refs/heads/${branch}`])).code === 0; n++) {
-    if (n > 50) return { git: true, files, ...left, message, identity, ...branchNow && { branchNow }, note: "There are too many old setup branches here: delete some and try again." };
+    if (n > 50)
+      return {
+        git: true,
+        files,
+        ...left,
+        message,
+        identity,
+        ...branchNow && { branchNow },
+        note: "There are too many old setup branches here: delete some and try again."
+      };
     branch = `liftoff/setup-${stage}-${n}`;
   }
   const { start, note } = await startPoint(root2, remote !== void 0);
-  return { git: true, ...branchNow && { branchNow }, ...remote && { remote }, files, ...left, branch, ...start && { base: start }, ...note && { note }, message, identity };
+  return {
+    git: true,
+    ...branchNow && { branchNow },
+    ...remote && { remote },
+    files,
+    ...left,
+    branch,
+    ...start && { base: start },
+    ...note && { note },
+    message,
+    identity
+  };
 }
 async function save(root2, stage, expected) {
   const p = await previewSave(root2, stage);
-  if (!p.git) return { ok: false, code: "no-git", message: "This folder is not a git repository yet. Run git init in it (or ask an engineer), then save again." };
-  if (!p.identity) return { ok: false, code: "no-identity", message: 'Git does not know who you are. Run: git config --global user.name "Your Name" and git config --global user.email you@example.com, then save again.' };
+  if (!p.git)
+    return { ok: false, code: "no-git", message: "This folder is not a git repository yet. Run git init in it (or ask an engineer), then save again." };
+  if (!p.identity)
+    return {
+      ok: false,
+      code: "no-identity",
+      message: 'Git does not know who you are. Run: git config --global user.name "Your Name" and git config --global user.email you@example.com, then save again.'
+    };
   if (p.files.length === 0) return { ok: false, code: "nothing", message: "There is nothing new to save." };
-  if (!p.branch || JSON.stringify(expected) !== JSON.stringify(p.files)) return { ok: false, code: "changed", message: p.note ?? "The files changed since you looked at the list. Look at it again." };
+  if (!p.branch || JSON.stringify(expected) !== JSON.stringify(p.files))
+    return { ok: false, code: "changed", message: p.note ?? "The files changed since you looked at the list. Look at it again." };
   const branch = p.branch;
   const head = (await git(root2, ["rev-parse", "-q", "--verify", "HEAD"])).out.trim();
   const first = p.first ? { first: true } : {};
   const made = p.first ? { code: 0, out: "", err: "" } : await git(root2, ["checkout", "-q", "-b", branch, ...p.base ? [p.base] : []]);
   if (made.code !== 0) return { ok: false, code: "git-error", message: `git checkout failed: ${line(made)}` };
-  for (const s of [["add", "--", ...p.files], ["commit", "-q", "-m", p.message, "--", ...p.files]]) {
+  for (const s of [
+    ["add", "--", ...p.files],
+    ["commit", "-q", "-m", p.message, "--", ...p.files]
+  ]) {
     const r = await git(root2, s);
     if (r.code !== 0) {
       await git(root2, head ? ["restore", "--staged", "--", ...p.files] : ["rm", "--cached", "-q", "--ignore-unmatch", "--", ...p.files]);
@@ -16730,14 +16883,23 @@ async function save(root2, stage, expected) {
   const later = p.first ? `There is no remote called origin, so nothing was pushed. Create an empty project on your GitLab, then run in this folder: git remote add origin <its address> and git push -u origin ${branch}` : "There is no remote called origin, so nothing was pushed. An engineer can push the branch later.";
   if (!p.remote) return { ok: true, ...first, branch, files: p.files, pushed: false, note: later };
   const pushed = await git(root2, ["push", "-u", "origin", branch], 6e4);
-  return pushed.code === 0 ? { ok: true, ...first, branch, files: p.files, pushed: true, remote: p.remote, ...note && { note } } : { ok: true, ...first, branch, files: p.files, pushed: false, remote: p.remote, note: `The save is committed on ${branch}, but the push failed: ${line(pushed)}` };
+  return pushed.code === 0 ? { ok: true, ...first, branch, files: p.files, pushed: true, remote: p.remote, ...note && { note } } : {
+    ok: true,
+    ...first,
+    branch,
+    files: p.files,
+    pushed: false,
+    remote: p.remote,
+    note: `The save is committed on ${branch}, but the push failed: ${line(pushed)}`
+  };
 }
 async function createConfigRepo(root2, existing, paths) {
   const repos = childRepos(root2);
   if (existsSync8(join10(root2, ".git"))) return { ok: false, message: "This folder is a git repository already." };
   if (repos.length === 0) return { ok: false, message: "There is no repository below this folder." };
   const ignore = join10(root2, ".gitignore");
-  if (lstatSync4(ignore, { throwIfNoEntry: false })?.isSymbolicLink()) return { ok: false, message: ".gitignore is a link: replace it with a file first, so that nothing outside this folder is changed." };
+  if (lstatSync4(ignore, { throwIfNoEntry: false })?.isSymbolicLink())
+    return { ok: false, message: ".gitignore is a link: replace it with a file first, so that nothing outside this folder is changed." };
   const made = await git(root2, ["init", "-q"]);
   const named = made.code === 0 ? await git(root2, ["symbolic-ref", "HEAD", "refs/heads/main"]) : made;
   if (named.code !== 0) return { ok: false, message: `git init failed: ${line(named)}` };
@@ -16762,7 +16924,9 @@ var contentSha = (file) => {
 };
 var committed = async (at, path) => (await git(at, ["rev-parse", "-q", "--verify", `HEAD:${path}`])).out.trim();
 async function uncommitted(root2, repos) {
-  const found = await Promise.all(repos.map(async (repo) => (await changed(join10(root2, repo))).map((f) => [`${repo}/${f}`, contentSha(join10(root2, repo, f))])));
+  const found = await Promise.all(
+    repos.map(async (repo) => (await changed(join10(root2, repo))).map((f) => [`${repo}/${f}`, contentSha(join10(root2, repo, f))]))
+  );
   return new Map(found.flat());
 }
 async function noteRepoWrites(root2, repos, written, before) {
@@ -16778,7 +16942,13 @@ async function noteRepoWrites(root2, repos, written, before) {
   }
   if (Object.keys(notes).length > 0) writeRecord(root2, { ...rec, repos: notes });
 }
-var UNFINISHED = [["MERGE_HEAD", "a merge"], ["CHERRY_PICK_HEAD", "a cherry-pick"], ["REVERT_HEAD", "a revert"], ["rebase-merge", "a rebase"], ["rebase-apply", "a rebase"]];
+var UNFINISHED = [
+  ["MERGE_HEAD", "a merge"],
+  ["CHERRY_PICK_HEAD", "a cherry-pick"],
+  ["REVERT_HEAD", "a revert"],
+  ["rebase-merge", "a rebase"],
+  ["rebase-apply", "a rebase"]
+];
 async function unfinished(at) {
   const paths = (await git(at, ["rev-parse", ...UNFINISHED.flatMap(([name]) => ["--git-path", name])])).out.split("\n");
   return UNFINISHED.find((_, i) => paths[i] && existsSync8(resolve(at, paths[i])))?.[1];
@@ -16802,10 +16972,16 @@ async function branches(at, target) {
   if (branch === void 0) return { ...state, warning: `This repository is not on a branch. Switch to ${base} first.` };
   if (branch !== base) {
     const none = (await git(at, ["rev-list", "--count", `${await baseRef(at, base)}..HEAD`])).out.trim() === "0";
-    return { ...state, warning: `This repository is on ${branch}, not on ${base}${none ? "." : `: a merge request from here would carry the commits of ${branch}.`} Switch to ${base} first.` };
+    return {
+      ...state,
+      warning: `This repository is on ${branch}, not on ${base}${none ? "." : `: a merge request from here would carry the commits of ${branch}.`} Switch to ${base} first.`
+    };
   }
   const ahead = Number((await git(at, ["rev-list", "--count", `refs/remotes/origin/${base}..HEAD`])).out.trim() || 0);
-  return ahead > 0 ? { ...state, warning: `${base} holds ${ahead} commit${ahead === 1 ? "" : "s"} not on the server yet: a merge request from here would carry ${ahead === 1 ? "it" : "them"}.` } : state;
+  return ahead > 0 ? {
+    ...state,
+    warning: `${base} holds ${ahead} commit${ahead === 1 ? "" : "s"} not on the server yet: a merge request from here would carry ${ahead === 1 ? "it" : "them"}.`
+  } : state;
 }
 async function onlySetup(at, base, wrote) {
   const from = await baseRef(at, base);
@@ -16827,9 +17003,14 @@ async function commandsFor(at, repo, files, names) {
   const parts = names.branch.split("/");
   for (let n = 1; n < parts.length; n++) {
     const folder = parts.slice(0, n).join("/");
-    if ((await Promise.all(sides.map((side) => exists(`${side}/${folder}`)))).some(Boolean)) return { why: `There is a branch called ${folder} here or on the server, so git cannot create ${names.branch}: rename that branch, or commit these files by hand.` };
+    if ((await Promise.all(sides.map((side) => exists(`${side}/${folder}`)))).some(Boolean))
+      return {
+        why: `There is a branch called ${folder} here or on the server, so git cannot create ${names.branch}: rename that branch, or commit these files by hand.`
+      };
   }
-  const taken = async (b) => (await Promise.all(sides.map(async (side) => await exists(`${side}/${b}`) || (await git(at, ["for-each-ref", "--count=1", `${side}/${b}`])).out.trim() !== ""))).some(Boolean);
+  const taken = async (b) => (await Promise.all(
+    sides.map(async (side) => await exists(`${side}/${b}`) || (await git(at, ["for-each-ref", "--count=1", `${side}/${b}`])).out.trim() !== "")
+  )).some(Boolean);
   let branch = names.branch;
   for (let n = 2; await taken(branch); n++) {
     if (n > 50) return { why: `There are too many branches called ${names.branch} here: delete some and try again.` };
@@ -16838,35 +17019,40 @@ async function commandsFor(at, repo, files, names) {
   const server = (await git(at, ["config", "--get", "remote.origin.url"])).code === 0;
   const commands = shareCommands(repo, files, { ...names, branch }, server);
   if (!commands) return { why: "A file or folder name here cannot be written safely in a command: commit these files by hand." };
-  return server ? { commands } : { commands, why: `This repository has no server address (no origin), so there is no push line. Add it with git remote add origin <its address>, then run git push -u origin ${branch} inside it.` };
+  return server ? { commands } : {
+    commands,
+    why: `This repository has no server address (no origin), so there is no push line. Add it with git remote add origin <its address>, then run git push -u origin ${branch} inside it.`
+  };
 }
 async function toShare(root2, repos, target, names, claude = false, rule) {
   const rec = readRecord(root2);
-  const found = await Promise.all(repos.map(async (repo) => {
-    const at = join10(root2, repo);
-    const wrote = rec.files.filter((f) => f.startsWith(`${repo}/`)).map((f) => f.slice(repo.length + 1)).filter((f) => f.split("/").every((s) => s !== "" && s !== "." && s !== ".." && s !== ".git") && existsSync8(join10(at, f)));
-    const unread = claude && switchUnread(root2, repo, rule) ? { unread: true } : void 0;
-    const alone = unread && { repo, files: [], review: [], ignored: [], ...unread };
-    if (wrote.length === 0) return alone;
-    const dirty = new Set(await changed(at));
-    const files = [], review = [], ignored = [];
-    for (const f of wrote.sort()) {
-      if (dirty.has(f)) {
-        const note = rec.repos?.[`${repo}/${f}`];
-        if (note && note.head !== await committed(at, f)) continue;
-        files.push(f);
-        if (!note || note.review || note.wrote !== contentSha(join10(at, f))) review.push(f);
-      } else if ((await git(at, ["check-ignore", "-q", "--", f])).code === 0) ignored.push({ file: f, lines: await linesFor(at, f) });
-    }
-    if (files.length + ignored.length === 0) return alone;
-    let where = await branches(at, target);
-    if (where.warning && where.branch && where.base && where.branch !== where.base && !await unfinished(at) && await onlySetup(at, where.base, wrote)) {
-      where = { branch: where.branch, base: where.base, setup: true };
-    }
-    const plain = files.filter((f) => !review.includes(f));
-    const how = names && plain.length > 0 && where.warning === void 0 && !where.setup ? await commandsFor(at, repo, plain, names) : {};
-    return { repo, files, review, ignored, ...where, ...how, ...unread };
-  }));
+  const found = await Promise.all(
+    repos.map(async (repo) => {
+      const at = join10(root2, repo);
+      const wrote = rec.files.filter((f) => f.startsWith(`${repo}/`)).map((f) => f.slice(repo.length + 1)).filter((f) => f.split("/").every((s) => s !== "" && s !== "." && s !== ".." && s !== ".git") && existsSync8(join10(at, f)));
+      const unread = claude && switchUnread(root2, repo, rule) ? { unread: true } : void 0;
+      const alone = unread && { repo, files: [], review: [], ignored: [], ...unread };
+      if (wrote.length === 0) return alone;
+      const dirty = new Set(await changed(at));
+      const files = [], review = [], ignored = [];
+      for (const f of wrote.sort()) {
+        if (dirty.has(f)) {
+          const note = rec.repos?.[`${repo}/${f}`];
+          if (note && note.head !== await committed(at, f)) continue;
+          files.push(f);
+          if (!note || note.review || note.wrote !== contentSha(join10(at, f))) review.push(f);
+        } else if ((await git(at, ["check-ignore", "-q", "--", f])).code === 0) ignored.push({ file: f, lines: await linesFor(at, f) });
+      }
+      if (files.length + ignored.length === 0) return alone;
+      let where = await branches(at, target);
+      if (where.warning && where.branch && where.base && where.branch !== where.base && !await unfinished(at) && await onlySetup(at, where.base, wrote)) {
+        where = { branch: where.branch, base: where.base, setup: true };
+      }
+      const plain = files.filter((f) => !review.includes(f));
+      const how = names && plain.length > 0 && where.warning === void 0 && !where.setup ? await commandsFor(at, repo, plain, names) : {};
+      return { repo, files, review, ignored, ...where, ...how, ...unread };
+    })
+  );
   return found.filter((e) => e !== void 0);
 }
 
@@ -16894,7 +17080,8 @@ function frontErrors(raw) {
   if (!PAGE_TYPES.includes(f.type)) errors.push(`type must be one of ${PAGE_TYPES.join(", ")}`);
   if (!realDate(f.updated)) errors.push("updated must be a real date, YYYY-MM-DD");
   if (!oneLine(f.summary, 160)) errors.push("summary must be one line of 1-160 characters");
-  if (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== "")) errors.push("sources must be a non-empty list of paths");
+  if (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== ""))
+    errors.push("sources must be a non-empty list of paths");
   if (f.module !== void 0 && !oneLine(f.module, 120)) errors.push("module must be a module id");
   return errors;
 }
@@ -16965,7 +17152,15 @@ function buildIndex(pages) {
   const parsed = [];
   for (const p of pages) {
     const r = parsePage(p.text);
-    if (r.ok) parsed.push({ path: p.path, title: r.front.title, type: r.front.type, summary: r.front.summary, updated: r.front.updated, ...r.front.module && { module: r.front.module } });
+    if (r.ok)
+      parsed.push({
+        path: p.path,
+        title: r.front.title,
+        type: r.front.type,
+        summary: r.front.summary,
+        updated: r.front.updated,
+        ...r.front.module && { module: r.front.module }
+      });
     else skipped2.push({ path: p.path, errors: r.errors });
   }
   parsed.sort((a, b) => byCodeUnit(a.title.toLowerCase(), b.title.toLowerCase()) || byCodeUnit(a.title, b.title) || byCodeUnit(a.path, b.path));
@@ -17103,20 +17298,33 @@ function checkConfig(root2) {
       return blocked([{ code: "config-missing", message: `${CONFIG_FILE} not found in ${root2}` }], hint);
     }
     case "invalid":
-      return blocked([{ code: "config-invalid", message: `${CONFIG_FILE} is invalid (${read3.errors.length} problem${read3.errors.length === 1 ? "" : "s"}); see errors`, errors: read3.errors }]);
+      return blocked([
+        {
+          code: "config-invalid",
+          message: `${CONFIG_FILE} is invalid (${read3.errors.length} problem${read3.errors.length === 1 ? "" : "s"}); see errors`,
+          errors: read3.errors
+        }
+      ]);
     case "outdated":
       return blocked([{ code: "plugin-outdated", message: outdatedMessage(read3.minimum), ...read3.minimum !== void 0 && { minimum: read3.minimum } }]);
   }
   const applied = readApplied(realpathSync4(root2));
   if (applied.kind === "missing") {
     const gaps = setupGaps(root2, read3.config);
-    return blocked([{ code: "not-applied", message: "this repo's config has not been applied here yet: run the LiftOff Init skill (it runs render)" }], gaps.length > 0 ? { setupGaps: gaps } : void 0);
+    return blocked(
+      [{ code: "not-applied", message: "this repo's config has not been applied here yet: run the LiftOff Init skill (it runs render)" }],
+      gaps.length > 0 ? { setupGaps: gaps } : void 0
+    );
   }
   if (applied.kind === "corrupt") {
-    return blocked([{ code: "not-applied", message: ".liftoff/applied.json is unreadable: run the LiftOff Init skill to apply the config again and rewrite it" }]);
+    return blocked([
+      { code: "not-applied", message: ".liftoff/applied.json is unreadable: run the LiftOff Init skill to apply the config again and rewrite it" }
+    ]);
   }
   if (applied.kind === "newer") {
-    return blocked([{ code: "not-applied", message: ".liftoff/applied.json was written by a newer LiftOff than the installed one: update the plugin, then run Init again" }]);
+    return blocked([
+      { code: "not-applied", message: ".liftoff/applied.json was written by a newer LiftOff than the installed one: update the plugin, then run Init again" }
+    ]);
   }
   const { record } = applied;
   const before = record.sectionHashes;
@@ -17128,9 +17336,17 @@ function checkConfig(root2) {
     if (before[section] === after[section]) continue;
     const what = before[section] === void 0 ? "was added" : after[section] === void 0 ? "was removed" : "changed";
     if (required.has(section)) {
-      requiredChanges.push({ code: "required-changed", section, message: `required section '${section}' ${what} since this repo's config was last applied: run the LiftOff Init skill to apply it` });
+      requiredChanges.push({
+        code: "required-changed",
+        section,
+        message: `required section '${section}' ${what} since this repo's config was last applied: run the LiftOff Init skill to apply it`
+      });
     } else {
-      optionalChanges.push({ code: "optional-changed", section, message: `section '${section}' ${what} since this repo's config was last applied (not required): run the LiftOff Init skill to apply it, or ignore it` });
+      optionalChanges.push({
+        code: "optional-changed",
+        section,
+        message: `section '${section}' ${what} since this repo's config was last applied (not required): run the LiftOff Init skill to apply it, or ignore it`
+      });
     }
   }
   const quiet = !readPersonal(realpathSync4(root2)).warnOnConfigUpdate;
@@ -17231,7 +17447,8 @@ async function startUi(opts) {
   }
   function apply(body2) {
     const text = read2(configFile);
-    if ((text === void 0 ? "" : sha(text)) !== body2.baseHash) return [409, { ok: false, code: "changed-on-disk", message: `${CONFIG_FILE} changed since this page loaded. Reload to see it.` }];
+    if ((text === void 0 ? "" : sha(text)) !== body2.baseHash)
+      return [409, { ok: false, code: "changed-on-disk", message: `${CONFIG_FILE} changed since this page loaded. Reload to see it.` }];
     const { errors, yaml } = preview(body2.patch);
     if (errors.length > 0) return [422, { ok: false, code: "config-invalid", errors }];
     const before = text === void 0 ? null : (0, import_yaml3.parseDocument)(text).toJS();
@@ -17242,7 +17459,8 @@ async function startUi(opts) {
     let constraintsPath;
     if (c) {
       constraintsPath = inside2(c.file);
-      if (!constraintsPath || typeof c.text !== "string" || c.text.length > MAX_TEXT) return [422, { ok: false, code: "constraints-invalid", message: "the constraints file must be inside the project, and under 200 KB" }];
+      if (!constraintsPath || typeof c.text !== "string" || c.text.length > MAX_TEXT)
+        return [422, { ok: false, code: "constraints-invalid", message: "the constraints file must be inside the project, and under 200 KB" }];
     }
     const written = [];
     if (yaml !== text) {
@@ -17272,12 +17490,29 @@ async function startUi(opts) {
       const modules = (config.modules?.items ?? []).map((m) => {
         const path = m.path.replace(/^\.\/|\/+$/g, "");
         const found = d.modules.find((x) => x.path === path);
-        return { id: m.id, path, stack: stacks.get(path) ?? (found ? [...found.languages, ...found.frameworks].join(", ") : ""), ...found?.build && { build: found.build }, ...found?.test && { test: found.test }, ...found?.lint && { lint: found.lint } };
+        return {
+          id: m.id,
+          path,
+          stack: stacks.get(path) ?? (found ? [...found.languages, ...found.frameworks].join(", ") : ""),
+          ...found?.build && { build: found.build },
+          ...found?.test && { test: found.test },
+          ...found?.lint && { lint: found.lint }
+        };
       });
       const after = (0, import_yaml3.parseDocument)(yaml).toJS();
       const differs = (key) => before !== null && JSON.stringify(before[key]) !== JSON.stringify(after[key]);
       const refresh = [...differs("modules") ? ["modules", "commands"] : [], ...differs("agents") ? ["agents"] : []];
-      const out = around(config, projectFiles(config, { name: config.project?.name ?? d.name, purpose: "", modules, commands: d.commands, refresh, newBrain: config.brain !== void 0 && before?.brain === void 0 }));
+      const out = around(
+        config,
+        projectFiles(config, {
+          name: config.project?.name ?? d.name,
+          purpose: "",
+          modules,
+          commands: d.commands,
+          refresh,
+          newBrain: config.brain !== void 0 && before?.brain === void 0
+        })
+      );
       written.push(...out.written);
       return done(out.render, out.byHand, out.notices);
     } catch (e) {
@@ -17285,14 +17520,28 @@ async function startUi(opts) {
     }
   }
   function projectFiles(config, o) {
-    const input = { name: o.name, purpose: o.purpose, modules: o.modules, commands: o.commands, constraintsFile: config.constraints?.file ?? DEFAULT_CONSTRAINTS, targets: config.agents.targets, exclude: config.workspace?.exclude };
+    const input = {
+      name: o.name,
+      purpose: o.purpose,
+      modules: o.modules,
+      commands: o.commands,
+      constraintsFile: config.constraints?.file ?? DEFAULT_CONSTRAINTS,
+      targets: config.agents.targets,
+      exclude: config.workspace?.exclude
+    };
     const out = scaffold(root2, assets(), input);
     if (o.refresh && o.refresh.length > 0 && refreshRoot(root2, input, o.refresh)) out.written.push("AGENTS.md");
     if (o.newBrain) {
       const made = brainInit({ root: root2, overwrite: [], write: true });
-      if (made.exitCode !== 0) throw new Error(`the project brain could not be set up: ${JSON.stringify(made.body.errors?.[0]?.message ?? "see liftoff brain-init")}`);
+      if (made.exitCode !== 0)
+        throw new Error(
+          `the project brain could not be set up: ${JSON.stringify(made.body.errors?.[0]?.message ?? "see liftoff brain-init")}`
+        );
       const body2 = made.body;
-      out.written.push(...body2.files.filter((f) => f.action === "created" && !f.path.startsWith(".liftoff/")).map((f) => f.path), ...brainExtras(root2, body2.proposals, out.byHand ??= []));
+      out.written.push(
+        ...body2.files.filter((f) => f.action === "created" && !f.path.startsWith(".liftoff/")).map((f) => f.path),
+        ...brainExtras(root2, body2.proposals, out.byHand ??= [])
+      );
     }
     out.kept = out.kept.filter((f) => !out.written.includes(f));
     return out;
@@ -17307,7 +17556,13 @@ async function startUi(opts) {
     const onboard = inRepos && render.ok && assets() && config.agents.targets.includes("claude-code");
     const repos = onboard ? workspaceRepos(root2, config.workspace?.exclude) : [];
     const switches = onboard ? repoSettings(root2, assets(), repos, byHand, notices, repos.length > 0 ? repoDenyRule(root2, config, notices) : void 0) : [];
-    return { written: [.../* @__PURE__ */ new Set([...out.written, ...settings ? [settings] : [], ...mcp, ...rendered, ...switches])], kept: out.kept, byHand, notices, render };
+    return {
+      written: [.../* @__PURE__ */ new Set([...out.written, ...settings ? [settings] : [], ...mcp, ...rendered, ...switches])],
+      kept: out.kept,
+      byHand,
+      notices,
+      render
+    };
   }
   function included() {
     const c = state().config;
@@ -17351,19 +17606,50 @@ async function startUi(opts) {
   };
   const defaultTemplates = () => {
     const dir = assets() && join13(assets(), "..", "..", "liftoff-connect", "assets", "defaults");
-    return Object.fromEntries(["task", "story", "bug", "epic"].map((n) => [n, dir && read2(join13(dir, `${n}.md`)) || "## Context\n\n## Acceptance criteria\n\n## Notes\n"]));
+    return Object.fromEntries(
+      ["task", "story", "bug", "epic"].map((n) => [n, dir && read2(join13(dir, `${n}.md`)) || "## Context\n\n## Acceptance criteria\n\n## Notes\n"])
+    );
   };
   async function setupState() {
     const base = state();
     const config = base.config;
     const saved = await previewSave(root2, "po");
-    return { unsaved: saved.git ? saved.files : [], ok: true, root: root2, exists: base.exists, hash: base.hash, stage: stageOf(config, base.exists), config, errors: base.errors, detected: detect(root2), templates: defaultTemplates(), serverVersion: defaults_default.jiraServerVersion, tokenInEnv: tokenInEnv(), keychain: hasKeychain(), workspace: workspaceState(root2), repos: workspaceRepos(root2), onboarding: await onboarding() };
+    return {
+      unsaved: saved.git ? saved.files : [],
+      ok: true,
+      root: root2,
+      exists: base.exists,
+      hash: base.hash,
+      stage: stageOf(config, base.exists),
+      config,
+      errors: base.errors,
+      detected: detect(root2),
+      templates: defaultTemplates(),
+      serverVersion: defaults_default.jiraServerVersion,
+      tokenInEnv: tokenInEnv(),
+      keychain: hasKeychain(),
+      workspace: workspaceState(root2),
+      repos: workspaceRepos(root2),
+      onboarding: await onboarding()
+    };
   }
   async function panelState() {
     const base = state();
     const unapplied = base.exists && checkConfig(root2).reasons.some((r) => r.code === "not-applied" || r.code === "required-changed");
     const missing = base.exists && base.config ? creates(base.config) : [];
-    return { ...base, detected: detect(root2), templates: defaultTemplates(), serverVersion: defaults_default.jiraServerVersion, creates: missing, needsApply: unapplied || missing.length > 0, tokenInEnv: tokenInEnv(), keychain: hasKeychain(), workspace: workspaceState(root2), repos: workspaceRepos(root2), onboarding: await onboarding() };
+    return {
+      ...base,
+      detected: detect(root2),
+      templates: defaultTemplates(),
+      serverVersion: defaults_default.jiraServerVersion,
+      creates: missing,
+      needsApply: unapplied || missing.length > 0,
+      tokenInEnv: tokenInEnv(),
+      keychain: hasKeychain(),
+      workspace: workspaceState(root2),
+      repos: workspaceRepos(root2),
+      onboarding: await onboarding()
+    };
   }
   function writeSetup(patch, files, inRepos = true) {
     const before = read2(configFile);
@@ -17381,7 +17667,14 @@ async function startUi(opts) {
       const rendered = out.render;
       if (!rendered.ok) {
         undo();
-        return [422, { ok: false, code: "render-failed", message: (rendered.errors ?? []).map((e) => e.message).join("; ") || "the agent files could not be written" }];
+        return [
+          422,
+          {
+            ok: false,
+            code: "render-failed",
+            message: (rendered.errors ?? []).map((e) => e.message).join("; ") || "the agent files could not be written"
+          }
+        ];
       }
       const written = [.../* @__PURE__ */ new Set([CONFIG_FILE, ...out.written])];
       ensureSelfIgnore(root2);
@@ -17415,14 +17708,20 @@ async function startUi(opts) {
   function poSetup(input) {
     if (!assets()) return [500, { ok: false, code: "internal", message: "the panel was started without its templates" }];
     const name = str(input.name, 100), url = parseUrl(input.url), project = str(input.project, 20);
-    if (!name || !url || !project || !/^[A-Z][A-Z0-9_]*$/.test(project)) return [422, { ok: false, code: "input-invalid", message: "name, Jira address and project key are needed" }];
+    if (!name || !url || !project || !/^[A-Z][A-Z0-9_]*$/.test(project))
+      return [422, { ok: false, code: "input-invalid", message: "name, Jira address and project key are needed" }];
     const types = parseTypes(input.types);
-    if (types.length === 0 || types.some((t) => !t.name || !t.template)) return [422, { ok: false, code: "input-invalid", message: "choose at least one ticket type, each with a template" }];
+    if (types.length === 0 || types.some((t) => !t.name || !t.template))
+      return [422, { ok: false, code: "input-invalid", message: "choose at least one ticket type, each with a template" }];
     const d = detect(root2);
     const fresh = read2(configFile) === void 0;
     const patch = {
       project: { name, kind: fresh ? d.kind : void 0, setup: "po" },
-      ...fresh && { agents: { targets: ["claude-code"] }, constraints: { required: true, file: DEFAULT_CONSTRAINTS }, build: { required: true, git: "assisted" } },
+      ...fresh && {
+        agents: { targets: ["claude-code"] },
+        constraints: { required: true, file: DEFAULT_CONSTRAINTS },
+        build: { required: true, git: "assisted" }
+      },
       tracker: {
         kind: "jira-dc",
         url: url.origin + url.pathname.replace(/\/$/, ""),
@@ -17431,7 +17730,16 @@ async function startUi(opts) {
         issueTypes: types.map(typeEntry)
       }
     };
-    return writeSetup(patch, (config) => projectFiles(config, { name, purpose: typeof input.purpose === "string" ? input.purpose.slice(0, 500) : "", modules: (config.modules?.items ?? []).map((m) => ({ id: m.id, path: m.path, stack: "" })), commands: d.commands }), false);
+    return writeSetup(
+      patch,
+      (config) => projectFiles(config, {
+        name,
+        purpose: typeof input.purpose === "string" ? input.purpose.slice(0, 500) : "",
+        modules: (config.modules?.items ?? []).map((m) => ({ id: m.id, path: m.path, stack: "" })),
+        commands: d.commands
+      }),
+      false
+    );
   }
   function leftOut(exclude) {
     if (!Array.isArray(exclude)) return {};
@@ -17443,10 +17751,23 @@ async function startUi(opts) {
   function tlSetup(input) {
     if (!assets()) return [500, { ok: false, code: "internal", message: "the panel was started without its templates" }];
     const targets = list(input.targets).filter((t) => t === "claude-code" || t === "copilot");
-    const modules = (Array.isArray(input.modules) ? input.modules : []).slice(0, 30).map((m) => ({ id: str(m?.id, 60), path: str(m?.path, 200), description: typeof m?.description === "string" ? m.description.slice(0, 200) : "", languages: list(m?.languages, 10), frameworks: list(m?.frameworks, 10), build: str(m?.build, 200), test: str(m?.test, 200), lint: str(m?.lint, 200) }));
+    const modules = (Array.isArray(input.modules) ? input.modules : []).slice(0, 30).map((m) => ({
+      id: str(m?.id, 60),
+      path: str(m?.path, 200),
+      description: typeof m?.description === "string" ? m.description.slice(0, 200) : "",
+      languages: list(m?.languages, 10),
+      frameworks: list(m?.frameworks, 10),
+      build: str(m?.build, 200),
+      test: str(m?.test, 200),
+      lint: str(m?.lint, 200)
+    }));
     const bad = badFolder(modules);
     if (bad) return folderError(bad.path);
-    if (targets.length === 0 || modules.some((m) => !m.id || !m.path || m.path.startsWith("/") || m.path.includes(".."))) return [422, { ok: false, code: "input-invalid", message: "choose at least one agent, and give every module a name and a folder inside the project" }];
+    if (targets.length === 0 || modules.some((m) => !m.id || !m.path || m.path.startsWith("/") || m.path.includes("..")))
+      return [
+        422,
+        { ok: false, code: "input-invalid", message: "choose at least one agent, and give every module a name and a folder inside the project" }
+      ];
     const existing = (state().config?.tracker?.issueTypes ?? []).map((x) => x.name);
     const added = parseTypes(input.types);
     if (added.some((x) => !x.name || !x.template) || new Set([...existing, ...added.map((x) => x.name)].map((n) => n.toLowerCase())).size !== existing.length + added.length) {
@@ -17470,18 +17791,44 @@ async function startUi(opts) {
       ...wantsBrain && !hadBrain && { brain: wantsLessons ? { lessons: {} } : {} },
       // the types the team already has stay as they are (a patch item with only a name changes nothing); the new ones are added
       ...added.length > 0 && { tracker: { issueTypes: [...existing.map((name2) => ({ name: name2 })), ...added.map(typeEntry)] } },
-      ...host && { codeHost: { kind: "gitlab", host, conventions: { targetBranch: str(conv.targetBranch, 100), branchPattern: str(conv.branchPattern, 200), titlePattern: str(conv.titlePattern, 200), labels: list(conv.labels), reviewers: list(conv.reviewers) } } }
+      ...host && {
+        codeHost: {
+          kind: "gitlab",
+          host,
+          conventions: {
+            targetBranch: str(conv.targetBranch, 100),
+            branchPattern: str(conv.branchPattern, 200),
+            titlePattern: str(conv.titlePattern, 200),
+            labels: list(conv.labels),
+            reviewers: list(conv.reviewers)
+          }
+        }
+      }
     };
     const d = detect(root2);
     const name = String(state().config?.project?.name ?? d.name);
     return writeSetup(patch, (config) => {
-      const info = modules.map((m) => ({ id: m.id, path: m.path, stack: [...m.languages, ...m.frameworks].join(", "), ...m.build && { build: m.build }, ...m.test && { test: m.test }, ...m.lint && { lint: m.lint } }));
+      const info = modules.map((m) => ({
+        id: m.id,
+        path: m.path,
+        stack: [...m.languages, ...m.frameworks].join(", "),
+        ...m.build && { build: m.build },
+        ...m.test && { test: m.test },
+        ...m.lint && { lint: m.lint }
+      }));
       const c = typeof input.constraintsText === "string" && input.constraintsText.length <= MAX_TEXT ? input.constraintsText : void 0;
       const file = config.constraints?.file ?? DEFAULT_CONSTRAINTS;
       const abs = inside2(file);
       const typed = c !== void 0 && c.trim() !== "" && abs !== void 0 && read2(abs) !== c;
       if (typed) atomicWrite(abs, c);
-      const out = projectFiles(config, { name, purpose: "", modules: info, commands: d.commands, refresh: ["modules", "commands", "agents"], newBrain: wantsBrain && !hadBrain });
+      const out = projectFiles(config, {
+        name,
+        purpose: "",
+        modules: info,
+        commands: d.commands,
+        refresh: ["modules", "commands", "agents"],
+        newBrain: wantsBrain && !hadBrain
+      });
       if (typed) out.written.push(file);
       return { ...out, kept: out.kept.filter((f) => f !== file || !typed) };
     });
@@ -17531,7 +17878,8 @@ async function startUi(opts) {
       if (route === "GET /api/state") return send(res, 200, await panelState());
       if (route === "GET /api/setup") return send(res, 200, await setupState());
       if (req.method !== "POST" && req.method !== "PUT" && req.method !== "DELETE") return send(res, 405, { ok: false, message: "method not allowed" });
-      if (req.method !== "DELETE" && !String(req.headers["content-type"] ?? "").startsWith("application/json")) return send(res, 415, { ok: false, message: "send JSON" });
+      if (req.method !== "DELETE" && !String(req.headers["content-type"] ?? "").startsWith("application/json"))
+        return send(res, 415, { ok: false, message: "send JSON" });
       const input = req.method === "DELETE" ? {} : await body(req);
       if (!input) return send(res, 400, { ok: false, message: "invalid or too large JSON body" });
       if (route.startsWith("POST /api/jira/")) {
@@ -17546,7 +17894,8 @@ async function startUi(opts) {
       }
       if (route === "POST /api/save/preview" || route === "POST /api/save") {
         const stage = input.stage === "tl" ? "tl" : "po";
-        if (route.endsWith("/preview")) return send(res, 200, { ok: true, ...await previewSave(root2, stage), onboarding: await onboarding(), repositories: included() });
+        if (route.endsWith("/preview"))
+          return send(res, 200, { ok: true, ...await previewSave(root2, stage), onboarding: await onboarding(), repositories: included() });
         return send(res, 200, await save(root2, stage, input.files));
       }
       if (route === "POST /api/workspace/init") {
@@ -17607,7 +17956,9 @@ if (values.help || !statSync5(root, { throwIfNoEntry: false })?.isDirectory()) {
   process.exit(values.help ? 0 : 2);
 }
 var here = dirname6(fileURLToPath(import.meta.url));
-var assetsDir = [join14(here, "..", "skills", "liftoff-init", "assets"), join14(here, "..", "plugin", "skills", "liftoff-init", "assets")].find((d) => existsSync11(d));
+var assetsDir = [join14(here, "..", "skills", "liftoff-init", "assets"), join14(here, "..", "plugin", "skills", "liftoff-init", "assets")].find(
+  (d) => existsSync11(d)
+);
 var ui = await startUi({ root, page: page_default, wizard: wizard_default, ...assetsDir && { assetsDir }, port: values.port ? Number(values.port) : void 0 });
 process.stdout.write(`LiftOff setup for ${root}
 Open: ${ui.url}

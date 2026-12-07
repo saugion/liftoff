@@ -14,13 +14,22 @@ export const CATALOG_FILE = "src/handbook/catalog.json";
 
 // The same function as `fingerprint` in src/handbook/page.ts: a test holds them equal on every shipped page.
 const canonicalize = (v) =>
-  Array.isArray(v) ? `[${v.map(canonicalize).join(",")}]`
-  : v !== null && typeof v === "object" ? `{${Object.entries(v).filter(([, x]) => x !== undefined).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, x]) => `${JSON.stringify(k)}:${canonicalize(x)}`).join(",")}}`
-  : JSON.stringify(v);
+  Array.isArray(v)
+    ? `[${v.map(canonicalize).join(",")}]`
+    : v !== null && typeof v === "object"
+      ? `{${Object.entries(v)
+          .filter(([, x]) => x !== undefined)
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          .map(([k, x]) => `${JSON.stringify(k)}:${canonicalize(x)}`)
+          .join(",")}}`
+      : JSON.stringify(v);
 const normalize = (s) => s.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\s+/g, " ").trim();
 export function fingerprint(front, body) {
   const head = canonicalize({ title: front.title, type: front.type, summary: front.summary, status: front.status ?? null });
-  return createHash("sha256").update(`${head}\n${normalize(body)}`).digest("hex").slice(0, 12);
+  return createHash("sha256")
+    .update(`${head}\n${normalize(body)}`)
+    .digest("hex")
+    .slice(0, 12);
 }
 
 // "title: x\n..." front matter lines (kept byte for byte) and the body of a source page.
@@ -48,7 +57,10 @@ export function buildCatalog({ cwd = process.cwd(), version, write = false, max 
   const file = join(cwd, CATALOG_FILE);
   const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { format: 1, pages: [] };
   const byId = new Map(old.pages.map((p) => [p.id, p]));
-  const ids = readdirSync(dir).filter((n) => n.endsWith(".md")).map((n) => n.slice(0, -3)).sort();
+  const ids = readdirSync(dir)
+    .filter((n) => n.endsWith(".md"))
+    .map((n) => n.slice(0, -3))
+    .sort();
   for (const id of byId.keys()) if (!ids.includes(id)) throw new Error(`the shipped page '${id}' has no source file: a shipped page is never deleted`);
   const pages = ids.map((id) => {
     const source = readFileSync(join(dir, `${id}.md`), "utf8");

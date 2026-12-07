@@ -23,7 +23,11 @@ const errors = (text: string) => {
 describe("front matter", () => {
   it("reads every field; module is optional", () => {
     expect(page("# T\n").front).toEqual({
-      title: "Password reset", type: "learning", updated: "2026-11-19", summary: "Reset tokens expire after 30 minutes.", sources: ["raw/tickets/PROJ-1-1a2b3c4d.md"],
+      title: "Password reset",
+      type: "learning",
+      updated: "2026-11-19",
+      summary: "Reset tokens expire after 30 minutes.",
+      sources: ["raw/tickets/PROJ-1-1a2b3c4d.md"],
     });
     expect(page("# T\n", FRONT.replace("\n---\n", "\nmodule: api\n---\n")).front.module).toBe("api");
   });
@@ -58,7 +62,12 @@ describe("front matter", () => {
 describe("links", () => {
   it("collects relative links with their line, strips anchors, ignores external and anchor-only", () => {
     const r = page(
-      ["# T", "[a](../modules/api.md#top) and [b](https://x.test/y) [c](mailto:a@b.c) [d](#here) [e](//cdn/x)", "![img](pics/a.png)", "[t](<spaced.md> \"title\")"].join("\n"),
+      [
+        "# T",
+        "[a](../modules/api.md#top) and [b](https://x.test/y) [c](mailto:a@b.c) [d](#here) [e](//cdn/x)",
+        "![img](pics/a.png)",
+        '[t](<spaced.md> "title")',
+      ].join("\n"),
     );
     expect(r.links).toEqual([
       { target: "../modules/api.md", line: 9 },
@@ -80,7 +89,9 @@ describe("quotes", () => {
   const cite = "-- [PROJ-1](../../raw/tickets/PROJ-1-1a2b3c4d.md)";
   it("a quote with its citation", () => {
     const r = page(`> The reset link expires after 30 minutes.\n> ${cite}\n`);
-    expect(r.quotes).toEqual([{ text: "The reset link expires after 30 minutes.", citation: { label: "PROJ-1", path: "../../raw/tickets/PROJ-1-1a2b3c4d.md" }, line: 8 }]);
+    expect(r.quotes).toEqual([
+      { text: "The reset link expires after 30 minutes.", citation: { label: "PROJ-1", path: "../../raw/tickets/PROJ-1-1a2b3c4d.md" }, line: 8 },
+    ]);
     expect(r.links.map((l) => l.target)).toContain("../../raw/tickets/PROJ-1-1a2b3c4d.md");
   });
   it("a multi-line quote is joined with single spaces", () => {

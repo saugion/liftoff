@@ -10,15 +10,28 @@ export const mrDescriptionFile = (key: string, folder?: string) => `.liftoff/pla
 
 // Lowercase ASCII words joined by '-', at most 40 chars, no leading or trailing '-'.
 export function slugify(s: string, max = 40): string {
-  const slug = s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, max).replace(/-+$/g, "");
+  const slug = s
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, max)
+    .replace(/-+$/g, "");
   return slug || "work";
 }
 
-export const fill = (pattern: string, values: Record<string, string>) => pattern.replace(/\{(key|slug|type|summary|commitType)\}/g, (_m, k: string) => values[k] ?? "");
+export const fill = (pattern: string, values: Record<string, string>) =>
+  pattern.replace(/\{(key|slug|type|summary|commitType)\}/g, (_m, k: string) => values[k] ?? "");
 
 // A git ref the shell and git both accept, whatever literal text the pattern had.
 export function safeBranch(name: string): string {
-  const b = name.replace(/[^A-Za-z0-9._/-]+/g, "-").replace(/\.{2,}/g, ".").replace(/\/{2,}/g, "/").replace(/^[-/.]+|[/.-]+$/g, "").replace(/\.lock$/, "");
+  const b = name
+    .replace(/[^A-Za-z0-9._/-]+/g, "-")
+    .replace(/\.{2,}/g, ".")
+    .replace(/\/{2,}/g, "/")
+    .replace(/^[-/.]+|[/.-]+$/g, "")
+    .replace(/\.lock$/, "");
   return b || "work";
 }
 
@@ -71,7 +84,12 @@ export function buildInfo(t: Ticket, tracker: TrackerConfig, type: IssueType | u
   const conv = codeHost?.conventions;
   const typeWord = type?.branchType ?? slugify(t.issueType || "task");
   const branch = safeBranch(fill(conv?.branchPattern ?? "{key}-{slug}", { key: t.key, slug: slugify(t.summary), type: typeWord }));
-  const title = fill(conv?.titlePattern ?? "{key}: {summary}", { key: t.key, summary: t.summary.replace(/\s+/g, " ").trim().slice(0, 120), type: t.issueType, commitType: commitTypeOf(type) });
+  const title = fill(conv?.titlePattern ?? "{key}: {summary}", {
+    key: t.key,
+    summary: t.summary.replace(/\s+/g, " ").trim().slice(0, 120),
+    type: t.issueType,
+    commitType: commitTypeOf(type),
+  });
   const labels = conv?.labels ?? [];
   const reviewers = conv?.reviewers ?? [];
   const descFile = mrDescriptionFile(t.key);

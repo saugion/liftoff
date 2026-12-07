@@ -9,7 +9,11 @@ import type { Handler } from "./types.js";
 export const pilotMetrics: Handler = ({ root }) => {
   const read = readConfigWithPin(root);
   if (read.kind !== "ok") return { exitCode: 1, body: { ok: false, errors: readFailure(root, read) } };
-  if (!metricsOn(read.config)) return { exitCode: 0, body: { ok: true, enabled: false, ticketReviews: [], note: "metrics are off (pilot.metrics: false, or no pilot section): nothing is recorded" } };
+  if (!metricsOn(read.config))
+    return {
+      exitCode: 0,
+      body: { ok: true, enabled: false, ticketReviews: [], note: "metrics are off (pilot.metrics: false, or no pilot section): nothing is recorded" },
+    };
   return {
     exitCode: 0,
     body: {

@@ -69,7 +69,8 @@ describe("compatibility", () => {
     for (const kind of ["valid", "invalid"]) {
       for (const f of readdirSync(join(FIXTURES, kind)).filter((n) => n.startsWith("connect-") || n.startsWith("brain-"))) {
         const text = readFileSync(join(FIXTURES, kind, f), "utf8");
-        const lf = parseConfig(text), crlf = parseConfig(text.replace(/\n/g, "\r\n"));
+        const lf = parseConfig(text),
+          crlf = parseConfig(text.replace(/\n/g, "\r\n"));
         expect(crlf, f).toEqual(lf);
       }
     }
@@ -90,7 +91,11 @@ describe("shell safety", () => {
   ];
   for (const [name, make, pointer] of fields) {
     it(`${name} rejects every metacharacter`, () => {
-      for (const ch of BAD) expect(errorsOf(make(ch)).map((e) => e.path), `${name}: ${JSON.stringify(ch)}`).toContain(pointer);
+      for (const ch of BAD)
+        expect(
+          errorsOf(make(ch)).map((e) => e.path),
+          `${name}: ${JSON.stringify(ch)}`,
+        ).toContain(pointer);
     });
   }
   it("a '~' is allowed in a url path", () => {
@@ -105,7 +110,12 @@ function parseOk(extra: object): Config {
 }
 
 describe("streams", () => {
-  const streams = { items: [{ id: "mvp", project: "STR", mode: "kanban" }, { id: "two", project: "STR2", mode: "kanban", issueTypes: [{ name: "Bug" }] }] };
+  const streams = {
+    items: [
+      { id: "mvp", project: "STR", mode: "kanban" },
+      { id: "two", project: "STR2", mode: "kanban", issueTypes: [{ name: "Bug" }] },
+    ],
+  };
   it("normalizes: epics and issueTypes default to empty; {} stays {}", () => {
     const c = parseOk({ tracker, streams });
     expect((c.streams as any).items[0]).toEqual({ id: "mvp", project: "STR", mode: "kanban", epics: [], issueTypes: [] });
@@ -115,12 +125,15 @@ describe("streams", () => {
     const withTypes = { ...tracker, issueTypes: [{ name: "Story" }] };
     const p = projectsOf(parseOk({ tracker: withTypes, streams }));
     expect(p.map((x) => [x.project, x.stream?.id, x.inherited, x.issueTypes.map((t) => t.name)])).toEqual([
-      ["PROJ", undefined, false, ["Story"]], ["STR", "mvp", true, ["Story"]], ["STR2", "two", false, ["Bug"]],
+      ["PROJ", undefined, false, ["Story"]],
+      ["STR", "mvp", true, ["Story"]],
+      ["STR2", "two", false, ["Bug"]],
     ]);
     expect(projectsOf(parseOk({ codeHost }))).toEqual([]);
   });
   it("a stream section changes only its own section hash", () => {
-    const a = sectionHashes(parseOk({ tracker })), b = sectionHashes(parseOk({ tracker, streams }));
+    const a = sectionHashes(parseOk({ tracker })),
+      b = sectionHashes(parseOk({ tracker, streams }));
     expect(b.tracker).toBe(a.tracker);
     expect(b.streams).toBeDefined();
   });

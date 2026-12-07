@@ -33,7 +33,9 @@ describe("parseBlock", () => {
 describe("setBlock: where a new block goes", () => {
   it("AGENTS.md: right after the 'Rules that always apply' list, before the next heading; nothing else changes", () => {
     const out = setBlock(AGENTS, [R1], "agents")!;
-    expect(out).toBe(`# app\n\n## Rules that always apply\n\n- Never commit secrets.\n- Run \`sh check.sh\` before every commit.\n\n${renderBlock([R1], "agents")}\n\n## Modules\n\nsome table\n`);
+    expect(out).toBe(
+      `# app\n\n## Rules that always apply\n\n- Never commit secrets.\n- Run \`sh check.sh\` before every commit.\n\n${renderBlock([R1], "agents")}\n\n## Modules\n\nsome table\n`,
+    );
     expect(parseBlock(out).rules).toEqual([R1]);
   });
   it("AGENTS.md without that section: at the end", () => {

@@ -4,7 +4,14 @@ import { describe, expect, it } from "vitest";
 import { refreshRoot } from "../../ui/scaffold.js";
 import { tempDir } from "../helpers.js";
 
-const input = { name: "x", purpose: "", constraintsFile: "CONSTRAINTS.md", targets: ["claude-code"], commands: {}, modules: [{ id: "api", path: "api", stack: "Java" }] };
+const input = {
+  name: "x",
+  purpose: "",
+  constraintsFile: "CONSTRAINTS.md",
+  targets: ["claude-code"],
+  commands: {},
+  modules: [{ id: "api", path: "api", stack: "Java" }],
+};
 const MARKED = `# AGENTS.md — x
 
 ## Modules

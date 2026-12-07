@@ -15,7 +15,9 @@ export async function buildUi(outfile = "dist/liftoff-ui.mjs") {
     target: "node22",
     format: "esm",
     loader: { ".html": "text" },
-    banner: { js: '#!/usr/bin/env node\nimport { createRequire as __liftoffCreateRequire } from "node:module";\nconst require = __liftoffCreateRequire(import.meta.url);' },
+    banner: {
+      js: '#!/usr/bin/env node\nimport { createRequire as __liftoffCreateRequire } from "node:module";\nconst require = __liftoffCreateRequire(import.meta.url);',
+    },
     logLevel: "warning",
   });
   chmodSync(outfile, 0o755);

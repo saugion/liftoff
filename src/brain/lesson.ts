@@ -16,7 +16,13 @@ export type Status = (typeof STATUSES)[number];
 export const KEY_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 export const MAX_RULE = 160;
 
-export interface Occurrence { date: string; ticket?: string; skill: Skill; evidence: string; text: string } // evidence = hash of text
+export interface Occurrence {
+  date: string;
+  ticket?: string;
+  skill: Skill;
+  evidence: string;
+  text: string;
+} // evidence = hash of text
 export interface Lesson {
   key: string;
   rule: string;
@@ -28,7 +34,16 @@ export interface Lesson {
   occurrences: Occurrence[];
 }
 // What the agent hands to lesson-add.
-export interface Draft { key: string; rule: string; kind: Kind; target: Target; module?: string; ticket?: string; skill: Skill; evidence: string }
+export interface Draft {
+  key: string;
+  rule: string;
+  kind: Kind;
+  target: Target;
+  module?: string;
+  ticket?: string;
+  skill: Skill;
+  evidence: string;
+}
 
 const norm = (s: string): string => s.normalize("NFC").replace(/\r\n?/g, "\n").trim();
 // First 8 hex of the sha256 of the verbatim correction: the same correction twice is one occurrence.
@@ -43,7 +58,8 @@ export function draftErrors(d: unknown): string[] {
   if (d === null || typeof d !== "object" || Array.isArray(d)) return ["the draft must be a JSON object"];
   const x = d as Record<string, unknown>;
   const errors: string[] = [];
-  if (typeof x.key !== "string" || !KEY_RE.test(x.key)) errors.push("key must be lowercase letters, digits and dashes, 2-40 characters, starting with a letter or digit");
+  if (typeof x.key !== "string" || !KEY_RE.test(x.key))
+    errors.push("key must be lowercase letters, digits and dashes, 2-40 characters, starting with a letter or digit");
   if (!oneLine(x.rule, MAX_RULE)) errors.push(`rule must be one line of 1-${MAX_RULE} characters`);
   if (!inList(KINDS, x.kind)) errors.push(`kind must be one of ${KINDS.join(", ")}`);
   if (!inList(TARGETS, x.target)) errors.push(`target must be one of ${TARGETS.join(", ")}`);
@@ -59,7 +75,9 @@ export function draftErrors(d: unknown): string[] {
 // ---- file format -------------------------------------------------------------------------------------------------
 
 export function serializeLesson(l: Lesson): string {
-  const occ = l.occurrences.map((o) => `  - { date: ${o.date}, ${o.ticket ? `ticket: ${o.ticket}, ` : ""}skill: ${o.skill}, evidence: "${o.evidence}" }`).join("\n");
+  const occ = l.occurrences
+    .map((o) => `  - { date: ${o.date}, ${o.ticket ? `ticket: ${o.ticket}, ` : ""}skill: ${o.skill}, evidence: "${o.evidence}" }`)
+    .join("\n");
   const front = [
     "---",
     `key: ${l.key}`,
@@ -73,7 +91,15 @@ export function serializeLesson(l: Lesson): string {
     occ,
     "---",
   ].join("\n");
-  const body = l.occurrences.map((o) => `## ${o.date} ${o.ticket ?? "(no ticket)"} (${o.skill})\n${o.text.split("\n").map((t) => `> ${t}`).join("\n")}`).join("\n\n");
+  const body = l.occurrences
+    .map(
+      (o) =>
+        `## ${o.date} ${o.ticket ?? "(no ticket)"} (${o.skill})\n${o.text
+          .split("\n")
+          .map((t) => `> ${t}`)
+          .join("\n")}`,
+    )
+    .join("\n\n");
   return `${front}\n${body}\n`;
 }
 
@@ -96,20 +122,46 @@ export function parseLesson(text: string): { ok: true; lesson: Lesson } | { ok: 
   if (errors.length > 0) return { ok: false, errors };
 
   // the body holds the verbatim words, one block per occurrence, in order
-  const blocks = [...m[2]!.matchAll(/^## .*\n((?:>.*\n?)+)/gm)].map((b) => b[1]!.split("\n").filter((l) => l.startsWith(">")).map((l) => l.replace(/^> ?/, "")).join("\n"));
+  const blocks = [...m[2]!.matchAll(/^## .*\n((?:>.*\n?)+)/gm)].map((b) =>
+    b[1]!
+      .split("\n")
+      .filter((l) => l.startsWith(">"))
+      .map((l) => l.replace(/^> ?/, ""))
+      .join("\n"),
+  );
   const occurrences: Occurrence[] = [];
   for (const [i, raw] of (f.occurrences as unknown[]).entries()) {
     const o = raw as Record<string, unknown>;
-    if (o === null || typeof o !== "object" || typeof o.date !== "string" || !inList(SKILLS, o.skill) || typeof o.evidence !== "string" || !/^[0-9a-f]{8}$/.test(o.evidence) || (o.ticket !== undefined && typeof o.ticket !== "string")) {
+    if (
+      o === null ||
+      typeof o !== "object" ||
+      typeof o.date !== "string" ||
+      !inList(SKILLS, o.skill) ||
+      typeof o.evidence !== "string" ||
+      !/^[0-9a-f]{8}$/.test(o.evidence) ||
+      (o.ticket !== undefined && typeof o.ticket !== "string")
+    ) {
       return { ok: false, errors: [`occurrence ${i + 1} needs date, skill and an 8-hex evidence`] };
     }
-    occurrences.push({ date: o.date, ...(o.ticket !== undefined && { ticket: o.ticket as string }), skill: o.skill, evidence: o.evidence, text: blocks[i] ?? "" });
+    occurrences.push({
+      date: o.date,
+      ...(o.ticket !== undefined && { ticket: o.ticket as string }),
+      skill: o.skill,
+      evidence: o.evidence,
+      text: blocks[i] ?? "",
+    });
   }
   return {
     ok: true,
     lesson: {
-      key: f.key as string, rule: f.rule as string, kind: f.kind as Kind, target: f.target as Target,
-      ...(typeof f.module === "string" && { module: f.module }), status: f.status as Status, tainted: f.tainted as boolean, occurrences,
+      key: f.key as string,
+      rule: f.rule as string,
+      kind: f.kind as Kind,
+      target: f.target as Target,
+      ...(typeof f.module === "string" && { module: f.module }),
+      status: f.status as Status,
+      tainted: f.tainted as boolean,
+      occurrences,
     },
   };
 }
@@ -123,15 +175,21 @@ export function countOf(occurrences: Pick<Occurrence, "date" | "ticket">[]): num
 }
 
 const STOP = new Set(
-  ("a an and are as at be but by do does for from has have how i if in into is it its of on or so that the their then there these this to use used using was we what when which with you your " +
-    "il lo la le gli un uno una di da del della dei delle dal dalla in con su per tra fra e ed o ma se che non come si sono è sia essere quando dove cosa questo questa quello").split(" "),
+  (
+    "a an and are as at be but by do does for from has have how i if in into is it its of on or so that the their then there these this to use used using was we what when which with you your " +
+    "il lo la le gli un uno una di da del della dei delle dal dalla in con su per tra fra e ed o ma se che non come si sono è sia essere quando dove cosa questo questa quello"
+  ).split(" "),
 );
 const spansOf = (rule: string): string[] => [...rule.normalize("NFC").matchAll(/`([^`]+)`/g)].map((m) => m[1]!.trim().toLowerCase());
 
 // Token set of a rule: lowercase words without stop words, backticked spans kept whole.
 export function tokens(rule: string): Set<string> {
   const spans = spansOf(rule);
-  const rest = rule.normalize("NFC").toLowerCase().replace(/`[^`]+`/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ");
+  const rest = rule
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/`[^`]+`/g, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ");
   return new Set([...rest.split(" ").filter((w) => w !== "" && !STOP.has(w)), ...spans.map((s) => `\`${s}\``)]);
 }
 

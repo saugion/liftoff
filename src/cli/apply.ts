@@ -28,9 +28,7 @@ export interface Fatal {
   files?: PlannedFile[]; // what was already written when a write failed
 }
 
-export type RenderResult =
-  | { ok: true; applied: true; configHash: string; files: PlannedFile[]; notices: string[] }
-  | Fatal;
+export type RenderResult = { ok: true; applied: true; configHash: string; files: PlannedFile[]; notices: string[] } | Fatal;
 
 // A plan entry plus the exact text to write (absent when nothing is written).
 type Planned = PlannedFile & { write?: string };
@@ -221,7 +219,10 @@ export function applyRender(root: string, opts: { overwrite: string[] }): Render
       sectionHashes: Object.fromEntries(Object.entries(sectionHashes(config)).sort(([a], [b]) => (a < b ? -1 : 1))),
       requiredSections: requiredSections(config),
       files: plan.map((p) => p.path).sort(),
-      conflicts: plan.filter((p) => p.action === "conflict").map((p) => p.path).sort(),
+      conflicts: plan
+        .filter((p) => p.action === "conflict")
+        .map((p) => p.path)
+        .sort(),
     });
   } catch (e) {
     return { ok: false, errors: [{ code: "write-failed", file: current, message: e instanceof Error ? e.message : String(e) }], files: written };

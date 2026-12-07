@@ -39,9 +39,7 @@ describe("compat check: config format newer than supported", () => {
 describe("duplicate module ids", () => {
   it("points at the later duplicate and names the first", () => {
     const errors = invalid("duplicate-module-id.yaml");
-    expect(errors).toEqual([
-      { path: "/modules/items/2/id", message: "duplicate module id 'api' (first used at /modules/items/0/id)" },
-    ]);
+    expect(errors).toEqual([{ path: "/modules/items/2/id", message: "duplicate module id 'api' (first used at /modules/items/0/id)" }]);
   });
 
   it("reports each repeat", () => {
@@ -51,7 +49,15 @@ describe("duplicate module ids", () => {
   });
 
   it("is not checked while the schema already reports problems (no cascade)", () => {
-    const r = validateConfig({ liftoff: 1, modules: { items: [{ id: "a", path: "x" }, { id: "a", path: "y" }] } });
+    const r = validateConfig({
+      liftoff: 1,
+      modules: {
+        items: [
+          { id: "a", path: "x" },
+          { id: "a", path: "y" },
+        ],
+      },
+    });
     expect(!r.ok && r.errors.some((e) => e.message.includes("duplicate"))).toBe(false);
   });
 });
@@ -61,7 +67,10 @@ describe("secret guard", () => {
     const keys = ["token", "Token", "PASSWORD", "passwd", "secret", "api_key", "api-key", "apiKey", "private_key", "auth", "pat"];
     for (const k of keys) {
       const errors = secretGuard({ a: { b: { [k]: 1 } } });
-      expect(errors.map((e) => e.path), k).toEqual([`/a/b/${k}`]);
+      expect(
+        errors.map((e) => e.path),
+        k,
+      ).toEqual([`/a/b/${k}`]);
     }
   });
 
@@ -79,7 +88,11 @@ describe("secret guard", () => {
       "lin_api_abcdefghij1234567890",
       "xoxb-1234567890-abcdef",
     ];
-    for (const v of bad) expect(secretGuard({ list: [{ v }] }).map((e) => e.path), v).toEqual(["/list/0/v"]);
+    for (const v of bad)
+      expect(
+        secretGuard({ list: [{ v }] }).map((e) => e.path),
+        v,
+      ).toEqual(["/list/0/v"]);
   });
 
   it("values that only look similar pass", () => {

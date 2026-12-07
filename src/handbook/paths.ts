@@ -12,7 +12,12 @@ export interface HandbookPaths {
 
 export function handbookPaths(brainDir: string): HandbookPaths {
   const b = brainPaths(brainDir);
-  return { dir: `${b.dir}/handbook`, index: `${b.dir}/handbook/index.md`, retired: `${b.dir}/handbook/retired.txt`, personalSeen: ".liftoff/brain/handbook-seen.json" };
+  return {
+    dir: `${b.dir}/handbook`,
+    index: `${b.dir}/handbook/index.md`,
+    retired: `${b.dir}/handbook/retired.txt`,
+    personalSeen: ".liftoff/brain/handbook-seen.json",
+  };
 }
 
 export const pageFile = (p: HandbookPaths, id: string): string => `${p.dir}/${id}.md`;

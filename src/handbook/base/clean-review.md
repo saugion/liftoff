@@ -1,4 +1,5 @@
 ---
+
 title: Clean-context review
 type: practice
 updated: 2026-11-20
@@ -6,15 +7,18 @@ summary: Before the merge request a second agent that has not seen the session r
 ---
 
 ## Why
+
 The agent that wrote the change shares the assumptions that produced it, and a long session makes them harder to see. A
 reviewer that starts from nothing, with only the diff, the ticket and the quality bar, reads what is there and not what was
 meant. It finds the gaps the author cannot.
 
 ## When
+
 After the last section of the plan is built and the checks pass, before the merge request text is prepared. Always for changes
 that touch more than one module, security, data or an interface; for a one-line fix the engineer may skip it and say so.
 
 ## How here
+
 - **Give the reviewer three things only:** the diff (`git diff <target>...HEAD`), the ticket (summary, description, numbered
   acceptance criteria) and the files that state the bar (`CONSTRAINTS.md`, the `AGENTS.md` of the touched modules). Not the plan,
   not the chat. Build writes them to `.liftoff/tmp/clean-review-<KEY>.md` and `.diff`.
@@ -34,6 +38,7 @@ that touch more than one module, security, data or an interface; for a one-line 
 - Team detail (what the reviewer must always look at in this repo, whether the step is mandatory for some modules): add below.
 
 ## Example
+
 Build finishes PROJ-123. A review subagent gets the diff, the ticket and `CONSTRAINTS.md` and replies: "criterion 2 has no
 check; `retry()` in `mail.ts` is not in the ticket; the new endpoint skips the auth middleware used by its siblings". Sara decides:
 add the check, drop `retry()`, fix the middleware, in one commit. The merge request says "Clean review: 3 findings, 3 fixed".

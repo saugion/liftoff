@@ -6,7 +6,8 @@ import { CONFIG } from "./helpers.js";
 
 const tracker = { server: { readOnly: false }, transitions: {} } as never;
 const ticket = (issueType: string, key = "PROJ-123") => ({ key, summary: "Reset the password", issueType }) as never;
-const host = (titlePattern: string) => ({ conventions: { titlePattern, branchPattern: "{type}/{key}-{slug}", targetBranch: "main", labels: [], reviewers: [] } }) as never;
+const host = (titlePattern: string) =>
+  ({ conventions: { titlePattern, branchPattern: "{type}/{key}-{slug}", targetBranch: "main", labels: [], reviewers: [] } }) as never;
 const type = (t: object) => ({ name: "X", transitions: {}, ...t }) as never;
 
 describe("the merge request title says what kind of change it is", () => {

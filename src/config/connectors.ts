@@ -14,12 +14,21 @@ export const MIN_WORKSPACE_PLUGIN = "0.8";
 // knows it as that type, so LiftOff adds the label liftoff-<name> when it creates one and reads that label back.
 export const jiraTypeOf = (t: { name: string; jiraType?: string }): string => t.jiraType ?? t.name;
 export const isCustomType = (t: { name: string; jiraType?: string }): boolean => t.jiraType !== undefined && t.jiraType.toLowerCase() !== t.name.toLowerCase();
-export const typeLabel = (t: { name: string }): string => `liftoff-${t.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "type"}`;
+export const typeLabel = (t: { name: string }): string =>
+  `liftoff-${
+    t.name
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "type"
+  }`;
 
 // The configured type of a ticket read from Jira: a type the team named itself by its label, any other by the Jira type name.
 // One place, so that Plan, the clean review, lessons and the brain read a ticket the way parse-ticket did.
 export const typeOfTicket = <T extends { name: string; jiraType?: string }>(types: T[], ticket: { issueType: string; labels?: string[] }): T | undefined =>
-  types.find((t) => isCustomType(t) && (ticket.labels ?? []).includes(typeLabel(t))) ?? types.find((t) => !isCustomType(t) && t.name.toLowerCase() === ticket.issueType.toLowerCase());
+  types.find((t) => isCustomType(t) && (ticket.labels ?? []).includes(typeLabel(t))) ??
+  types.find((t) => !isCustomType(t) && t.name.toLowerCase() === ticket.issueType.toLowerCase());
 
 // The conventional-commit word of a ticket type: what the person chose, else from the branch type (feature, bugfix, anything else).
 export const commitTypeOf = (type: { commitType?: string; branchType?: string } | undefined): string =>
@@ -66,14 +75,24 @@ export type RawCodeHost = Omit<CodeHostConfig, "conventions"> & { conventions?: 
 // `{}` matches anything in TypeScript, so a section is read only through this accessor.
 // Which tracker project a key belongs to, with the issue types that apply there. A stream without its own issue
 // types inherits the tracker's (`inherited`), because workflows and templates are per project.
-export interface ProjectInfo { project: string; stream?: Stream; issueTypes: IssueType[]; inherited: boolean }
+export interface ProjectInfo {
+  project: string;
+  stream?: Stream;
+  issueTypes: IssueType[];
+  inherited: boolean;
+}
 export function projectsOf(config: Config): ProjectInfo[] {
   const { tracker } = connectors(config);
   if (!tracker) return [];
   const streams = isConnector(config.streams) ? (config.streams as StreamsConfig).items : [];
   return [
     { project: tracker.project, issueTypes: tracker.issueTypes, inherited: false },
-    ...streams.map((s) => ({ project: s.project, stream: s, issueTypes: s.issueTypes.length > 0 ? s.issueTypes : tracker.issueTypes, inherited: s.issueTypes.length === 0 })),
+    ...streams.map((s) => ({
+      project: s.project,
+      stream: s,
+      issueTypes: s.issueTypes.length > 0 ? s.issueTypes : tracker.issueTypes,
+      inherited: s.issueTypes.length === 0,
+    })),
   ];
 }
 
@@ -166,7 +185,8 @@ function issueTypeErrors(types: RawIssueType[], base: string): ConfigError[] {
     const first = seen.get(key);
     const label = typeLabel(t);
     const other = isCustomType(t) ? types.findIndex((o, j) => j < i && isCustomType(o) && typeLabel(o) === label) : -1; // only team-named types carry a label
-    if (other >= 0 && first === undefined) errors.push({ path: `${base}/${i}/name`, message: `'${t.name}' gives the same Jira label (${label}) as '${types[other]!.name}': rename one` });
+    if (other >= 0 && first === undefined)
+      errors.push({ path: `${base}/${i}/name`, message: `'${t.name}' gives the same Jira label (${label}) as '${types[other]!.name}': rename one` });
     if (first === undefined) seen.set(key, i);
     else errors.push({ path: `${base}/${i}/name`, message: `duplicate issue type '${t.name}' (first at ${base}/${first}/name)` });
     const ids = new Map<string, number>();
@@ -209,12 +229,16 @@ export function connectorErrors(raw: RawConfig): ConfigError[] {
     // The shared brain is committed: it cannot be the repo root, and it cannot live in the personal layer.
     const dir = (raw.brain.dir ?? "brain").split(/[\\/]/).filter((seg) => seg !== "" && seg !== ".");
     if (dir.length === 0) errors.push({ path: "/brain/dir", message: "the brain folder cannot be the repo root" });
-    else if (dir[0]!.toLowerCase() === ".liftoff") errors.push({ path: "/brain/dir", message: "the shared brain cannot live under .liftoff (that folder is personal and ignored by git)" });
+    else if (dir[0]!.toLowerCase() === ".liftoff")
+      errors.push({ path: "/brain/dir", message: "the shared brain cannot live under .liftoff (that folder is personal and ignored by git)" });
   }
   if (tracker) {
     if (!portOk(tracker.url.slice("https://".length))) errors.push({ path: "/tracker/url", message: "port must be 1-65535" });
     if ((compareVersions(tracker.server.version, MIN_JIRA_SERVER_VERSION) ?? -1) < 0) {
-      errors.push({ path: "/tracker/server/version", message: `mcp-atlassian ${MIN_JIRA_SERVER_VERSION} or newer is needed (the lead flow uses tools added in it)` });
+      errors.push({
+        path: "/tracker/server/version",
+        message: `mcp-atlassian ${MIN_JIRA_SERVER_VERSION} or newer is needed (the lead flow uses tools added in it)`,
+      });
     }
     errors.push(...issueTypeErrors(tracker.issueTypes ?? [], "/tracker/issueTypes"));
   }
@@ -224,20 +248,25 @@ export function connectorErrors(raw: RawConfig): ConfigError[] {
     const bp = c?.branchPattern !== undefined ? badPlaceholders(c.branchPattern, ["key", "slug", "type"]) : [];
     if (bp.length) errors.push({ path: "/codeHost/conventions/branchPattern", message: `unknown placeholder {${bp[0]}}; allowed: {key} {slug} {type}` });
     const tp = c?.titlePattern !== undefined ? badPlaceholders(c.titlePattern, ["key", "summary", "type", "commitType"]) : [];
-    if (tp.length) errors.push({ path: "/codeHost/conventions/titlePattern", message: `unknown placeholder {${tp[0]}}; allowed: {key} {summary} {type} {commitType}` });
+    if (tp.length)
+      errors.push({ path: "/codeHost/conventions/titlePattern", message: `unknown placeholder {${tp[0]}}; allowed: {key} {summary} {type} {commitType}` });
   }
   const items = isConnector(raw.streams) ? ((raw.streams as RawStreams).items ?? []) : [];
   if (items.length > 0) {
     if (!tracker) errors.push({ path: "/streams", message: "streams need a tracker: link the Jira instance first (Connect skill)" });
-    if ((compareVersions(raw.plugin.version, MIN_STREAMS_PLUGIN) ?? -1) < 0) errors.push({ path: "/plugin/version", message: `streams need plugin.version ${MIN_STREAMS_PLUGIN} or newer` });
-    const ids = new Map<string, number>(), projects = new Map<string, number>();
+    if ((compareVersions(raw.plugin.version, MIN_STREAMS_PLUGIN) ?? -1) < 0)
+      errors.push({ path: "/plugin/version", message: `streams need plugin.version ${MIN_STREAMS_PLUGIN} or newer` });
+    const ids = new Map<string, number>(),
+      projects = new Map<string, number>();
     const modules = new Set((raw.modules?.items ?? []).map((m) => m.id));
     items.forEach((s, i) => {
       const at = `/streams/items/${i}`;
       if (ids.has(s.id)) errors.push({ path: `${at}/id`, message: `duplicate stream id '${s.id}' (first at /streams/items/${ids.get(s.id)}/id)` });
       else ids.set(s.id, i);
-      if (tracker && s.project === tracker.project) errors.push({ path: `${at}/project`, message: `'${s.project}' is the tracker's own project, not a stream` });
-      else if (projects.has(s.project)) errors.push({ path: `${at}/project`, message: `duplicate stream project '${s.project}' (first at /streams/items/${projects.get(s.project)}/project)` });
+      if (tracker && s.project === tracker.project)
+        errors.push({ path: `${at}/project`, message: `'${s.project}' is the tracker's own project, not a stream` });
+      else if (projects.has(s.project))
+        errors.push({ path: `${at}/project`, message: `duplicate stream project '${s.project}' (first at /streams/items/${projects.get(s.project)}/project)` });
       else projects.set(s.project, i);
       if (s.module !== undefined && !modules.has(s.module)) errors.push({ path: `${at}/module`, message: `module '${s.module}' is not in modules.items` });
       (s.epics ?? []).forEach((e, j) => {

@@ -21,17 +21,18 @@ describe.skipIf(major < 24)("the bundle under `node --permission`", () => {
   const repo = () => {
     const dir = join(tempDir(), "repo");
     mkdirSync(dir);
-    writeFileSync(join(dir, "liftoff.yaml"), 'liftoff: 1\nplugin:\n  version: "0.1"\nproject:\n  name: acme\n  kind: new\nagents:\n  targets: [claude-code, copilot]\n');
+    writeFileSync(
+      join(dir, "liftoff.yaml"),
+      'liftoff: 1\nplugin:\n  version: "0.1"\nproject:\n  name: acme\n  kind: new\nagents:\n  targets: [claude-code, copilot]\n',
+    );
     writeFileSync(join(dir, "AGENTS.md"), "# rules\n");
     return dir;
   };
 
   const sandboxed = (args: string[], { read, write }: { read: string[]; write: string[] }) =>
-    spawnSync(
-      process.execPath,
-      ["--permission", ...read.map((p) => `--allow-fs-read=${p}`), ...write.map((p) => `--allow-fs-write=${p}`), bundle, ...args],
-      { encoding: "utf8" },
-    );
+    spawnSync(process.execPath, ["--permission", ...read.map((p) => `--allow-fs-read=${p}`), ...write.map((p) => `--allow-fs-write=${p}`), bundle, ...args], {
+      encoding: "utf8",
+    });
 
   it("validate, render and check-config work with read access to the bundle and the repo, write access to the repo only", () => {
     const dir = repo();
@@ -52,7 +53,10 @@ describe.skipIf(major < 24)("the bundle under `node --permission`", () => {
 
   it("the brain commands work too: init, source, index and check read and write only inside the repo", () => {
     const dir = repo();
-    writeFileSync(join(dir, "liftoff.yaml"), 'liftoff: 1\nplugin:\n  version: "0.4"\nproject:\n  name: acme\n  kind: new\nagents:\n  targets: [claude-code]\nbrain: {}\n');
+    writeFileSync(
+      join(dir, "liftoff.yaml"),
+      'liftoff: 1\nplugin:\n  version: "0.4"\nproject:\n  name: acme\n  kind: new\nagents:\n  targets: [claude-code]\nbrain: {}\n',
+    );
     writeFileSync(join(dir, "notes.md"), "The reset link expires after 30 minutes.\n");
     const grant = { read: [bundle, dir], write: [dir] };
     const run = (...args: string[]) => {
@@ -68,10 +72,22 @@ describe.skipIf(major < 24)("the bundle under `node --permission`", () => {
 
   it("the lesson commands work too: add, list, promote and metrics read and write only inside the repo", () => {
     const dir = repo();
-    writeFileSync(join(dir, "liftoff.yaml"), 'liftoff: 1\nplugin:\n  version: "0.4"\nproject:\n  name: acme\n  kind: new\nagents:\n  targets: [claude-code]\nbrain:\n  lessons: {}\n');
+    writeFileSync(
+      join(dir, "liftoff.yaml"),
+      'liftoff: 1\nplugin:\n  version: "0.4"\nproject:\n  name: acme\n  kind: new\nagents:\n  targets: [claude-code]\nbrain:\n  lessons: {}\n',
+    );
     writeFileSync(join(dir, "AGENTS.md"), "# rules\n\n## Rules that always apply\n\n- Never commit secrets.\n");
     mkdirSync(join(dir, ".liftoff/tmp"), { recursive: true });
-    const draft = (ticket: string, evidence: string) => JSON.stringify({ key: "api-test-command", rule: "Run the API tests with `make test-api`.", kind: "command", target: "agents-md", skill: "build", ticket, evidence });
+    const draft = (ticket: string, evidence: string) =>
+      JSON.stringify({
+        key: "api-test-command",
+        rule: "Run the API tests with `make test-api`.",
+        kind: "command",
+        target: "agents-md",
+        skill: "build",
+        ticket,
+        evidence,
+      });
     const grant = { read: [bundle, dir], write: [dir] };
     const run = (...args: string[]) => {
       const r = sandboxed([...args, "--root", dir], grant);

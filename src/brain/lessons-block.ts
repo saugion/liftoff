@@ -8,7 +8,11 @@ export const HEADING = "## Team lessons";
 export const CONSTRAINTS_HEADING = "## Team lessons (quality bar additions)";
 export type BlockKind = "agents" | "constraints";
 
-export interface BlockRule { key: string; rule: string; since: string }
+export interface BlockRule {
+  key: string;
+  rule: string;
+  since: string;
+}
 export interface Block {
   found: boolean;
   begin: number; // line index of the begin marker (-1 when absent)
@@ -59,7 +63,11 @@ function endOfSection(lines: string[], title: RegExp): number {
   const start = lines.findIndex((l) => /^##\s/.test(l) && title.test(l));
   if (start < 0) return -1;
   let end = lines.length;
-  for (let i = start + 1; i < lines.length; i++) if (/^##\s/.test(lines[i]!)) { end = i; break; }
+  for (let i = start + 1; i < lines.length; i++)
+    if (/^##\s/.test(lines[i]!)) {
+      end = i;
+      break;
+    }
   while (end > start + 1 && lines[end - 1]!.trim() === "") end--;
   return end;
 }

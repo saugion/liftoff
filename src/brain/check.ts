@@ -76,8 +76,14 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
   const err = (code: string, file: string, message: string, line?: number) => add("error", code, file, message, line);
   const warn = (code: string, file: string, message: string, line?: number) => add("warning", code, file, message, line);
   const result = (pages = 0, raw = 0, logs = 0, bySource: CheckResult["bySource"] = {}): CheckResult => {
-    const order = (a: Finding, b: Finding) => (a.file < b.file ? -1 : a.file > b.file ? 1 : (a.line ?? 0) - (b.line ?? 0) || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
-    return { errors: findings.filter((f) => f.level === "error").sort(order), warnings: findings.filter((f) => f.level === "warning").sort(order), stats: { pages, raw, logs }, bySource };
+    const order = (a: Finding, b: Finding) =>
+      a.file < b.file ? -1 : a.file > b.file ? 1 : (a.line ?? 0) - (b.line ?? 0) || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
+    return {
+      errors: findings.filter((f) => f.level === "error").sort(order),
+      warnings: findings.filter((f) => f.level === "warning").sort(order),
+      stats: { pages, raw, logs },
+      bySource,
+    };
   };
 
   const dirAbs = join(realRoot, paths.dir);
@@ -89,7 +95,12 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
     err("symlink", paths.dir, `${paths.dir} is or goes through a symlink`);
     return result();
   }
-  for (const [rel, what] of [[paths.hot, "hot.md"], [paths.index, "index.md"], [paths.raw, "raw/"], [paths.wiki, "wiki/"]] as const) {
+  for (const [rel, what] of [
+    [paths.hot, "hot.md"],
+    [paths.index, "index.md"],
+    [paths.raw, "raw/"],
+    [paths.wiki, "wiki/"],
+  ] as const) {
     if (!existsSync(join(realRoot, rel))) err("brain-missing", rel, `${what} not found: run brain-init`);
   }
 
@@ -118,7 +129,8 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
     const body = nl < 0 ? "" : text.slice(nl + 1);
     rawBody.set(`raw/${f}`, body);
     if (!header) err("source-unmarked", inDir(`raw/${f}`), "a raw file without the first-line header the CLI writes: it was not added with brain-source");
-    else if (sha256Hex(body) !== header[4]) err("source-changed", inDir(`raw/${f}`), "the body no longer matches the hash in its header: a raw file was edited after ingest");
+    else if (sha256Hex(body) !== header[4])
+      err("source-changed", inDir(`raw/${f}`), "the body no longer matches the hash in its header: a raw file was edited after ingest");
   }
 
   // wiki/: names, front matter, sources.
@@ -137,7 +149,15 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
       pages.push({ rel: f, path, text, sources: [], quotes: [] });
       continue;
     }
-    pages.push({ rel: f, path, text, title: parsed.front.title, sources: parsed.front.sources, quotes: parsed.quotes, ...(parsed.front.module && { module: parsed.front.module }) });
+    pages.push({
+      rel: f,
+      path,
+      text,
+      title: parsed.front.title,
+      sources: parsed.front.sources,
+      quotes: parsed.quotes,
+      ...(parsed.front.module && { module: parsed.front.module }),
+    });
   }
 
   const cited = new Set<string>();
@@ -155,7 +175,8 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
     }
     if (p.module !== undefined && !moduleIds.includes(p.module)) warn("module-unknown", p.path, `module '${p.module}' is not in liftoff.yaml modules`, 1);
   }
-  for (const f of rawFiles) if (!cited.has(`raw/${f}`) && !retracted.has(`raw/${f}`)) warn("raw-unreferenced", inDir(`raw/${f}`), "no page cites this source: an unfinished ingest");
+  for (const f of rawFiles)
+    if (!cited.has(`raw/${f}`) && !retracted.has(`raw/${f}`)) warn("raw-unreferenced", inDir(`raw/${f}`), "no page cites this source: an unfinished ingest");
 
   // Links: pages, hot.md and README.md. A link must land on an existing file or folder inside the brain.
   const linkedPages = new Map<string, Set<string>>(); // page rel path -> pages linking to it
@@ -166,7 +187,8 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
   for (const f of linkCheck) {
     for (const l of scanLinks(f.text)) {
       const target = posix.normalize(posix.join(posix.dirname(f.rel), safeDecode(l.target)));
-      if (target.startsWith("..") || !existsSync(join(dirAbs, target))) err("link-broken", inDir(f.rel), `link '${l.target}' does not point at a file inside the brain`, l.line);
+      if (target.startsWith("..") || !existsSync(join(dirAbs, target)))
+        err("link-broken", inDir(f.rel), `link '${l.target}' does not point at a file inside the brain`, l.line);
       else if (f.isPage && target !== f.rel) (linkedPages.get(target) ?? linkedPages.set(target, new Set()).get(target)!).add(f.rel);
     }
   }
@@ -196,7 +218,8 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
         continue;
       }
       if (q.text.length < MIN_QUOTE) err("quote-too-short", p.path, `a quote under ${MIN_QUOTE} characters proves nothing`, q.line);
-      else if (rawBody.has(cited) && !normalize(rawBody.get(cited)!).includes(q.text)) err("quote-not-found", p.path, `the quoted text is not in ${cited}, word for word`, q.line);
+      else if (rawBody.has(cited) && !normalize(rawBody.get(cited)!).includes(q.text))
+        err("quote-not-found", p.path, `the quoted text is not in ${cited}, word for word`, q.line);
     }
     // Outside quotes only: a cited quote may legitimately repeat a source that says "must".
     let inFront = false;
@@ -213,7 +236,8 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
   // Credentials anywhere in the brain (an accident guard, not a guarantee).
   for (const f of tree.files) {
     if (f.endsWith(".gitkeep")) continue;
-    if (secretGuard({ text: read(join(dirAbs, f)) }).length > 0) err("secret", inDir(f), "looks like a credential (an accident guard, not a guarantee): remove it and the raw source it came from");
+    if (secretGuard({ text: read(join(dirAbs, f)) }).length > 0)
+      err("secret", inDir(f), "looks like a credential (an accident guard, not a guarantee): remove it and the raw source it came from");
   }
 
   // The personal layer never leaves the machine: the same checks, as warnings.
@@ -222,9 +246,11 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
     const mine = walk(personalAbs);
     for (const l of mine.links) warn("personal-symlink", `${PERSONAL_DIR}/${l}`, "a symlink in your personal brain");
     for (const f of mine.files) {
-      if (!f.endsWith(".gitkeep") && secretGuard({ text: read(join(personalAbs, f)) }).length > 0) warn("personal-secret", `${PERSONAL_DIR}/${f}`, "looks like a credential (an accident guard, not a guarantee)");
+      if (!f.endsWith(".gitkeep") && secretGuard({ text: read(join(personalAbs, f)) }).length > 0)
+        warn("personal-secret", `${PERSONAL_DIR}/${f}`, "looks like a credential (an accident guard, not a guarantee)");
     }
-    if (mine.files.includes("hot.md") && nonEmpty(read(join(personalAbs, "hot.md"))) > hotMaxLines) warn("personal-hot-too-long", paths.personalHot, `personal hot.md has more than ${hotMaxLines} non-empty lines`);
+    if (mine.files.includes("hot.md") && nonEmpty(read(join(personalAbs, "hot.md"))) > hotMaxLines)
+      warn("personal-hot-too-long", paths.personalHot, `personal hot.md has more than ${hotMaxLines} non-empty lines`);
   }
 
   // hot.md length, generated index, log lines.
@@ -238,15 +264,17 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
   }
   const logs = logFiles;
   for (const f of logs) {
-    read(join(dirAbs, "log", f)).split(/\r?\n/).forEach((line, i) => {
-      if (line.trim() === "") return;
-      const m = LOG_LINE.exec(line);
-      if (!m) return warn("log-format", inDir(`log/${f}`), "not a log line: '- YYYY-MM-DD <ingest|save|fix|retract> <path>[: <paths>]'", i + 1);
-      const named = [...m[2]!.split(/,\s*/), ...(m[3] ? m[3].split(/,\s*/) : [])];
-      for (const n of m[1] === "retract" ? [] : named) {
-        if (!existsSync(join(dirAbs, n)) && !retracted.has(n)) warn("log-format", inDir(`log/${f}`), `names ${n}, which no longer exists`, i + 1);
-      }
-    });
+    read(join(dirAbs, "log", f))
+      .split(/\r?\n/)
+      .forEach((line, i) => {
+        if (line.trim() === "") return;
+        const m = LOG_LINE.exec(line);
+        if (!m) return warn("log-format", inDir(`log/${f}`), "not a log line: '- YYYY-MM-DD <ingest|save|fix|retract> <path>[: <paths>]'", i + 1);
+        const named = [...m[2]!.split(/,\s*/), ...(m[3] ? m[3].split(/,\s*/) : [])];
+        for (const n of m[1] === "retract" ? [] : named) {
+          if (!existsSync(join(dirAbs, n)) && !retracted.has(n)) warn("log-format", inDir(`log/${f}`), `names ${n}, which no longer exists`, i + 1);
+        }
+      });
   }
   if (lessons) findings.push(...checkLessons({ realRoot, ...lessons }));
   let handbookPages: number | undefined;

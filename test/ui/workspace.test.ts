@@ -14,8 +14,17 @@ describe("the clone address written for the team", () => {
     ["git@gitlab.example.com:team/api.git", "git@gitlab.example.com:team/api.git"],
   ])("%s keeps no secret", (from, to) => expect(cleanUrl(from)).toBe(to));
 
-  it.each(["/home/me/api.git", "file:///home/me/api.git", "ext::sh -c id", "--upload-pack=x", "https://h/a b", "https://h/$(id)", "https://h/a;id", "git@host:`id`", ""])(
-    "%j is not written", (from) => expect(cleanUrl(from)).toBeUndefined());
+  it.each([
+    "/home/me/api.git",
+    "file:///home/me/api.git",
+    "ext::sh -c id",
+    "--upload-pack=x",
+    "https://h/a b",
+    "https://h/$(id)",
+    "https://h/a;id",
+    "git@host:`id`",
+    "",
+  ])("%j is not written", (from) => expect(cleanUrl(from)).toBeUndefined());
 
   it("names the folder in each command, and lists the ones with nothing to clone from", () => {
     const doc = workspaceDoc([{ path: "api", url: "https://h/api.git" }, { path: "my app", url: "https://h/app.git" }, { path: "local" }]);
@@ -50,6 +59,9 @@ describe("the repositories of a workspace", () => {
   });
 
   it.each([
-    ['[submodule "l"]\n\tpath = libs\n'], ['[submodule "l"]\r\n  path=./libs/\r\n'], ['[submodule "l"]\n\tpath = "libs" # shared\n'], ['[submodule "l"]\n\tpath = libs ; shared\n'],
+    ['[submodule "l"]\n\tpath = libs\n'],
+    ['[submodule "l"]\r\n  path=./libs/\r\n'],
+    ['[submodule "l"]\n\tpath = "libs" # shared\n'],
+    ['[submodule "l"]\n\tpath = libs ; shared\n'],
   ])("leave out a submodule written as %j", (text) => expect(workspaceRepos(root(text))).toEqual(["api", "web"]));
 });

@@ -16,10 +16,21 @@ import { readConfigWithPin, readFailure } from "./read-config.js";
 import type { Handler, Outcome } from "./types.js";
 
 type Code = "no-brain" | "no-handbook" | "brain-invalid" | "usage" | "handbook-invalid";
-const fail = (code: Code, message: string, extra: object = {}, exitCode: 1 | 2 = 1): Outcome => ({ exitCode, body: { ok: false, errors: [{ code, message, ...extra }] } });
+const fail = (code: Code, message: string, extra: object = {}, exitCode: 1 | 2 = 1): Outcome => ({
+  exitCode,
+  body: { ok: false, errors: [{ code, message, ...extra }] },
+});
 export const NO_HANDBOOK = "liftoff.yaml has no brain.handbook: the lead turns the handbook on (Brain skill, Setup)";
 
-interface Loaded { realRoot: string; paths: HandbookPaths; maxPages: number; reviewAfterDays: number; teamText: Map<string, string>; retired: ReturnType<typeof parseRetired>["retired"]; badRetired: { line: number; text: string }[] }
+interface Loaded {
+  realRoot: string;
+  paths: HandbookPaths;
+  maxPages: number;
+  reviewAfterDays: number;
+  teamText: Map<string, string>;
+  retired: ReturnType<typeof parseRetired>["retired"];
+  badRetired: { line: number; text: string }[];
+}
 const loadFail = (o: Outcome): { fail: Outcome } => ({ fail: o });
 
 // Config, folder and files of the handbook, read once. Read-only.
@@ -41,7 +52,15 @@ function load(root: string): Loaded | { fail: Outcome } {
     }
   }
   const rp = existsSync(join(realRoot, paths.retired)) ? parseRetired(readFileSync(join(realRoot, paths.retired), "utf8")) : { retired: [], bad: [] };
-  return { realRoot, paths, maxPages: brain.handbook.maxPages, reviewAfterDays: brain.handbook.reviewAfterDays, teamText, retired: rp.retired, badRetired: rp.bad };
+  return {
+    realRoot,
+    paths,
+    maxPages: brain.handbook.maxPages,
+    reviewAfterDays: brain.handbook.reviewAfterDays,
+    teamText,
+    retired: rp.retired,
+    badRetired: rp.bad,
+  };
 }
 
 export function rowsOf(h: Loaded): StatusRow[] {
@@ -66,15 +85,35 @@ export const handbookInit: Handler = ({ root, write, page }) => {
   if ("fail" in h) return h.fail;
   if (page !== undefined && !catalogPage(page)) return fail("usage", `'${page}' is not a page LiftOff ships`, {}, 2);
   const retired = new Set(h.retired.map((r) => r.id));
-  if (page !== undefined && retired.has(page)) return fail("handbook-invalid", `${page} is retired: take it out of retired.txt first if the team wants it back`, { page });
-  const files = CATALOG.filter((p) => !retired.has(p.id) && (page === undefined || p.id === page)).map((p) => ({ id: p.id, path: pageFile(h.paths, p.id), exists: h.teamText.has(p.id), text: latest(p).text, stub: p.status === "stub" }));
+  if (page !== undefined && retired.has(page))
+    return fail("handbook-invalid", `${page} is retired: take it out of retired.txt first if the team wants it back`, { page });
+  const files = CATALOG.filter((p) => !retired.has(p.id) && (page === undefined || p.id === page)).map((p) => ({
+    id: p.id,
+    path: pageFile(h.paths, p.id),
+    exists: h.teamText.has(p.id),
+    text: latest(p).text,
+    stub: p.status === "stub",
+  }));
   const planned = files.filter((f) => !f.exists);
-  if (planned.length + h.teamText.size > h.maxPages) return fail("handbook-invalid", `${planned.length} new pages would take the handbook past brain.handbook.maxPages (${h.maxPages}): retire a page first`);
+  if (planned.length + h.teamText.size > h.maxPages)
+    return fail("handbook-invalid", `${planned.length} new pages would take the handbook past brain.handbook.maxPages (${h.maxPages}): retire a page first`);
   if (write) {
-    for (const f of planned) { atomicWrite(join(h.realRoot, f.path), f.text); h.teamText.set(f.id, f.text); }
+    for (const f of planned) {
+      atomicWrite(join(h.realRoot, f.path), f.text);
+      h.teamText.set(f.id, f.text);
+    }
     if (planned.length > 0) atomicWrite(join(h.realRoot, h.paths.index), indexOf(h.teamText));
   }
-  return { exitCode: 0, body: { ok: true, written: write === true, files: files.map((f) => ({ id: f.id, path: f.path, stub: f.stub, action: f.exists ? "exists" : write ? "created" : "create" })), skippedRetired: [...retired].sort(), proposals: { gitattributes: `${h.paths.retired} merge=union` } } };
+  return {
+    exitCode: 0,
+    body: {
+      ok: true,
+      written: write === true,
+      files: files.map((f) => ({ id: f.id, path: f.path, stub: f.stub, action: f.exists ? "exists" : write ? "created" : "create" })),
+      skippedRetired: [...retired].sort(),
+      proposals: { gitattributes: `${h.paths.retired} merge=union` },
+    },
+  };
 };
 
 // Per page: status, origin, stub, review due; the drift. With --page, the three texts of that page.
@@ -102,8 +141,13 @@ export const handbookUpdate: Handler = ({ root, page, write }) => {
   if (!cp) return fail("usage", `'${page}' is not a page LiftOff ships`, {}, 2);
   const row = rowsOf(h).find((r) => r.id === page)!;
   const why: Partial<Record<StatusRow["status"], string>> = {
-    current: "already the text LiftOff ships", modified: "the team changed it and LiftOff has nothing new", "both-changed": "the team changed it and LiftOff did too: merge it by hand (handbook-status --page shows the three texts)",
-    "new-practice": "not adopted yet: use handbook-init", retired: "the team retired it", team: "origin: team, the team's own page", invalid: "the file does not parse",
+    current: "already the text LiftOff ships",
+    modified: "the team changed it and LiftOff has nothing new",
+    "both-changed": "the team changed it and LiftOff did too: merge it by hand (handbook-status --page shows the three texts)",
+    "new-practice": "not adopted yet: use handbook-init",
+    retired: "the team retired it",
+    team: "origin: team, the team's own page",
+    invalid: "the file does not parse",
   };
   if (row.status !== "update-available") return fail("handbook-invalid", `${page} is ${row.status}: ${why[row.status] ?? ""}`, { page, status: row.status });
   const next = latest(cp).text;
@@ -118,7 +162,8 @@ export const handbookUpdate: Handler = ({ root, page, write }) => {
 // Writes the tombstone and deletes the file. The team decides; liftoff only keeps the page from coming back.
 export const handbookRetire: Handler = ({ root, page, reason, write }) => {
   if (!page || !PAGE_ID.test(page)) return fail("usage", "handbook-retire needs --page <id>", {}, 2);
-  if (!reason || reason.trim() === "" || /[\r\n]/.test(reason) || reason.length > 200) return fail("usage", "handbook-retire needs --reason <one line, at most 200 characters>", {}, 2);
+  if (!reason || reason.trim() === "" || /[\r\n]/.test(reason) || reason.length > 200)
+    return fail("usage", "handbook-retire needs --reason <one line, at most 200 characters>", {}, 2);
   if (secretGuard({ reason }).length > 0) return fail("handbook-invalid", "the reason looks like a credential: remove it");
   const h = load(root);
   if ("fail" in h) return h.fail;
@@ -134,10 +179,16 @@ export const handbookRetire: Handler = ({ root, page, reason, write }) => {
       const before = existsSync(retiredAbs) ? readFileSync(retiredAbs, "utf8") : "";
       atomicWrite(retiredAbs, `${before}${before === "" || before.endsWith("\n") ? "" : "\n"}${line}\n`);
     }
-    if (h.teamText.has(page)) { unlinkSync(join(h.realRoot, file)); h.teamText.delete(page); }
+    if (h.teamText.has(page)) {
+      unlinkSync(join(h.realRoot, file));
+      h.teamText.delete(page);
+    }
     atomicWrite(join(h.realRoot, h.paths.index), indexOf(h.teamText));
   }
-  return { exitCode: 0, body: { ok: true, written: write === true, page, tombstone: already ? null : line, deletes: hadFile ? file : null, alreadyRetired: already } };
+  return {
+    exitCode: 0,
+    body: { ok: true, written: write === true, page, tombstone: already ? null : line, deletes: hadFile ? file : null, alreadyRetired: already },
+  };
 };
 
 // How a skill points at a page (`I did <what> because <summary> (handbook: <id>)`): the first SEEN_FULL times in full, then the id
@@ -153,11 +204,18 @@ export const handbookSeen: Handler = ({ root, page, write }) => {
   if (!parsed || !parsed.ok || parsed.front.status === "stub") return { exitCode: 0, body: { ok: true, page, form: "none", seen: 0, summary: null } };
   const file = join(h.realRoot, h.paths.personalSeen);
   let counts: Record<string, number> = {};
-  try { counts = JSON.parse(readFileSync(file, "utf8")) as Record<string, number>; } catch { /* a missing or damaged file starts again */ }
+  try {
+    counts = JSON.parse(readFileSync(file, "utf8")) as Record<string, number>;
+  } catch {
+    /* a missing or damaged file starts again */
+  }
   const seen = Number.isInteger(counts[page]) && counts[page]! >= 0 ? counts[page]! : 0;
   if (write) {
     ensureSelfIgnore(h.realRoot);
     atomicWrite(file, JSON.stringify({ ...counts, [page]: seen + 1 }) + "\n");
   }
-  return { exitCode: 0, body: { ok: true, page, form: seen < SEEN_FULL ? "full" : "id", seen: write ? seen + 1 : seen, summary: parsed.front.summary, title: parsed.front.title } };
+  return {
+    exitCode: 0,
+    body: { ok: true, page, form: seen < SEEN_FULL ? "full" : "id", seen: write ? seen + 1 : seen, summary: parsed.front.summary, title: parsed.front.title },
+  };
 };

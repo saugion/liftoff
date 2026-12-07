@@ -6,7 +6,10 @@ const HEADINGS = { practice: "Practices", convention: "Conventions", case: "Case
 const byCodeUnit = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 const escapeLabel = (s: string): string => s.replace(/[[\]\\]/g, "\\$&");
 
-export interface HbIndexPage { id: string; text: string }
+export interface HbIndexPage {
+  id: string;
+  text: string;
+}
 
 export function buildHandbookIndex(pages: HbIndexPage[]): { content: string; skipped: { id: string; errors: string[] }[] } {
   const skipped: { id: string; errors: string[] }[] = [];
@@ -19,7 +22,9 @@ export function buildHandbookIndex(pages: HbIndexPage[]): { content: string; ski
   rows.sort((a, b) => byCodeUnit(a.title.toLowerCase(), b.title.toLowerCase()) || byCodeUnit(a.id, b.id));
   skipped.sort((a, b) => byCodeUnit(a.id, b.id));
   const sections = (Object.keys(HEADINGS) as (keyof typeof HEADINGS)[]).flatMap((type) => {
-    const mine = rows.filter((r) => r.type === type).map((r) => `- [${escapeLabel(r.title)}](${r.id}.md)${r.stub ? " (to fill in, not yet guidance)" : ""} - ${r.summary}`);
+    const mine = rows
+      .filter((r) => r.type === type)
+      .map((r) => `- [${escapeLabel(r.title)}](${r.id}.md)${r.stub ? " (to fill in, not yet guidance)" : ""} - ${r.summary}`);
     return mine.length === 0 ? [] : [`## ${HEADINGS[type]}\n\n${mine.join("\n")}\n`];
   });
   const body = sections.length === 0 ? "_No pages yet._\n" : sections.join("\n");

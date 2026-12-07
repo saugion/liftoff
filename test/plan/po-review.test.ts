@@ -20,9 +20,14 @@ const ok = { tickets: [{ ref: "#0", assumptions: [{ id: 1, text: "a reset link e
 
 describe("which questions a type asks", () => {
   it.each([
-    ["Epic", true, true], ["story", true, true], ["User Story", true, true],
-    ["Task", true, false], ["Sub-task", true, false], ["Storia", true, false],
-    ["Bug", false, false], ["bug", false, false],
+    ["Epic", true, true],
+    ["story", true, true],
+    ["User Story", true, true],
+    ["Task", true, false],
+    ["Sub-task", true, false],
+    ["Storia", true, false],
+    ["Bug", false, false],
+    ["bug", false, false],
   ])("%s: why %s, out of scope %s", (type, why, outOfScope) => expect(asked(type)).toEqual({ why, outOfScope }));
 });
 
@@ -66,44 +71,109 @@ describe("review: what the agent added on its own", () => {
     expect(checkReview({ tickets: [{ ref: "#0", assumptions: [] }] }, d).ok).toBe(true);
   });
   it("answers: confirmed, changed (with the new text) and dropped are counted", () => {
-    const r = checkReview({ tickets: [{ ref: "#0", assumptions: [
-      { id: 1, text: "a reset link expires after 24 hours", answer: "confirmed" },
-      { id: 2, text: "old", answer: "changed", final: "Shoppers abandon the cart when they must register first" },
-      { id: 3, text: "gone", answer: "dropped" },
-    ] }] }, d);
+    const r = checkReview(
+      {
+        tickets: [
+          {
+            ref: "#0",
+            assumptions: [
+              { id: 1, text: "a reset link expires after 24 hours", answer: "confirmed" },
+              { id: 2, text: "old", answer: "changed", final: "Shoppers abandon the cart when they must register first" },
+              { id: 3, text: "gone", answer: "dropped" },
+            ],
+          },
+        ],
+      },
+      d,
+    );
     expect(r).toMatchObject({ ok: true, errors: [], warnings: [], assumptions: { total: 3, confirmed: 1, changed: 1, dropped: 1, unanswered: 0 } });
   });
   it("an assumption nobody answered stops the batch", () => {
-    const r = checkReview({ tickets: [{ ref: "#0", assumptions: [{ id: 1, text: "x" }, { id: 2, text: "y", answer: "yes" }] }] }, d);
+    const r = checkReview(
+      {
+        tickets: [
+          {
+            ref: "#0",
+            assumptions: [
+              { id: 1, text: "x" },
+              { id: 2, text: "y", answer: "yes" },
+            ],
+          },
+        ],
+      },
+      d,
+    );
     expect(r.ok).toBe(false);
     expect(codes(r.errors)).toEqual(["assumption-unanswered", "assumption-invalid"]);
     expect(r.assumptions).toMatchObject({ total: 2, unanswered: 2 });
   });
   it("changed needs the text the person wants; ids are unique and integers", () => {
-    const r = checkReview({ tickets: [{ ref: "#0", assumptions: [
-      { id: 1, text: "x", answer: "changed" }, { id: 1, text: "y", answer: "dropped" }, { id: "2", text: "z", answer: "dropped" }, { id: 3, text: " ", answer: "dropped" },
-    ] }] }, d);
+    const r = checkReview(
+      {
+        tickets: [
+          {
+            ref: "#0",
+            assumptions: [
+              { id: 1, text: "x", answer: "changed" },
+              { id: 1, text: "y", answer: "dropped" },
+              { id: "2", text: "z", answer: "dropped" },
+              { id: 3, text: " ", answer: "dropped" },
+            ],
+          },
+        ],
+      },
+      d,
+    );
     expect(codes(r.errors)).toEqual(["assumption-invalid", "assumption-invalid", "assumption-invalid", "assumption-invalid"]);
   });
   it("refs: a ticket of the batch, once", () => {
-    expect(codes(checkReview({ tickets: [{ ref: "#0", assumptions: [] }, { ref: "#0", assumptions: [] }] }, d).errors)).toEqual(["review-ref"]);
-    expect(codes(checkReview({ tickets: [{ ref: "#3", assumptions: [] }, { assumptions: [] }, "x"] }, d).errors)).toEqual(["review-ref", "review-ref", "review-ref", "review-ticket-missing"]);
+    expect(
+      codes(
+        checkReview(
+          {
+            tickets: [
+              { ref: "#0", assumptions: [] },
+              { ref: "#0", assumptions: [] },
+            ],
+          },
+          d,
+        ).errors,
+      ),
+    ).toEqual(["review-ref"]);
+    expect(codes(checkReview({ tickets: [{ ref: "#3", assumptions: [] }, { assumptions: [] }, "x"] }, d).errors)).toEqual([
+      "review-ref",
+      "review-ref",
+      "review-ref",
+      "review-ticket-missing",
+    ]);
   });
   it("the shape is checked", () => {
     for (const raw of [[], "x", { tickets: "x" }, {}]) expect(codes(checkReview(raw, d).errors)).toEqual(["review-invalid"]);
     expect(codes(checkReview({ tickets: [{ ref: "#0" }] }, d).errors)).toEqual(["review-invalid"]);
   });
   it("what the person settled must show in the description (a warning)", () => {
-    const w = checkReview({ tickets: [{ ref: "#0", assumptions: [
-      { id: 1, text: "not there", answer: "confirmed" },
-      { id: 2, text: "a reset link expires after 24 hours", answer: "dropped" },
-      { id: 3, text: "x", answer: "changed", final: "48 hours" },
-    ] }] }, d);
+    const w = checkReview(
+      {
+        tickets: [
+          {
+            ref: "#0",
+            assumptions: [
+              { id: 1, text: "not there", answer: "confirmed" },
+              { id: 2, text: "a reset link expires after 24 hours", answer: "dropped" },
+              { id: 3, text: "x", answer: "changed", final: "48 hours" },
+            ],
+          },
+        ],
+      },
+      d,
+    );
     expect(w.ok).toBe(true);
     expect(codes(w.warnings)).toEqual(["assumption-not-in-description", "assumption-still-in-description", "assumption-not-in-description"]);
   });
   it("a credential in an assumption is refused", () => {
-    expect(codes(checkReview({ tickets: [{ ref: "#0", assumptions: [{ id: 1, text: "use ghp_abcdefghijklmnop", answer: "dropped" }] }] }, d).errors)).toContain("credential-like");
+    expect(codes(checkReview({ tickets: [{ ref: "#0", assumptions: [{ id: 1, text: "use ghp_abcdefghijklmnop", answer: "dropped" }] }] }, d).errors)).toContain(
+      "credential-like",
+    );
   });
 });
 
@@ -160,7 +230,10 @@ describe("parse-ticket and _TBD_", () => {
   };
   it("lists the open points with the section they sit in, and warns", () => {
     const b = parse("## Context\n_TBD_\n\n## Out of scope\nSocial login\n\n## Acceptance criteria\n* ok\n\n### Notes\nsee _TBD_ later");
-    expect(b.openPoints).toEqual([{ section: "Context", line: "_TBD_" }, { section: "Notes", line: "see _TBD_ later" }]);
+    expect(b.openPoints).toEqual([
+      { section: "Context", line: "_TBD_" },
+      { section: "Notes", line: "see _TBD_ later" },
+    ]);
     expect(codes(b.warnings)).toContain("tbd-open-points");
     expect(b.warnings.find((w: any) => w.code === "tbd-open-points").message).toContain("Context, Notes");
   });

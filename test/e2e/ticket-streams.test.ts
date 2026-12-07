@@ -34,7 +34,13 @@ const STREAMS = `streams:
             start: { name: Work on it }
             review: { name: Check }
 `;
-const full = (url: string) => config(url).replace('version: "0.2"', 'version: "0.3"').replace('  server: { version: "0.23.1", sslVerify: false, readOnly: false }\n', '  server: { version: "0.23.1", sslVerify: false, readOnly: false }\n  epicLinkField: customfield_10451\n') + STREAMS;
+const full = (url: string) =>
+  config(url)
+    .replace('version: "0.2"', 'version: "0.3"')
+    .replace(
+      '  server: { version: "0.23.1", sslVerify: false, readOnly: false }\n',
+      '  server: { version: "0.23.1", sslVerify: false, readOnly: false }\n  epicLinkField: customfield_10451\n',
+    ) + STREAMS;
 
 let jira: FakeJira;
 let dir: string, root: string, remote: string, env: Record<string, string>;
@@ -56,12 +62,17 @@ beforeAll(async () => {
   write(root, "CONSTRAINTS.md", "# Constraints\n");
   write(root, ".liftoff/.gitignore", "*\n");
   expect(liftoff(root, ["render"]).status).toBe(0);
-  git(root, "add", "-A"); git(root, "commit", "-qm", "init"); git(root, "push", "-q", "-u", "origin", "main");
+  git(root, "add", "-A");
+  git(root, "commit", "-qm", "init");
+  git(root, "push", "-q", "-u", "origin", "main");
   const info = liftoff(root, ["connect-info"]).body;
   mcp = McpClient.start(info.mcp[0].entry, root, env);
   await mcp.init();
 });
-afterAll(async () => { mcp?.close(); await jira.close(); });
+afterAll(async () => {
+  mcp?.close();
+  await jira.close();
+});
 
 describe("the stream is linked and visible to every command", () => {
   it("validates, is applied, and connect-info exposes it with its own issue types", () => {
@@ -84,8 +95,20 @@ describe("Ticket flow: break an epic of the stream into tickets", () => {
     expect(p.body.ticket.summary).toBe("Checkout MVP");
   });
   it("a bad batch is caught before anything is created; the fixed batch is all ok", () => {
-    const good = (summary: string, extra: object = {}) => ({ type: "Task", summary, description: `## Context\n${summary} context\n\n## Done when\n* it works`, priority: "Medium", labels: ["checkout"], epic: "STR-1", ...extra });
-    write(root, ".liftoff/tmp/drafts-1.json", JSON.stringify({ project: "STR", tickets: [good("Cart model"), good("Payment form", { type: "Spike" }), good("Order summary", { epic: "STR-9" })] }));
+    const good = (summary: string, extra: object = {}) => ({
+      type: "Task",
+      summary,
+      description: `## Context\n${summary} context\n\n## Done when\n* it works`,
+      priority: "Medium",
+      labels: ["checkout"],
+      epic: "STR-1",
+      ...extra,
+    });
+    write(
+      root,
+      ".liftoff/tmp/drafts-1.json",
+      JSON.stringify({ project: "STR", tickets: [good("Cart model"), good("Payment form", { type: "Spike" }), good("Order summary", { epic: "STR-9" })] }),
+    );
     const bad = liftoff(root, ["draft-tickets", "--file", ".liftoff/tmp/drafts-1.json"]).body;
     expect(bad).toMatchObject({ ok: true, allOk: false, count: 3 });
     expect(bad.tickets.map((t: any) => t.errors.map((e: any) => e.code))).toEqual([[], ["unknown-issue-type"], ["bad-epic"]]);
@@ -111,7 +134,15 @@ describe("Ticket flow: break an epic of the stream into tickets", () => {
     }
     expect(created).toEqual(["STR-2", "STR-3", "STR-4"]);
     const stored = jira.issues.find((i) => i.key === "STR-3")!;
-    expect(stored.fields).toMatchObject({ summary: "Payment form", issuetype: { name: "Task" }, labels: ["checkout"], priority: { name: "Medium" }, customfield_17064: { value: "Team A" }, customfield_10451: "STR-1", status: { name: "Backlog" } });
+    expect(stored.fields).toMatchObject({
+      summary: "Payment form",
+      issuetype: { name: "Task" },
+      labels: ["checkout"],
+      priority: { name: "Medium" },
+      customfield_17064: { value: "Team A" },
+      customfield_10451: "STR-1",
+      status: { name: "Backlog" },
+    });
     expect(String(stored.fields.description)).toContain("## Done when");
   });
   it("nothing outside the stream was touched, no sprint endpoint was used, no delete", () => {
@@ -151,7 +182,8 @@ describe("Plan and Build on a stream ticket use the stream's workflow", () => {
   it("commit and push by the agent; the merge request command the engineer would run follows the stream's conventions", () => {
     const build = liftoff(root, ["parse-ticket", "--file", `.liftoff/tmp/${key}.json`]).body.build;
     write(root, "backend/form.txt", "form\n");
-    git(root, "add", "-A"); git(root, "commit", "-qm", "STR-3: Form");
+    git(root, "add", "-A");
+    git(root, "commit", "-qm", "STR-3: Form");
     write(root, build.mrDescriptionFile, "## What\nForm\n");
     git(root, "push", "-q", "-u", "origin", build.branch);
     const r = sh(build.mrCreate, root, env);
@@ -164,7 +196,11 @@ describe("Plan and Build on a stream ticket use the stream's workflow", () => {
 });
 
 describe("Epics: create one, put new tickets under it, register it, add more tickets later", () => {
-  const epicDraft = { type: "Epic", summary: "Payments", description: "## Purpose\nTake payments.\n\n## User Journey\nPay.\n\n## Success Criteria\nPaid orders." };
+  const epicDraft = {
+    type: "Epic",
+    summary: "Payments",
+    description: "## Purpose\nTake payments.\n\n## User Journey\nPay.\n\n## Success Criteria\nPaid orders.",
+  };
   const task = (summary: string, epic: string) => ({ type: "Task", summary, description: `## Context\n${summary}\n\n## Done when\nit works`, epic });
   const field = (k: string, f: string) => (jira.issues.find((i) => i.key === k)!.fields as Record<string, any>)[f];
   let epicKey = "";
@@ -179,7 +215,9 @@ describe("Epics: create one, put new tickets under it, register it, add more tic
       expect(made.isError, made.text).toBe(false);
       keys.push(made.json.issue.key);
       for (const a of t.after) {
-        const fields = Object.fromEntries(Object.entries(a.args.fields).map(([k, v]) => [k, String(v).replace(/^<key of ticket (\d+)>$/, (_m, n) => keys[Number(n)]!)]));
+        const fields = Object.fromEntries(
+          Object.entries(a.args.fields).map(([k, v]) => [k, String(v).replace(/^<key of ticket (\d+)>$/, (_m, n) => keys[Number(n)]!)]),
+        );
         expect((await mcp.call(a.tool, { issue_key: keys.at(-1), fields })).isError).toBe(false);
       }
     }
@@ -215,7 +253,10 @@ describe("Epics: create one, put new tickets under it, register it, add more tic
   it("new tickets created afterwards go under the existing epic by its key", async () => {
     const { keys } = await createBatch("later-batch.json", [task("Refunds", epicKey), task("Receipts", epicKey)]);
     expect(keys.map((k) => field(k, "customfield_10451"))).toEqual([epicKey, epicKey]);
-    const children = jira.issues.filter((i) => (i.fields as any).customfield_10451 === epicKey).map((i) => (i.fields as any).summary).sort();
+    const children = jira.issues
+      .filter((i) => (i.fields as any).customfield_10451 === epicKey)
+      .map((i) => (i.fields as any).summary)
+      .sort();
     expect(children).toEqual(["Payment form", "Payment webhook", "Receipts", "Refunds"]);
   });
   it("the epic reads back as a stream ticket of type Epic; an epic cannot be put under an epic", async () => {
@@ -223,7 +264,9 @@ describe("Epics: create one, put new tickets under it, register it, add more tic
     const p = liftoff(root, ["parse-ticket", "--file", `.liftoff/tmp/${epicKey}.json`]).body;
     expect(p).toMatchObject({ known: true, stream: { id: "checkout-mvp" }, ticket: { issueType: "Epic", summary: "Payments" } });
     write(root, ".liftoff/tmp/epic-in-epic.json", JSON.stringify({ project: "STR", tickets: [{ ...epicDraft, epic: epicKey }] }));
-    expect(liftoff(root, ["draft-tickets", "--file", ".liftoff/tmp/epic-in-epic.json"]).body.tickets[0].errors.map((e: any) => e.code)).toContain("epic-in-epic");
+    expect(liftoff(root, ["draft-tickets", "--file", ".liftoff/tmp/epic-in-epic.json"]).body.tickets[0].errors.map((e: any) => e.code)).toContain(
+      "epic-in-epic",
+    );
   });
   it("no sprint endpoint, no delete; the token is in no file", () => {
     expect(jira.requests.filter((r) => /sprint|agile/i.test(r.path) || r.method === "DELETE")).toEqual([]);

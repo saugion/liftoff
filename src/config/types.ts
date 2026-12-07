@@ -10,15 +10,45 @@ export interface ModuleItem {
 }
 
 // The lessons loop (opt-in inside `brain`): presence of `lessons` turns it on.
-export interface RawLessons { capture?: "notify" | "ask" | "off"; promoteAfter?: number; maxRules?: number; reviewAfterDays?: number; metrics?: boolean }
-export interface LessonsConfig { capture: "notify" | "ask" | "off"; promoteAfter: number; maxRules: number; reviewAfterDays: number; metrics: boolean }
+export interface RawLessons {
+  capture?: "notify" | "ask" | "off";
+  promoteAfter?: number;
+  maxRules?: number;
+  reviewAfterDays?: number;
+  metrics?: boolean;
+}
+export interface LessonsConfig {
+  capture: "notify" | "ask" | "off";
+  promoteAfter: number;
+  maxRules: number;
+  reviewAfterDays: number;
+  metrics: boolean;
+}
 
 // The living handbook (opt-in inside `brain`): presence of `handbook` turns it on.
 // `context` (the context-hygiene warnings of brain-check): false turns them off, an object changes a limit or skips a code.
-export interface RawContext { maxInstructionLines?: number; maxHooks?: number; maxMcpServers?: number; skip?: string[] }
-export interface RawHandbook { maxPages?: number; reviewAfterDays?: number; context?: false | RawContext }
-export interface ContextConfig { maxInstructionLines: number; maxHooks: number; maxMcpServers: number; skip: string[] }
-export interface HandbookConfig { maxPages: number; reviewAfterDays: number; context: false | ContextConfig }
+export interface RawContext {
+  maxInstructionLines?: number;
+  maxHooks?: number;
+  maxMcpServers?: number;
+  skip?: string[];
+}
+export interface RawHandbook {
+  maxPages?: number;
+  reviewAfterDays?: number;
+  context?: false | RawContext;
+}
+export interface ContextConfig {
+  maxInstructionLines: number;
+  maxHooks: number;
+  maxMcpServers: number;
+  skip: string[];
+}
+export interface HandbookConfig {
+  maxPages: number;
+  reviewAfterDays: number;
+  context: false | ContextConfig;
+}
 
 // Practices with a step of their own in a skill, each on | nudge | off (see docs/decisions/handbook.md, rule 20). Only the
 // keys the lead wrote are kept: a default added later never changes the hash of a config already written.
@@ -28,12 +58,22 @@ export type PracticeMode = "on" | "nudge" | "off";
 export const PRACTICE_DEFAULTS: Record<PracticeId, PracticeMode> = { "ticket-po-review": "on", "verify-first": "off", "clean-review": "off" };
 export type RawPractices = { [K in PracticeId]?: PracticeMode } & { required?: boolean };
 export type PracticesConfig = { [K in PracticeId]?: PracticeMode } & { required: boolean };
-export interface RawPilot { metrics?: boolean; required?: boolean }
-export interface PilotConfig { metrics: boolean; required: boolean }
+export interface RawPilot {
+  metrics?: boolean;
+  required?: boolean;
+}
+export interface PilotConfig {
+  metrics: boolean;
+  required: boolean;
+}
 
 // Several repositories below one root. `exclude`: folders LiftOff writes nothing in. Never a required section.
-export interface RawWorkspace { exclude?: string[] }
-export interface WorkspaceConfig { exclude: string[] }
+export interface RawWorkspace {
+  exclude?: string[];
+}
+export interface WorkspaceConfig {
+  exclude: string[];
+}
 
 // What the schema accepts: optional sections and optional fields inside them.
 export interface RawConfig {

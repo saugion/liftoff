@@ -26,11 +26,28 @@ describe("buildIndex", () => {
     expect(skipped).toEqual([]);
     expect(content).toBe(
       [
-        INDEX_MARKER, "", "# Index", "",
-        "## Modules", "", "- [API](wiki/modules/api.md) - The HTTP API. (updated 2026-11-19)", "",
-        "## Decisions", "", "- [Use Postgres](wiki/decisions/d.md) - About Use Postgres. (updated 2026-11-19)", "",
-        "## Learnings", "", "- [Alpha](wiki/learnings/a.md) - About Alpha. (updated 2026-11-19)", "- [Alpha](wiki/learnings/a2.md) - About Alpha. (updated 2026-11-19)", "- [beta](wiki/learnings/b.md) - About beta. (updated 2026-11-19)", "",
-        "## Topics", "", "- [Zeta](wiki/topics/zeta.md) - About Zeta. (updated 2026-11-19)", "",
+        INDEX_MARKER,
+        "",
+        "# Index",
+        "",
+        "## Modules",
+        "",
+        "- [API](wiki/modules/api.md) - The HTTP API. (updated 2026-11-19)",
+        "",
+        "## Decisions",
+        "",
+        "- [Use Postgres](wiki/decisions/d.md) - About Use Postgres. (updated 2026-11-19)",
+        "",
+        "## Learnings",
+        "",
+        "- [Alpha](wiki/learnings/a.md) - About Alpha. (updated 2026-11-19)",
+        "- [Alpha](wiki/learnings/a2.md) - About Alpha. (updated 2026-11-19)",
+        "- [beta](wiki/learnings/b.md) - About beta. (updated 2026-11-19)",
+        "",
+        "## Topics",
+        "",
+        "- [Zeta](wiki/topics/zeta.md) - About Zeta. (updated 2026-11-19)",
+        "",
       ].join("\n"),
     );
   });

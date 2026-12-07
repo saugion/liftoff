@@ -4,8 +4,15 @@ import { describe, expect, it } from "vitest";
 
 const dir = (name: string) => join(__dirname, "..", "..", "plugin", "skills", `liftoff-${name}`);
 // Every skill keeps the steps for a repository of a workspace in a reference, read only then (the gate itself stays in SKILL.md).
-const onDemand: Record<string, string[]> = { build: ["inside-repository.md"], plan: ["inside-repository.md", "workspace.md"], ticket: ["inside-repository.md"] };
-const skill = (name: string) => [readFileSync(join(dir(name), "SKILL.md"), "utf8"), ...(onDemand[name] ?? []).map((f) => readFileSync(join(dir(name), "references", f), "utf8"))].join("\n").replace(/\s+/g, " ");
+const onDemand: Record<string, string[]> = {
+  build: ["inside-repository.md"],
+  plan: ["inside-repository.md", "workspace.md"],
+  ticket: ["inside-repository.md"],
+};
+const skill = (name: string) =>
+  [readFileSync(join(dir(name), "SKILL.md"), "utf8"), ...(onDemand[name] ?? []).map((f) => readFileSync(join(dir(name), "references", f), "utf8"))]
+    .join("\n")
+    .replace(/\s+/g, " ");
 const has = (name: string, ...phrases: string[]) => {
   for (const p of phrases) expect(skill(name), `${name}: ${p}`).toContain(p);
 };
@@ -15,7 +22,13 @@ describe.each(["plan", "build", "ticket"])("liftoff-%s started inside a reposito
     has(name, "hint.workspaceRoot", '--root "<config root>"', 'git -C "<repo>"', "to the config root, never to the current directory");
   });
   it("stops outside Claude Code and names the folder to start from", () => {
-    has(name, "**First: only Claude Code goes on from here.**", "GitHub Copilot or any other agent stops now", "no further command", "start the agent in `<config root>`");
+    has(
+      name,
+      "**First: only Claude Code goes on from here.**",
+      "GitHub Copilot or any other agent stops now",
+      "no further command",
+      "start the agent in `<config root>`",
+    );
     const text = skill(name);
     expect(text.indexOf("only Claude Code goes on"), "before any further step").toBeLessThan(text.indexOf('--root "<config root>"'));
   });
@@ -44,7 +57,14 @@ describe("liftoff-plan sends a repository to the agent check from the table itse
 
 describe.each(["plan", "build"])("liftoff-%s and the shared rules", (name) => {
   it("checks the loaded instructions only from a repository, before opening any file, and stops with the way back", () => {
-    has(name, "only when the config root is not the folder you started in", "Open no file first", "does not count as loaded", "External CLAUDE.md includes", "`/exit`");
+    has(
+      name,
+      "only when the config root is not the folder you started in",
+      "Open no file first",
+      "does not count as loaded",
+      "External CLAUDE.md includes",
+      "`/exit`",
+    );
     const text = skill(name);
     expect(text.indexOf("Shared rules"), "in step 1").toBeLessThan(text.indexOf("## 2."));
   });
@@ -52,7 +72,18 @@ describe.each(["plan", "build"])("liftoff-%s and the shared rules", (name) => {
 
 describe("liftoff-plan in a workspace", () => {
   it("names one repository per section and corrects a refusal only after a yes", () => {
-    has("plan", "`Repository: <name>`", "workspace.rootRepository", "two sections", "`candidates`", "write the line only after their yes", "never guess", "open LiftOff", "repository-left-out", "repository-mismatch");
+    has(
+      "plan",
+      "`Repository: <name>`",
+      "workspace.rootRepository",
+      "two sections",
+      "`candidates`",
+      "write the line only after their yes",
+      "never guess",
+      "open LiftOff",
+      "repository-left-out",
+      "repository-mismatch",
+    );
   });
 });
 

@@ -47,17 +47,35 @@ function workspace(name: string, files: { api?: Record<string, string>; web?: Re
   return root;
 }
 async function server(root: string) {
-  const ui = await startUi({ root, page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"), wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"), assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets") });
+  const ui = await startUi({
+    root,
+    page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"),
+    wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"),
+    assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets"),
+  });
   servers.push(ui);
   const u = new URL(ui.url);
   const call = async (method: string, path: string, body?: unknown) =>
-    (await fetch(u.origin + path, { method, headers: { "x-liftoff-token": u.searchParams.get("t")!, ...(body !== undefined && { "content-type": "application/json" }) }, ...(body !== undefined && { body: JSON.stringify(body) }) })).json() as Promise<any>;
+    (
+      await fetch(u.origin + path, {
+        method,
+        headers: { "x-liftoff-token": u.searchParams.get("t")!, ...(body !== undefined && { "content-type": "application/json" }) },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      })
+    ).json() as Promise<any>;
   return { ui, call };
 }
 type Call = Awaited<ReturnType<typeof server>>["call"];
-const poSetup = () => ({ name: "Shop", url: jira.url, project: "PROJ", insecure: true, types: [{ name: "Story", template: "## Context\n\n## Acceptance criteria\n" }] });
+const poSetup = () => ({
+  name: "Shop",
+  url: jira.url,
+  project: "PROJ",
+  insecure: true,
+  types: [{ name: "Story", template: "## Context\n\n## Acceptance criteria\n" }],
+});
 // the control panel: apply a patch over what is on disk
-const apply = async (call: Call, patch: Record<string, unknown> = {}) => call("POST", "/api/apply", { baseHash: (await call("GET", "/api/state")).hash, patch });
+const apply = async (call: Call, patch: Record<string, unknown> = {}) =>
+  call("POST", "/api/apply", { baseHash: (await call("GET", "/api/state")).hash, patch });
 
 // both parts of the guide: the product owner's, then the technical lead's, which answers for everything written
 async function guided(call: Call) {
@@ -104,14 +122,30 @@ describe("the settings file of each repository", () => {
 
   it("copies what the root says, not what the plugin ships", async () => {
     const root = workspace("copy");
-    write(root, FILE, JSON.stringify({ extraKnownMarketplaces: { liftoff: { source: { source: "github", repo: "saugion/liftoff", ref: "v9.9.9" } }, other: { source: {} } }, enabledPlugins: { "liftoff@liftoff": false, "other@other": true }, permissions: { deny: ["Read(./x)"] } }));
+    write(
+      root,
+      FILE,
+      JSON.stringify({
+        extraKnownMarketplaces: { liftoff: { source: { source: "github", repo: "saugion/liftoff", ref: "v9.9.9" } }, other: { source: {} } },
+        enabledPlugins: { "liftoff@liftoff": false, "other@other": true },
+        permissions: { deny: ["Read(./x)"] },
+      }),
+    );
     const { call } = await server(root);
     await guided(call);
-    expect(json(root, `api/${FILE}`)).toEqual({ extraKnownMarketplaces: { liftoff: { source: { source: "github", repo: "saugion/liftoff", ref: "v9.9.9" } } }, enabledPlugins: { "liftoff@liftoff": false }, ...PLANS });
+    expect(json(root, `api/${FILE}`)).toEqual({
+      extraKnownMarketplaces: { liftoff: { source: { source: "github", repo: "saugion/liftoff", ref: "v9.9.9" } } },
+      enabledPlugins: { "liftoff@liftoff": false },
+      ...PLANS,
+    });
   });
 
   it("keeps the keys that were there, leaves a different ref alone, and a second apply changes nothing", async () => {
-    const mine = { model: "opus", extraKnownMarketplaces: { liftoff: { source: { source: "github", repo: "saugion/liftoff", ref: "v0.3.0" } } }, enabledPlugins: { "mine@mine": true } };
+    const mine = {
+      model: "opus",
+      extraKnownMarketplaces: { liftoff: { source: { source: "github", repo: "saugion/liftoff", ref: "v0.3.0" } } },
+      enabledPlugins: { "mine@mine": true },
+    };
     const root = workspace("keep", { api: { [FILE]: JSON.stringify(mine) } });
     const { call } = await server(root);
     await guided(call);
@@ -136,7 +170,11 @@ describe("the settings file of each repository", () => {
     git(dir, "init", "-q", "-b", "main", root);
     repo(root, "lib");
     repo(root, "quoted lib");
-    write(root, ".gitmodules", '[submodule "lib"]\n\tpath = lib\n\turl = https://example.com/lib.git\n[submodule "q"]\n\tpath = "quoted lib/"\n\turl = https://example.com/q.git\n');
+    write(
+      root,
+      ".gitmodules",
+      '[submodule "lib"]\n\tpath = lib\n\turl = https://example.com/lib.git\n[submodule "q"]\n\tpath = "quoted lib/"\n\turl = https://example.com/q.git\n',
+    );
     const { call } = await server(root);
     const done = await guided(call);
     expect(done).toMatchObject({ ok: true });
@@ -146,7 +184,9 @@ describe("the settings file of each repository", () => {
   it("is not written in a repository left out, also after a second apply", async () => {
     const root = workspace("exclude");
     const { call } = await server(root);
-    expect(await apply(call, { project: { name: "Shop", kind: "existing" }, agents: { targets: ["claude-code"] }, workspace: { exclude: ["web", "not-cloned"] } })).toMatchObject({ ok: true, render: { ok: true } });
+    expect(
+      await apply(call, { project: { name: "Shop", kind: "existing" }, agents: { targets: ["claude-code"] }, workspace: { exclude: ["web", "not-cloned"] } }),
+    ).toMatchObject({ ok: true, render: { ok: true } });
     expect(existsSync(join(root, "api", FILE))).toBe(true);
     await apply(call);
     expect(existsSync(join(root, "web", ".claude"))).toBe(false);
@@ -207,13 +247,21 @@ describe("the settings file of each repository", () => {
     write(root, FILE, "// mine\n{}\n");
     const { call } = await server(root);
     const done = await guided(call);
-    expect(json(root, `api/${FILE}`)).toEqual({ ...JSON.parse(readFileSync(join(ROOT, "plugin", "skills", "liftoff-init", "assets", "marketplace-entry.json"), "utf8")), ...PLANS });
+    expect(json(root, `api/${FILE}`)).toEqual({
+      ...JSON.parse(readFileSync(join(ROOT, "plugin", "skills", "liftoff-init", "assets", "marketplace-entry.json"), "utf8")),
+      ...PLANS,
+    });
     expect(done.notices).toEqual([expect.stringContaining("LiftOff ships")]);
   });
 
   it("writing it runs no git: nothing is staged, committed or branched in a repository", async () => {
     const root = workspace("nogit");
-    const snapshot = () => ["api", "web"].map((r) => [git(join(root, r), "diff", "--cached", "--name-only"), git(join(root, r), "log", "--all", "--oneline"), git(join(root, r), "branch", "--format=%(refname)")]);
+    const snapshot = () =>
+      ["api", "web"].map((r) => [
+        git(join(root, r), "diff", "--cached", "--name-only"),
+        git(join(root, r), "log", "--all", "--oneline"),
+        git(join(root, r), "branch", "--format=%(refname)"),
+      ]);
     const before = snapshot();
     const { call } = await server(root);
     await guided(call);
@@ -320,7 +368,9 @@ describe("what there is to share", () => {
     const root = shared("target");
     const { call } = await setUp(root);
     git(join(root, "api"), "branch", "develop");
-    expect(await apply(call, { codeHost: { kind: "gitlab", host: "gitlab.example.com", conventions: { targetBranch: "develop" } } })).toMatchObject({ ok: true });
+    expect(await apply(call, { codeHost: { kind: "gitlab", host: "gitlab.example.com", conventions: { targetBranch: "develop" } } })).toMatchObject({
+      ok: true,
+    });
     expect(await entry(call, "api")).toMatchObject({ base: "develop", warning: expect.stringContaining("develop") });
     expect(await entry(call, "web")).toMatchObject({ base: "main" });
     expect((await entry(call, "web")).warning).toBeUndefined();
@@ -339,7 +389,12 @@ describe("what there is to share", () => {
 
   it("only reads: no repository's index, branches or commits move", async () => {
     const root = shared("reads");
-    const state = () => ["api", "web"].map((r) => [readFileSync(join(root, r, ".git", "index")).toString("base64"), git(join(root, r), "for-each-ref"), git(join(root, r), "symbolic-ref", "HEAD")]);
+    const state = () =>
+      ["api", "web"].map((r) => [
+        readFileSync(join(root, r, ".git", "index")).toString("base64"),
+        git(join(root, r), "for-each-ref"),
+        git(join(root, r), "symbolic-ref", "HEAD"),
+      ]);
     const before = state();
     const { call } = await setUp(root);
     await list(call);
@@ -352,11 +407,15 @@ describe("what there is to share", () => {
     const root = shared("earlier");
     write(root, "web/AGENTS.md", "# written by an earlier release\n");
     write(root, ".liftoff/ui-written.json", JSON.stringify({ files: ["web/AGENTS.md", "web/../api/x", "web/gone.md"], pending: false }));
-    expect(await list((await server(root)).call)).toEqual([{ repo: "web", files: ["AGENTS.md"], review: ["AGENTS.md"], ignored: [], branch: "main", base: "main" }]);
+    expect(await list((await server(root)).call)).toEqual([
+      { repo: "web", files: ["AGENTS.md"], review: ["AGENTS.md"], ignored: [], branch: "main", base: "main" },
+    ]);
   });
 });
 
-const conventions = { codeHost: { kind: "gitlab", host: "gitlab.example.com", conventions: { branchPattern: "feat/{key}-{slug}", titlePattern: "{commitType}({key}): {summary}" } } };
+const conventions = {
+  codeHost: { kind: "gitlab", host: "gitlab.example.com", conventions: { branchPattern: "feat/{key}-{slug}", titlePattern: "{commitType}({key}): {summary}" } },
+};
 const share = async (call: Call, key: unknown) => call("POST", "/api/workspace/share", { key });
 const of = (r: { onboarding: any[] }, repo: string) => r.onboarding.find((e) => e.repo === repo);
 // what the engineer does with them: paste each line, unchanged, in a shell at the workspace root
@@ -380,9 +439,12 @@ describe("the commands that share it", () => {
 
   it("follow Build's own defaults when the team set no pattern", async () => {
     const { call } = await setUp(shared("defaults"));
-    expect(of(await share(call, "PROJ-7"), "web").commands).toEqual(expect.arrayContaining([
-      "git -C 'web' switch -c 'PROJ-7-liftoff-setup' &&", "git -C 'web' commit -m 'PROJ-7: LiftOff setup' -- '.claude/settings.json' &&",
-    ]));
+    expect(of(await share(call, "PROJ-7"), "web").commands).toEqual(
+      expect.arrayContaining([
+        "git -C 'web' switch -c 'PROJ-7-liftoff-setup' &&",
+        "git -C 'web' commit -m 'PROJ-7: LiftOff setup' -- '.claude/settings.json' &&",
+      ]),
+    );
   });
 
   it("run as printed: one commit per repository with those files only, pushed, the rest untouched, and the list empties", async () => {
@@ -397,14 +459,24 @@ describe("the commands that share it", () => {
     const before = refs();
     const answer = await share(call, "PROJ-123");
     expect(refs()).toEqual(before); // LiftOff runs none of them
-    paste(root, answer.onboarding.flatMap((e: any) => e.commands));
-    for (const [r, files] of [["api", [".claude/settings.json", "AGENTS.md", "CLAUDE.md"]], ["web", [".claude/settings.json"]]] as const) {
+    paste(
+      root,
+      answer.onboarding.flatMap((e: any) => e.commands),
+    );
+    for (const [r, files] of [
+      ["api", [".claude/settings.json", "AGENTS.md", "CLAUDE.md"]],
+      ["web", [".claude/settings.json"]],
+    ] as const) {
       const at = join(root, r);
       expect(git(at, "rev-list", "--count", "main..HEAD").trim()).toBe("1");
       expect(git(at, "show", "--name-only", "--format=%s", "HEAD").trim().split("\n").filter(Boolean)).toEqual(["chore(PROJ-123): LiftOff setup", ...files]);
       expect(git(at, "rev-parse", "origin/feat/PROJ-123-liftoff-setup")).toBe(git(at, "rev-parse", "HEAD"));
     }
-    const names = (r: string, ...args: string[]) => git(join(root, r), ...args).split("\n").map((l) => l.trim()).filter(Boolean);
+    const names = (r: string, ...args: string[]) =>
+      git(join(root, r), ...args)
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
     expect(names("api", "diff", "--cached", "--name-only")).toEqual(["staged.txt"]); // still staged
     expect(names("api", "diff", "--name-only")).toEqual(["package.json"]); // still changed, not staged
     expect(names("api", "status", "--porcelain", "-uall")).toHaveLength(2);
@@ -445,7 +517,10 @@ describe("the commands that share it", () => {
     const { call } = await setUp(root);
     write(root, "api/.git/hooks/pre-commit", "#!/bin/sh\nexit 1\n");
     chmodSync(join(root, "api", ".git", "hooks", "pre-commit"), 0o755);
-    pasteAll(root, (await share(call, "PROJ-1")).onboarding.flatMap((e: any) => e.commands));
+    pasteAll(
+      root,
+      (await share(call, "PROJ-1")).onboarding.flatMap((e: any) => e.commands),
+    );
     expect(git(join(root, "api"), "ls-remote", "--heads", "origin")).not.toContain("liftoff"); // nothing was pushed
     expect(git(join(root, "api"), "rev-list", "--count", "HEAD").trim()).toBe("1");
     expect(git(join(root, "web"), "ls-remote", "--heads", "origin")).toContain("PROJ-1-liftoff-setup");
@@ -596,7 +671,7 @@ describe("the commands that share it", () => {
     git(join(root, name), "push", "-q", "-u", "origin", "main");
     const { call } = await server(root);
     await call("POST", "/api/setup/po", poSetup());
-    const module = "my \"mod\" $(touch pwned)";
+    const module = 'my "mod" $(touch pwned)';
     expect(await call("POST", "/api/setup/tl", { modules: [{ id: "m", path: `${name}/${module}` }], targets: ["claude-code"] })).toMatchObject({ ok: true });
     const e = of(await share(call, "PROJ-1"), name);
     expect(e.files).toContain(`${module}/AGENTS.md`);
@@ -619,7 +694,15 @@ describe("the commands that share it", () => {
 });
 
 // what a person reads: the page's text, with the escapes of the html undone
-const read = (html: string) => html.replace(/<[^>]+>/g, " ").replaceAll("&#39;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").replace(/\s+/g, " ");
+const read = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replaceAll("&#39;", "'")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&")
+    .replace(/\s+/g, " ");
 const BRANCH_NOTICE = "switching back removes the new ones";
 const IMPORT_NOTICE = "asks to approve an import";
 
@@ -640,7 +723,8 @@ describe("what the two pages say about the repositories", () => {
   it("the guide's save step lists them, asks for a key and shows the commands with the two notices", async () => {
     const root = shared("page-guide");
     const { p } = await guide(root);
-    for (const expected of ["Share the setup in each repository", "api", "web", ".claude/settings.json", BRANCH_NOTICE, IMPORT_NOTICE]) expect(read(p.html)).toContain(expected);
+    for (const expected of ["Share the setup in each repository", "api", "web", ".claude/settings.json", BRANCH_NOTICE, IMPORT_NOTICE])
+      expect(read(p.html)).toContain(expected);
     expect(read(p.html)).not.toContain("git -C");
     expect(read(p.html)).not.toContain("are in other repositories"); // said once, not twice
     await p.click("showCommands");
@@ -666,14 +750,20 @@ describe("what the two pages say about the repositories", () => {
 
   // api has an unreadable settings file and no server; web has a file to look at
   const minors = (name: string) => {
-    const root = shared(name, { api: { [FILE]: '// mine\n{}\n' }, web: { [FILE]: '{ "model": "a" }\n' } });
+    const root = shared(name, { api: { [FILE]: "// mine\n{}\n" }, web: { [FILE]: '{ "model": "a" }\n' } });
     write(root, `web/${FILE}`, '{ "model": "mine" }\n');
     write(root, "api/AGENTS.md", "");
     git(join(root, "api"), "remote", "remove", "origin");
     return root;
   };
   const MINORS = ["did not switch its plugin on here", "git remote add origin", "commit and push them yourself on PROJ-1-liftoff-setup"];
-  const both = { modules: [{ id: "api", path: "api" }, { id: "web", path: "web" }], targets: ["claude-code"] };
+  const both = {
+    modules: [
+      { id: "api", path: "api" },
+      { id: "web", path: "web" },
+    ],
+    targets: ["claude-code"],
+  };
   const wraps = (html: string) => {
     expect(html).toContain("white-space:pre-wrap");
     expect(html).not.toContain("white-space:pre;");
@@ -713,10 +803,29 @@ describe("what the two pages say about the repositories", () => {
     write(root, `web/${FILE}`, '{ "model": "mine" }\n');
     const s = await setUp(root);
     // a module in web too, so that it has files besides the one to look at first
-    expect(await apply(s.call, { modules: { items: [{ id: "api", path: "api" }, { id: "web", path: "web" }] } })).toMatchObject({ ok: true });
+    expect(
+      await apply(s.call, {
+        modules: {
+          items: [
+            { id: "api", path: "api" },
+            { id: "web", path: "web" },
+          ],
+        },
+      }),
+    ).toMatchObject({ ok: true });
     git(join(root, "api"), "switch", "-qc", "feat/other");
     const p = await openPanel(join(ROOT, "ui", "page.html"), s.ui.url);
-    for (const expected of ["Share the setup in each repository", "Ignored by .gitignore", `!/${FILE}`, "api/.gitignore", "feat/other", "Not in the commands", BRANCH_NOTICE, IMPORT_NOTICE]) expect(read(p.html)).toContain(expected);
+    for (const expected of [
+      "Share the setup in each repository",
+      "Ignored by .gitignore",
+      `!/${FILE}`,
+      "api/.gitignore",
+      "feat/other",
+      "Not in the commands",
+      BRANCH_NOTICE,
+      IMPORT_NOTICE,
+    ])
+      expect(read(p.html)).toContain(expected);
     await p.edit({ sk: "" }, "PROJ-9");
     await p.press("Show the commands");
     expect(read(p.html)).toContain("git -C 'web' switch -c 'PROJ-9-liftoff-setup'");
@@ -732,7 +841,10 @@ describe("what the two pages say about the repositories", () => {
     const p = await openPanel(join(ROOT, "ui", "page.html"), s.ui.url);
     await p.edit({ sk: "" }, "PROJ-9");
     await p.press("Show the commands");
-    paste(root, (await share(s.call, "PROJ-9")).onboarding.flatMap((e: any) => e.commands));
+    paste(
+      root,
+      (await share(s.call, "PROJ-9")).onboarding.flatMap((e: any) => e.commands),
+    );
     await p.press("Show the commands");
     expect(read(p.html)).not.toContain("Share the setup in each repository");
   });
@@ -784,7 +896,8 @@ describe("what the two pages say about the repositories", () => {
 
 describe("leaving a repository out", () => {
   const yaml = (root: string) => text(root, "liftoff.yaml");
-  const base = (pin: string, extra = "") => `liftoff: 1\nplugin:\n  version: "${pin}"\nproject:\n  name: Shop\n  kind: existing\n  setup: done\nagents:\n  targets: [claude-code]\n${extra}`;
+  const base = (pin: string, extra = "") =>
+    `liftoff: 1\nplugin:\n  version: "${pin}"\nproject:\n  name: Shop\n  kind: existing\n  setup: done\nagents:\n  targets: [claude-code]\n${extra}`;
   async function panel(root: string) {
     const s = await server(root);
     return { ...s, p: await openPanel(join(ROOT, "ui", "page.html"), s.ui.url) };
@@ -842,7 +955,11 @@ describe("leaving a repository out", () => {
     const root = shared("module-left-out");
     const { call } = await server(root);
     expect(await call("POST", "/api/setup/po", poSetup())).toMatchObject({ ok: true });
-    const modules = [{ id: "api", path: "api" }, { id: "web", path: "./web/" }, { id: "deep", path: "web/deep" }];
+    const modules = [
+      { id: "api", path: "api" },
+      { id: "web", path: "./web/" },
+      { id: "deep", path: "web/deep" },
+    ];
     const done = await call("POST", "/api/setup/tl", { modules, targets: ["claude-code"], exclude: ["web"] });
     expect(done).toMatchObject({ ok: true, render: { ok: true } });
     for (const f of ["AGENTS.md", "CLAUDE.md"]) expect(existsSync(join(root, "api", f))).toBe(true);

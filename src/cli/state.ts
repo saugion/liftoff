@@ -49,7 +49,10 @@ export function readApplied(realRoot: string): AppliedState {
   const ok =
     r.v === 1 &&
     typeof r.configHash === "string" &&
-    hashes !== null && typeof hashes === "object" && !Array.isArray(hashes) && Object.values(hashes).every((h) => typeof h === "string") &&
+    hashes !== null &&
+    typeof hashes === "object" &&
+    !Array.isArray(hashes) &&
+    Object.values(hashes).every((h) => typeof h === "string") &&
     isStrings(r.requiredSections) &&
     isStrings(r.files) &&
     isStrings(r.conflicts);

@@ -19,14 +19,33 @@ const PREFLIGHT = info.credential!.preflight;
 // A sandbox: a fake uvx that records what it receives, an optional fake security, and a PATH with nothing else but the base tools.
 function sandbox(opts: { uvx?: boolean; keychain?: string | null } = {}) {
   const dir = tempDir("liftoff-launcher-");
-  const bin = join(dir, "bin"), out = join(dir, "out");
+  const bin = join(dir, "bin"),
+    out = join(dir, "out");
   mkdirSync(bin), mkdirSync(out);
   const script = (name: string, body: string) => (writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`), chmodSync(join(bin, name), 0o755));
-  if (opts.uvx !== false) script("uvx", `printf '%s\\n' "$@" > "${out}/argv"; printf '%s' "$JIRA_PERSONAL_TOKEN" > "${out}/token"; env > "${out}/env"; ps -o args= -p $$ > "${out}/ps"`);
-  script("security", opts.keychain == null ? `echo called >> "${out}/security-called"; exit 44` : `echo called >> "${out}/security-called"; printf '%s\\n' ${shQuote(opts.keychain)}`);
-  const read = (f: string) => { try { return readFileSync(join(out, f), "utf8"); } catch { return undefined; } };
+  if (opts.uvx !== false)
+    script(
+      "uvx",
+      `printf '%s\\n' "$@" > "${out}/argv"; printf '%s' "$JIRA_PERSONAL_TOKEN" > "${out}/token"; env > "${out}/env"; ps -o args= -p $$ > "${out}/ps"`,
+    );
+  script(
+    "security",
+    opts.keychain == null
+      ? `echo called >> "${out}/security-called"; exit 44`
+      : `echo called >> "${out}/security-called"; printf '%s\\n' ${shQuote(opts.keychain)}`,
+  );
+  const read = (f: string) => {
+    try {
+      return readFileSync(join(out, f), "utf8");
+    } catch {
+      return undefined;
+    }
+  };
   const exec = (cmd: string, env: Record<string, string> = {}) =>
-    spawnSync("sh", ["-c", cmd], { encoding: "utf8", env: { PATH: `${opts.uvx === false ? "" : bin + ":"}${opts.uvx === false ? bin + ":" : ""}/usr/bin:/bin`, HOME: dir, ...env } });
+    spawnSync("sh", ["-c", cmd], {
+      encoding: "utf8",
+      env: { PATH: `${opts.uvx === false ? "" : bin + ":"}${opts.uvx === false ? bin + ":" : ""}/usr/bin:/bin`, HOME: dir, ...env },
+    });
   return { read, exec };
 }
 // uvx missing: PATH holds a `security` stub but no uvx.
@@ -64,7 +83,12 @@ describe("the launcher, run by a real sh", () => {
     const argv = s.read("argv")!.trim().split("\n");
     expect(argv).toEqual(["mcp-atlassian@0.23.1", "--env-file", "/dev/null"]);
     expect(s.read("ps")).not.toContain("SECRET-VALUE-123");
-    expect(s.read("env")!.split("\n").some((l) => l.startsWith("T="))).toBe(false);
+    expect(
+      s
+        .read("env")!
+        .split("\n")
+        .some((l) => l.startsWith("T=")),
+    ).toBe(false);
   });
   it.each(TOKENS)("a hostile token arrives intact: %s", (token) => {
     const s = sandbox();
@@ -88,7 +112,7 @@ describe("the preflight", () => {
 });
 
 describe("shQuote under real shells", () => {
-  const HOSTILE = ["a'b", "$(echo pwn)", "`echo pwn`", "line1\nline2", "a;b", "*", "", "\\'", "it's \"x\" $HOME"];
+  const HOSTILE = ["a'b", "$(echo pwn)", "`echo pwn`", "line1\nline2", "a;b", "*", "", "\\'", 'it\'s "x" $HOME'];
   for (const shell of ["sh", "dash", "zsh"]) {
     const available = spawnSync(shell, ["-c", "true"]).status === 0;
     it.skipIf(!available).each(HOSTILE)(`${shell} prints %j literally`, (v) => {

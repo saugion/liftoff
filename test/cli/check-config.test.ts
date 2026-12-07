@@ -167,7 +167,12 @@ describe("check-config: an applied record is needed (not-applied, three messages
     expect(body.reasons[0].message).toMatch(/Init/);
   });
 
-  it.each([["not json", "{ nope"], ["a list", "[]"], ["wrong shape", '{"v":1}'], ["null", "null"]])("a corrupt record (%s): its own message", (_n, text) => {
+  it.each([
+    ["not json", "{ nope"],
+    ["a list", "[]"],
+    ["wrong shape", '{"v":1}'],
+    ["null", "null"],
+  ])("a corrupt record (%s): its own message", (_n, text) => {
     const { body } = applied(putRecord(text));
     expect(codes(body)).toEqual(["not-applied"]);
     expect(body.reasons[0].message).toMatch(/unreadable/);

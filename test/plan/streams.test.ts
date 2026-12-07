@@ -3,9 +3,17 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONFIG, cli, repo } from "./helpers.js";
 
-const WITH = CONFIG.replace("project: { name: acme, kind: existing }\n", "project: { name: acme, kind: existing }\nmodules:\n  items:\n    - { id: api, path: api }\n    - { id: stream-api, path: stream-api }\n").replace('version: "0.2"', 'version: "0.3"')
-  .replace('  server: { version: "0.23.1" }\n', '  server: { version: "0.23.1" }\n  epicLinkField: customfield_10451\n')
-  .replace("    - name: Story\n      branchType: feature\n", "    - name: Story\n      branchType: feature\n      template: |\n        ## Context\n        ## Acceptance criteria\n      createFields:\n        customfield_17064: { value: Team A }\n") +
+const WITH =
+  CONFIG.replace(
+    "project: { name: acme, kind: existing }\n",
+    "project: { name: acme, kind: existing }\nmodules:\n  items:\n    - { id: api, path: api }\n    - { id: stream-api, path: stream-api }\n",
+  )
+    .replace('version: "0.2"', 'version: "0.3"')
+    .replace('  server: { version: "0.23.1" }\n', '  server: { version: "0.23.1" }\n  epicLinkField: customfield_10451\n')
+    .replace(
+      "    - name: Story\n      branchType: feature\n",
+      "    - name: Story\n      branchType: feature\n      template: |\n        ## Context\n        ## Acceptance criteria\n      createFields:\n        customfield_17064: { value: Team A }\n",
+    ) +
   `streams:
   items:
     - id: checkout-mvp
@@ -28,7 +36,14 @@ const draft = (body: unknown, config = WITH) => {
   return cli(["draft-tickets", "--root", dir, "--file", "d.json"]);
 };
 const PO = { why: "Shoppers abandon the cart when they must register first", outOfScope: "Social login" };
-const story = { type: "Story", summary: "Add login", description: `## Context\n${PO.why}. Not in this ticket: ${PO.outOfScope}\n\n## Acceptance criteria\n* y`, priority: "High", labels: ["backend"], po: PO };
+const story = {
+  type: "Story",
+  summary: "Add login",
+  description: `## Context\n${PO.why}. Not in this ticket: ${PO.outOfScope}\n\n## Acceptance criteria\n* y`,
+  priority: "High",
+  labels: ["backend"],
+  po: PO,
+};
 
 describe("parse-ticket on a stream", () => {
   const parse = (ticket: object) => {
@@ -57,7 +72,8 @@ describe("parse-ticket on a stream", () => {
 });
 
 describe("draft-tickets: modules and projects", () => {
-  const t = (project: string, modules: string[], type = project === "STR" ? "Task" : "Story") => draft({ project, tickets: [{ type, summary: "x", description: "## Context\n## Acceptance criteria", modules }] }).body.tickets[0];
+  const t = (project: string, modules: string[], type = project === "STR" ? "Task" : "Story") =>
+    draft({ project, tickets: [{ type, summary: "x", description: "## Context\n## Acceptance criteria", modules }] }).body.tickets[0];
   it("a ticket's modules must live in its project: team modules in the team's, the stream's module in the stream's", () => {
     expect(t("PROJ", ["api"]).ok).toBe(true);
     expect(t("STR", ["stream-api"]).ok).toBe(true);
@@ -81,8 +97,16 @@ describe("draft-tickets", () => {
     expect(exitCode).toBe(0);
     expect(body).toMatchObject({ ok: true, project: "PROJ", stream: null, count: 1, allOk: true });
     const t = body.tickets[0];
-    expect(t.call).toEqual({ tool: "jira_create_issue", args: { project_key: "PROJ", issue_type: "Story", summary: "Add login", description: story.description,
-      additional_fields: { customfield_17064: { value: "Team A" }, customfield_99: "x", labels: ["backend"], priority: { name: "High" } } } });
+    expect(t.call).toEqual({
+      tool: "jira_create_issue",
+      args: {
+        project_key: "PROJ",
+        issue_type: "Story",
+        summary: "Add login",
+        description: story.description,
+        additional_fields: { customfield_17064: { value: "Team A" }, customfield_99: "x", labels: ["backend"], priority: { name: "High" } },
+      },
+    });
     expect(t.after).toEqual([{ tool: "jira_update_issue", args: { issue_key: "<created key>", fields: { customfield_10451: "PROJ-9" } } }]);
     expect(t.warnings).toEqual([]);
     expect(t.preview).toBe("Story · High · backend · epic PROJ-9\nAdd login");
@@ -112,9 +136,14 @@ describe("draft-tickets", () => {
     expect(body.tickets[1].ok).toBe(true);
   });
   it("stream rules: an epic outside the stream's list; a project that is neither; a read-only tracker", () => {
-    expect(draft({ project: "STR", tickets: [{ type: "Task", summary: "x", description: "d", epic: "STR-99" }] }).body.tickets[0].errors[0].code).toBe("bad-epic");
+    expect(draft({ project: "STR", tickets: [{ type: "Task", summary: "x", description: "d", epic: "STR-99" }] }).body.tickets[0].errors[0].code).toBe(
+      "bad-epic",
+    );
     expect(draft({ project: "NOPE", tickets: [story] })).toMatchObject({ exitCode: 1, body: { errors: [{ code: "ticket-draft-invalid" }] } });
-    expect(draft({ tickets: [story] }, WITH.replace('server: { version: "0.23.1" }', 'server: { version: "0.23.1", readOnly: true }'))).toMatchObject({ exitCode: 1, body: { errors: [{ code: "tracker-read-only" }] } });
+    expect(draft({ tickets: [story] }, WITH.replace('server: { version: "0.23.1" }', 'server: { version: "0.23.1", readOnly: true }'))).toMatchObject({
+      exitCode: 1,
+      body: { errors: [{ code: "tracker-read-only" }] },
+    });
   });
   it("an epic needs the Epic Link field; a project without issue types asks for Connect", () => {
     const noField = WITH.replace("  epicLinkField: customfield_10451\n", "");
@@ -127,7 +156,9 @@ describe("draft-tickets", () => {
     const { body } = draft({ tickets: [{ ...story, description: `## Context\n${PO.why} ${PO.outOfScope}` }] });
     expect(body.tickets[0].ok).toBe(true);
     expect(body.tickets[0].warnings).toEqual([{ code: "template-section-missing", message: expect.stringContaining("acceptance criteria") }]);
-    expect(draft({ tickets: [{ ...story, description: `h2. Context\n${PO.why} ${PO.outOfScope}\nh2. Acceptance Criteria\ny` }] }).body.tickets[0].warnings).toEqual([]);
+    expect(
+      draft({ tickets: [{ ...story, description: `h2. Context\n${PO.why} ${PO.outOfScope}\nh2. Acceptance Criteria\ny` }] }).body.tickets[0].warnings,
+    ).toEqual([]);
   });
   it("hostile text stays data: it is in the JSON args, never in a command string", () => {
     const evil = "x'; rm -rf / #`$(id)";
@@ -138,17 +169,20 @@ describe("draft-tickets", () => {
   it("failures: no file, bad JSON, empty batch, no tracker, plugin pin", () => {
     const dir = repo(WITH, { "bad.json": "{nope", "empty.json": '{"tickets":[]}' });
     expect(cli(["draft-tickets", "--root", dir])).toMatchObject({ exitCode: 2 });
-    for (const f of ["bad.json", "empty.json", "missing.json"]) expect(cli(["draft-tickets", "--root", dir, "--file", f]).body.errors[0].code).toBe("ticket-draft-invalid");
+    for (const f of ["bad.json", "empty.json", "missing.json"])
+      expect(cli(["draft-tickets", "--root", dir, "--file", f]).body.errors[0].code).toBe("ticket-draft-invalid");
     writeFileSync(join(dir, "liftoff.yaml"), WITH.slice(0, WITH.indexOf("tracker:")));
     expect(cli(["draft-tickets", "--root", dir, "--file", "bad.json"]).body.errors[0].code).toBe("no-tracker");
   });
 });
 
 describe("draft-tickets: epics", () => {
-  const EPIC_TMPL = "      template: |\n        ## Purpose\n        ## Success Criteria\n      createFields:\n        customfield_10011: epic-name-placeholder\n";
-  const cfg = WITH
-    .replace("    - name: Bug\n      readingMap:", `    - name: Epic\n${EPIC_TMPL}    - name: Bug\n      readingMap:`)
-    .replace("      issueTypes:\n        - name: Task\n", `      issueTypes:\n        - name: Epic\n${EPIC_TMPL.replace(/^/gm, "    ").replace(/^    $/m, "")}        - name: Task\n`);
+  const EPIC_TMPL =
+    "      template: |\n        ## Purpose\n        ## Success Criteria\n      createFields:\n        customfield_10011: epic-name-placeholder\n";
+  const cfg = WITH.replace("    - name: Bug\n      readingMap:", `    - name: Epic\n${EPIC_TMPL}    - name: Bug\n      readingMap:`).replace(
+    "      issueTypes:\n        - name: Task\n",
+    `      issueTypes:\n        - name: Epic\n${EPIC_TMPL.replace(/^/gm, "    ").replace(/^    $/m, "")}        - name: Task\n`,
+  );
   const run = (project: string, tickets: object[], config = cfg) => draft({ project, tickets }, config).body;
   const epic = (summary = "Checkout") => ({ type: "Epic", summary, description: "## Purpose\nx\n\n## Success Criteria\ny" });
   const task = (extra: object = {}) => ({ type: "Task", summary: "Cart", description: "## Context\nx\n\n## Done when\ny", ...extra });
@@ -166,7 +200,9 @@ describe("draft-tickets: epics", () => {
   it("tickets can point at an epic created earlier in the same batch with #N: the link is an after-step with the placeholder, and the stream's epics list does not apply", () => {
     const r = run("STR", [epic(), task({ epic: "#0" }), task({ summary: "Pay", epic: "#0" })]);
     expect(r.allOk, JSON.stringify(r.tickets)).toBe(true);
-    expect(r.tickets[1].after).toEqual([{ tool: "jira_update_issue", args: { issue_key: "<created key>", fields: { customfield_10451: "<key of ticket 0>" } } }]);
+    expect(r.tickets[1].after).toEqual([
+      { tool: "jira_update_issue", args: { issue_key: "<created key>", fields: { customfield_10451: "<key of ticket 0>" } } },
+    ]);
     expect(r.tickets[2].after[0].args.fields.customfield_10451).toBe("<key of ticket 0>");
   });
   it.each([
@@ -186,8 +222,10 @@ describe("draft-tickets: epics", () => {
 });
 
 describe("draft-tickets: the Epic Name field", () => {
-  const withName = WITH.replace("  epicLinkField: customfield_10451\n", "  epicLinkField: customfield_10451\n  epicNameField: customfield_10011\n")
-    .replace("    - name: Bug\n      readingMap:", "    - name: Epic\n      template: |\n        ## Purpose\n    - name: Bug\n      readingMap:");
+  const withName = WITH.replace("  epicLinkField: customfield_10451\n", "  epicLinkField: customfield_10451\n  epicNameField: customfield_10011\n").replace(
+    "    - name: Bug\n      readingMap:",
+    "    - name: Epic\n      template: |\n        ## Purpose\n    - name: Bug\n      readingMap:",
+  );
   const epic = (extra: object = {}) => ({ type: "Epic", summary: "Payments", description: "## Purpose\nx", ...extra });
   it("an epic's Epic Name is its summary unless the draft says otherwise; other types get none", () => {
     const r = draft({ tickets: [epic(), epic({ fields: { customfield_10011: "Pay" } }), { ...story }] }, withName).body;

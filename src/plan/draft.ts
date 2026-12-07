@@ -8,7 +8,10 @@ import { headingTitles, underHeading } from "./ticket.js";
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => v !== null && typeof v === "object" && !Array.isArray(v);
 
-export interface DraftIssue { code: string; message: string }
+export interface DraftIssue {
+  code: string;
+  message: string;
+}
 export interface DraftResult {
   index: number;
   ok: boolean;
@@ -28,10 +31,22 @@ export const keyOfTicket = (n: number) => `<key of ticket ${n}>`; // the key of 
 const isEpicType = (name: unknown) => typeof name === "string" && name.toLowerCase() === "epic";
 
 // What the module check needs from the config: the module ids, and which module each stream feeds.
-export interface ModuleContext { modules: Set<string>; streamOf: Map<string, string> }
+export interface ModuleContext {
+  modules: Set<string>;
+  streamOf: Map<string, string>;
+}
 
-export function checkTicket(raw: unknown, index: number, tracker: TrackerConfig, info: ProjectInfo, mods: ModuleContext = { modules: new Set(), streamOf: new Map() }, batch: unknown[] = [], poMode: "on" | "nudge" | "off" = "on"): DraftResult {
-  const errors: DraftIssue[] = [], warnings: DraftIssue[] = [];
+export function checkTicket(
+  raw: unknown,
+  index: number,
+  tracker: TrackerConfig,
+  info: ProjectInfo,
+  mods: ModuleContext = { modules: new Set(), streamOf: new Map() },
+  batch: unknown[] = [],
+  poMode: "on" | "nudge" | "off" = "on",
+): DraftResult {
+  const errors: DraftIssue[] = [],
+    warnings: DraftIssue[] = [];
   const err = (code: string, message: string) => errors.push({ code, message });
   const t = isObj(raw) ? raw : {};
   if (!isObj(raw)) err("bad-ticket", "a ticket must be a JSON object");
@@ -42,26 +57,36 @@ export function checkTicket(raw: unknown, index: number, tracker: TrackerConfig,
   else if (!type) err("unknown-issue-type", `type '${str("type") ?? ""}' is not one of: ${info.issueTypes.map((x) => x.name).join(", ")}`);
 
   const summary = str("summary");
-  if (summary === undefined || summary.trim() === "" || summary.length > 255 || /[\r\n]/.test(summary)) err("bad-summary", "summary must be one line of 1-255 characters");
+  if (summary === undefined || summary.trim() === "" || summary.length > 255 || /[\r\n]/.test(summary))
+    err("bad-summary", "summary must be one line of 1-255 characters");
   const description = str("description");
   if (description === undefined || description.trim() === "") err("bad-description", "description is required");
   else if (description.length > 32_000) err("bad-description", "description is longer than 32000 characters");
 
   const labels = t.labels === undefined ? [] : t.labels;
-  if (!Array.isArray(labels) || labels.some((l) => typeof l !== "string" || !/^[^\s,\u0000-\u001f]{1,255}$/.test(l))) err("bad-label", "labels must be a list of strings without spaces or commas");
+  if (!Array.isArray(labels) || labels.some((l) => typeof l !== "string" || !/^[^\s,\u0000-\u001f]{1,255}$/.test(l)))
+    err("bad-label", "labels must be a list of strings without spaces or commas");
   const priority = t.priority;
-  if (priority !== undefined && (typeof priority !== "string" || !/^[A-Za-z0-9 ._-]{1,30}$/.test(priority))) err("bad-priority", "priority must be a plain name like High");
+  if (priority !== undefined && (typeof priority !== "string" || !/^[A-Za-z0-9 ._-]{1,30}$/.test(priority)))
+    err("bad-priority", "priority must be a plain name like High");
   const fields = t.fields === undefined ? {} : t.fields;
-  if (!isObj(fields) || Object.keys(fields).some((k) => !/^[A-Za-z0-9_]+$/.test(k))) err("bad-fields", "fields must be an object whose keys are Jira field ids");
+  if (!isObj(fields) || Object.keys(fields).some((k) => !/^[A-Za-z0-9_]+$/.test(k)))
+    err("bad-fields", "fields must be an object whose keys are Jira field ids");
 
   const modules = t.modules === undefined ? [] : t.modules;
   if (!Array.isArray(modules) || modules.some((m) => typeof m !== "string")) err("bad-modules", "modules must be a list of module ids");
-  else for (const m of modules as string[]) {
-    const stream = mods.streamOf.get(m);
-    if (!mods.modules.has(m)) err("unknown-module", `module '${m}' is not in modules.items`);
-    else if (info.stream && stream !== info.stream.id) err("module-wrong-project", `module '${m}' does not belong to stream ${info.stream.id}: create its ticket in its own project`);
-    else if (!info.stream && stream) err("module-in-stream", `module '${m}' belongs to stream ${stream}: its ticket goes in that stream's project; split the work into one ticket per project`);
-  }
+  else
+    for (const m of modules as string[]) {
+      const stream = mods.streamOf.get(m);
+      if (!mods.modules.has(m)) err("unknown-module", `module '${m}' is not in modules.items`);
+      else if (info.stream && stream !== info.stream.id)
+        err("module-wrong-project", `module '${m}' does not belong to stream ${info.stream.id}: create its ticket in its own project`);
+      else if (!info.stream && stream)
+        err(
+          "module-in-stream",
+          `module '${m}' belongs to stream ${stream}: its ticket goes in that stream's project; split the work into one ticket per project`,
+        );
+    }
 
   const isEpic = isEpicType(type ? jiraTypeOf(type) : str("type"));
   const epic = t.epic;
@@ -77,19 +102,23 @@ export function checkTicket(raw: unknown, index: number, tracker: TrackerConfig,
       else epicValue = keyOfTicket(n);
     } else if (!m || m[1] !== info.project) err("bad-epic", `epic must be a key of project ${info.project}, or #N for an Epic earlier in this batch`);
     else {
-      if (info.stream && info.stream.epics.length > 0 && !info.stream.epics.includes(epic as string)) err("bad-epic", `${epic} is not one of stream ${info.stream.id}'s epics (${info.stream.epics.join(", ")})`);
+      if (info.stream && info.stream.epics.length > 0 && !info.stream.epics.includes(epic as string))
+        err("bad-epic", `${epic} is not one of stream ${info.stream.id}'s epics (${info.stream.epics.join(", ")})`);
       epicValue = epic as string;
     }
-    if (!tracker.epicLinkField) err("epic-link-field-missing", "tracker.epicLinkField is not in liftoff.yaml: the lead sets the Epic Link field id (Connect skill)");
+    if (!tracker.epicLinkField)
+      err("epic-link-field-missing", "tracker.epicLinkField is not in liftoff.yaml: the lead sets the Epic Link field id (Connect skill)");
   }
   const po = checkPo(t.po, type?.name ?? str("type"), description, poMode);
   errors.push(...po.errors);
   warnings.push(...po.warnings);
-  if (secretGuard({ summary, description, labels, fields, po: po.texts }).length > 0) err("credential-like", "the ticket text looks like a credential; credentials never go in a ticket");
+  if (secretGuard({ summary, description, labels, fields, po: po.texts }).length > 0)
+    err("credential-like", "the ticket text looks like a credential; credentials never go in a ticket");
 
   if (type && typeof description === "string" && type.template) {
     const have = new Set(headingTitles(description, true));
-    for (const h of new Set(headingTitles(type.template))) if (!have.has(h)) warnings.push({ code: "template-section-missing", message: `the type's template has a section '${h}' that the description lacks` });
+    for (const h of new Set(headingTitles(type.template)))
+      if (!have.has(h)) warnings.push({ code: "template-section-missing", message: `the type's template has a section '${h}' that the description lacks` });
   }
 
   const ok = errors.length === 0;
@@ -101,17 +130,31 @@ export function checkTicket(raw: unknown, index: number, tracker: TrackerConfig,
     const criteria = underHeading(description, "Acceptance criteria");
     if (criteria) additional[criteriaMap.field] = criteria;
   }
-  if (isEpic && tracker.epicNameField && additional[tracker.epicNameField] === undefined && typeof summary === "string") additional[tracker.epicNameField] = summary.trim(); // the epic's own name: its summary, unless the draft gave `fields`
+  if (isEpic && tracker.epicNameField && additional[tracker.epicNameField] === undefined && typeof summary === "string")
+    additional[tracker.epicNameField] = summary.trim(); // the epic's own name: its summary, unless the draft gave `fields`
   // a type the team named itself is created as its Jira type plus a label, which is how it is recognised again
   const allLabels = Array.isArray(labels) ? [...new Set([...(labels as string[]), ...(type && isCustomType(type) ? [typeLabel(type)] : [])])] : [];
   if (allLabels.length > 0) additional.labels = allLabels;
   if (typeof priority === "string") additional.priority = { name: priority };
   const call = ok
-    ? { tool: "jira_create_issue" as const, args: { project_key: info.project, issue_type: jiraTypeOf(type!), summary: summary!, description: description!, ...(Object.keys(additional).length > 0 && { additional_fields: additional }) } }
+    ? {
+        tool: "jira_create_issue" as const,
+        args: {
+          project_key: info.project,
+          issue_type: jiraTypeOf(type!),
+          summary: summary!,
+          description: description!,
+          ...(Object.keys(additional).length > 0 && { additional_fields: additional }),
+        },
+      }
     : null;
-  const after = ok && epicValue !== undefined && tracker.epicLinkField
-    ? [{ tool: "jira_update_issue" as const, args: { issue_key: CREATED_KEY_PLACEHOLDER, fields: { [tracker.epicLinkField]: epicValue } } }]
-    : [];
-  const preview = [`${type?.name ?? str("type") ?? "?"}${typeof priority === "string" ? ` · ${priority}` : ""}${allLabels.length ? ` · ${allLabels.join(", ")}` : ""}${typeof epic === "string" ? ` · epic ${epic}` : ""}`, summary ?? ""].join("\n");
+  const after =
+    ok && epicValue !== undefined && tracker.epicLinkField
+      ? [{ tool: "jira_update_issue" as const, args: { issue_key: CREATED_KEY_PLACEHOLDER, fields: { [tracker.epicLinkField]: epicValue } } }]
+      : [];
+  const preview = [
+    `${type?.name ?? str("type") ?? "?"}${typeof priority === "string" ? ` · ${priority}` : ""}${allLabels.length ? ` · ${allLabels.join(", ")}` : ""}${typeof epic === "string" ? ` · epic ${epic}` : ""}`,
+    summary ?? "",
+  ].join("\n");
   return { index, ok, errors, warnings, preview, isEpic, po: po.status, registerInStream: ok && isEpic && info.stream ? info.stream.id : null, call, after };
 }

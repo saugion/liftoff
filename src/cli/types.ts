@@ -11,13 +11,29 @@ export type ErrorCode =
   | "internal";
 
 // Codes of the Plan and Build commands. Kept apart from ErrorCode (v1) on purpose.
-export type PlanErrorCode = "no-tracker" | "ticket-invalid" | "plan-missing" | "plan-invalid" | "ticket-draft-invalid" | "tracker-read-only" | "criterion-unverified" | "clean-review-missing" | "clean-review-invalid";
+export type PlanErrorCode =
+  | "no-tracker"
+  | "ticket-invalid"
+  | "plan-missing"
+  | "plan-invalid"
+  | "ticket-draft-invalid"
+  | "tracker-read-only"
+  | "criterion-unverified"
+  | "clean-review-missing"
+  | "clean-review-invalid";
 
 // Codes of the brain commands.
 export type BrainErrorCode = "no-brain" | "brain-invalid" | "source-invalid" | "source-secret";
 
 // Codes of the lessons commands.
-export type LessonErrorCode = "no-lessons" | "lesson-invalid" | "lesson-secret" | "lesson-weakens" | "lesson-tainted" | "lessons-full" | "lessons-block-invalid";
+export type LessonErrorCode =
+  | "no-lessons"
+  | "lesson-invalid"
+  | "lesson-secret"
+  | "lesson-weakens"
+  | "lesson-tainted"
+  | "lessons-full"
+  | "lessons-block-invalid";
 
 export interface CliError {
   code: ErrorCode | PlanErrorCode | BrainErrorCode | LessonErrorCode;

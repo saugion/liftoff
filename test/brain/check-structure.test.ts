@@ -35,24 +35,60 @@ describe("brain-check structure", () => {
     ["brain-missing", "errors", "brain/raw", undefined, (d) => rmSync(join(d, "brain/raw"), { recursive: true })],
     ["symlink", "errors", "brain/wiki/escape", undefined, (d) => symlinkSync(tempDir(), join(d, "brain/wiki/escape"))],
     ["page-name", "errors", "brain/wiki/learnings/Bad_Name.md", undefined, (d) => put(d, "brain/wiki/learnings/Bad_Name.md", "x\n")],
-    ["frontmatter", "errors", "brain/wiki/learnings/other.md", 1, (d, raw) => put(d, "brain/wiki/learnings/other.md", page("Other", [raw], "[r](reset.md)\n").replace("type: learning", "type: story"))],
-    ["source-missing", "errors", "brain/wiki/learnings/other.md", 1, (d) => put(d, "brain/wiki/learnings/other.md", page("Other", ["raw/docs/nope.md"], "[r](reset.md)\n"))],
+    [
+      "frontmatter",
+      "errors",
+      "brain/wiki/learnings/other.md",
+      1,
+      (d, raw) => put(d, "brain/wiki/learnings/other.md", page("Other", [raw], "[r](reset.md)\n").replace("type: learning", "type: story")),
+    ],
+    [
+      "source-missing",
+      "errors",
+      "brain/wiki/learnings/other.md",
+      1,
+      (d) => put(d, "brain/wiki/learnings/other.md", page("Other", ["raw/docs/nope.md"], "[r](reset.md)\n")),
+    ],
     ["source-unmarked", "errors", "brain/raw/docs/hand-made.md", undefined, (d) => put(d, "brain/raw/docs/hand-made.md", "typed by hand\n")],
-    ["link-broken", "errors", "brain/wiki/learnings/reset.md", 9, (d, raw) => put(d, "brain/wiki/learnings/reset.md", page("Reset", [raw], "See [other](other.md) and [gone](gone.md).\n"))],
+    [
+      "link-broken",
+      "errors",
+      "brain/wiki/learnings/reset.md",
+      9,
+      (d, raw) => put(d, "brain/wiki/learnings/reset.md", page("Reset", [raw], "See [other](other.md) and [gone](gone.md).\n")),
+    ],
     ["index-stale", "errors", "brain/index.md", undefined, (d) => appendFileSync(join(d, "brain/index.md"), "\nextra\n")],
     ["hot-too-long", "errors", "brain/hot.md", undefined, (d) => put(d, "brain/hot.md", Array.from({ length: 9 }, (_, i) => `- line ${i}`).join("\n") + "\n")],
-    ["orphan", "warnings", "brain/wiki/topics/lonely.md", undefined, (d, raw) => {
-      put(d, "brain/wiki/topics/lonely.md", page("Lonely", [raw]).replace("learning", "topic"));
-      call(d, "brain-index", "--write");
-    }],
-    ["duplicate-title", "warnings", "brain/wiki/learnings/reset.md", 1, (d, raw) => {
-      put(d, "brain/wiki/learnings/other.md", page("RESET", [raw], "[r](reset.md)\n"));
-      call(d, "brain-index", "--write");
-    }],
-    ["module-unknown", "warnings", "brain/wiki/learnings/other.md", 1, (d, raw) => {
-      put(d, "brain/wiki/learnings/other.md", page("Other", [raw], "[r](reset.md)\n", "module: web\n"));
-      call(d, "brain-index", "--write");
-    }],
+    [
+      "orphan",
+      "warnings",
+      "brain/wiki/topics/lonely.md",
+      undefined,
+      (d, raw) => {
+        put(d, "brain/wiki/topics/lonely.md", page("Lonely", [raw]).replace("learning", "topic"));
+        call(d, "brain-index", "--write");
+      },
+    ],
+    [
+      "duplicate-title",
+      "warnings",
+      "brain/wiki/learnings/reset.md",
+      1,
+      (d, raw) => {
+        put(d, "brain/wiki/learnings/other.md", page("RESET", [raw], "[r](reset.md)\n"));
+        call(d, "brain-index", "--write");
+      },
+    ],
+    [
+      "module-unknown",
+      "warnings",
+      "brain/wiki/learnings/other.md",
+      1,
+      (d, raw) => {
+        put(d, "brain/wiki/learnings/other.md", page("Other", [raw], "[r](reset.md)\n", "module: web\n"));
+        call(d, "brain-index", "--write");
+      },
+    ],
     ["log-format", "warnings", "brain/log/2026-11.md", 2, (d) => appendFileSync(join(d, "brain/log/2026-11.md"), "who knows what happened here\n")],
   ];
   it.each(mutations)("%s", (code, level, file, line, mutate) => {
@@ -83,7 +119,10 @@ describe("brain-check structure", () => {
     put(dir, "brain/hot.md", "# Hot\n\n- [escape](../liftoff.yaml)\n- [reset](wiki/learnings/reset.md)\n");
     put(dir, "brain/README.md", "[nope](missing.md)\n");
     const { body } = check(dir);
-    expect(body.errors.map((e: any) => [e.code, e.file, e.line])).toEqual([["link-broken", "brain/README.md", 1], ["link-broken", "brain/hot.md", 3]]);
+    expect(body.errors.map((e: any) => [e.code, e.file, e.line])).toEqual([
+      ["link-broken", "brain/README.md", 1],
+      ["link-broken", "brain/hot.md", 3],
+    ]);
   });
 
   it("links in code spans and external links are not checked; an anchor is stripped", () => {
@@ -102,12 +141,16 @@ describe("brain-check structure", () => {
 
   it("log lines: a file a retract line names may be gone; any other missing file still warns", () => {
     const { dir } = healthy();
-    put(dir, "brain/log/2026-11.md", [
-      "- 2026-11-19 ingest raw/docs/gone-aaaaaaaa.md: wiki/learnings/reset.md, wiki/learnings/deleted-page.md",
-      "- 2026-11-20 retract raw/docs/gone-aaaaaaaa.md: wiki/learnings/deleted-page.md",
-      "- 2026-11-20 ingest raw/docs/other-gone-bbbbbbbb.md",
-      "",
-    ].join("\n"));
+    put(
+      dir,
+      "brain/log/2026-11.md",
+      [
+        "- 2026-11-19 ingest raw/docs/gone-aaaaaaaa.md: wiki/learnings/reset.md, wiki/learnings/deleted-page.md",
+        "- 2026-11-20 retract raw/docs/gone-aaaaaaaa.md: wiki/learnings/deleted-page.md",
+        "- 2026-11-20 ingest raw/docs/other-gone-bbbbbbbb.md",
+        "",
+      ].join("\n"),
+    );
     const { body } = check(dir);
     expect(body.warnings.map((w: any) => [w.code, w.line, /other-gone/.test(w.message)])).toEqual([["log-format", 3, true]]);
   });
@@ -124,7 +167,11 @@ describe("brain-check structure", () => {
 
   it("a batch log line lists every raw file before the colon; a missing one in the list still warns", () => {
     const { dir, raw } = healthy();
-    put(dir, "brain/log/2026-11.md", `- 2026-11-20 ingest ${raw}, ${raw}: wiki/learnings/reset.md\n- 2026-11-20 ingest ${raw}, raw/docs/gone-aaaaaaaa.md: wiki/learnings/reset.md\n`);
+    put(
+      dir,
+      "brain/log/2026-11.md",
+      `- 2026-11-20 ingest ${raw}, ${raw}: wiki/learnings/reset.md\n- 2026-11-20 ingest ${raw}, raw/docs/gone-aaaaaaaa.md: wiki/learnings/reset.md\n`,
+    );
     const { body } = check(dir);
     expect(body.warnings.map((w: any) => [w.code, w.line, /gone/.test(w.message)])).toEqual([["log-format", 2, true]]);
   });

@@ -9,10 +9,26 @@ import { userInfo } from "node:os";
 export const TOKEN_ENV = "LIFTOFF_JIRA_TOKEN";
 const TOKEN_OK = /^[\x21\x23-\x5b\x5d-\x7e]{8,512}$/; // printable, no space, no double quote, no backslash
 // What Node says when it does not know the server's certificate (a private authority, or a self-signed one).
-const UNTRUSTED = new Set(["DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "CERT_UNTRUSTED"]);
+const UNTRUSTED = new Set([
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "CERT_UNTRUSTED",
+]);
 const OTHER_CERT = new Set(["ERR_TLS_CERT_ALTNAME_INVALID", "CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID", "HOSTNAME_MISMATCH"]);
 
-export type Reason = "bad-url" | "no-token" | "bad-token" | "no-access" | "no-project" | "untrusted-local" | "untrusted-cert" | "cert-problem" | "unreachable" | "error";
+export type Reason =
+  | "bad-url"
+  | "no-token"
+  | "bad-token"
+  | "no-access"
+  | "no-project"
+  | "untrusted-local"
+  | "untrusted-cert"
+  | "cert-problem"
+  | "unreachable"
+  | "error";
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; code: Reason; message: string };
 const fail = (code: Reason, message: string): Result<never> => ({ ok: false, code, message });
 
@@ -36,7 +52,9 @@ export const skipsCheck = (u: URL, asked: unknown) => asked === true && isLocal(
 
 const run = (cmd: string, args: string[], input?: string): Promise<{ code: number; out: string }> =>
   new Promise((resolve) => {
-    const p = execFile(cmd, args, { encoding: "utf8", timeout: 20_000 }, (err, stdout) => resolve({ code: err ? ((err as { code?: number }).code ?? 1) : 0, out: String(stdout ?? "") }));
+    const p = execFile(cmd, args, { encoding: "utf8", timeout: 20_000 }, (err, stdout) =>
+      resolve({ code: err ? ((err as { code?: number }).code ?? 1) : 0, out: String(stdout ?? "") }),
+    );
     if (input !== undefined) p.stdin?.end(input);
   });
 
@@ -63,33 +81,47 @@ export async function saveToken(u: URL, token: string): Promise<boolean> {
   return r.code === 0;
 }
 
-interface Reply { status: number; body: any }
+interface Reply {
+  status: number;
+  body: any;
+}
 function get(u: URL, path: string, token: string, insecure: boolean): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const cap = 5_000_000; // a Jira answer is small; more than this is not Jira
     const deadline = setTimeout(() => req.destroy(Object.assign(new Error("deadline"), { code: "ETIMEDOUT" })), 25_000); // the idle timeout below does not stop a server that drips
-    const req = request({ hostname: u.hostname.replace(/^\[|\]$/g, ""), port: u.port || 443, path: u.pathname.replace(/\/$/, "") + path, method: "GET", timeout: 15_000, rejectUnauthorized: !insecure, headers: { authorization: `Bearer ${token}`, accept: "application/json" } }, (res) => {
-      // Bytes are collected and decoded once at the end: a chunk may end inside a multi-byte character (ü, 日), and
-      // decoding each chunk on its own would turn the two halves into U+FFFD.
-      const parts: Buffer[] = [];
-      let size = 0;
-      res.on("data", (c: Buffer | string) => {
-        const part = typeof c === "string" ? Buffer.from(c) : c;
-        parts.push(part);
-        size += part.length;
-        if (size > cap) req.destroy(Object.assign(new Error("too large"), { code: "ETOOBIG" }));
-      });
-      res.on("end", () => {
-        clearTimeout(deadline);
-        let body: unknown = null;
-        try {
-          body = JSON.parse(Buffer.concat(parts).toString("utf8"));
-        } catch {
-          body = null;
-        }
-        resolve({ status: res.statusCode ?? 0, body });
-      });
-    });
+    const req = request(
+      {
+        hostname: u.hostname.replace(/^\[|\]$/g, ""),
+        port: u.port || 443,
+        path: u.pathname.replace(/\/$/, "") + path,
+        method: "GET",
+        timeout: 15_000,
+        rejectUnauthorized: !insecure,
+        headers: { authorization: `Bearer ${token}`, accept: "application/json" },
+      },
+      (res) => {
+        // Bytes are collected and decoded once at the end: a chunk may end inside a multi-byte character (ü, 日), and
+        // decoding each chunk on its own would turn the two halves into U+FFFD.
+        const parts: Buffer[] = [];
+        let size = 0;
+        res.on("data", (c: Buffer | string) => {
+          const part = typeof c === "string" ? Buffer.from(c) : c;
+          parts.push(part);
+          size += part.length;
+          if (size > cap) req.destroy(Object.assign(new Error("too large"), { code: "ETOOBIG" }));
+        });
+        res.on("end", () => {
+          clearTimeout(deadline);
+          let body: unknown = null;
+          try {
+            body = JSON.parse(Buffer.concat(parts).toString("utf8"));
+          } catch {
+            body = null;
+          }
+          resolve({ status: res.statusCode ?? 0, body });
+        });
+      },
+    );
     req.on("timeout", () => req.destroy(Object.assign(new Error("timeout"), { code: "ETIMEDOUT" })));
     req.on("error", (e) => {
       clearTimeout(deadline);
@@ -101,7 +133,13 @@ function get(u: URL, path: string, token: string, insecure: boolean): Promise<Re
 
 // One GET, with a failure told in the user's terms. `token` may come from the page (first time) or the keychain.
 async function ask(u: URL, path: string, token: string | undefined, insecure: boolean): Promise<Result<{ reply: Reply }>> {
-  if (!token) return fail("no-token", hasKeychain() ? "No Jira token yet." : `This computer has no keychain for LiftOff to use. Set the ${TOKEN_ENV} environment variable to your Jira token where you start Claude Code and this page, then start this page again.`);
+  if (!token)
+    return fail(
+      "no-token",
+      hasKeychain()
+        ? "No Jira token yet."
+        : `This computer has no keychain for LiftOff to use. Set the ${TOKEN_ENV} environment variable to your Jira token where you start Claude Code and this page, then start this page again.`,
+    );
   try {
     return { ok: true, reply: await get(u, path, token, insecure) };
   } catch (e) {
@@ -109,9 +147,13 @@ async function ask(u: URL, path: string, token: string | undefined, insecure: bo
     if (UNTRUSTED.has(code)) {
       return isLocal(u)
         ? fail("untrusted-local", "This Jira uses a security certificate this computer does not know. It runs on this computer, so it is probably a test Jira.")
-        : fail("untrusted-cert", `${u.host} uses a security certificate this computer does not know. Ask your IT to install the company certificate on this computer (it is normally already there on a company laptop), or ask the technical lead.`);
+        : fail(
+            "untrusted-cert",
+            `${u.host} uses a security certificate this computer does not know. Ask your IT to install the company certificate on this computer (it is normally already there on a company laptop), or ask the technical lead.`,
+          );
     }
-    if (OTHER_CERT.has(code)) return fail("cert-problem", `${u.host} presents a certificate that does not match its address or has expired. Ask whoever runs Jira.`);
+    if (OTHER_CERT.has(code))
+      return fail("cert-problem", `${u.host} presents a certificate that does not match its address or has expired. Ask whoever runs Jira.`);
     return fail("unreachable", `Cannot reach ${u.host}. Check the address and your network or VPN.`);
   }
 }
@@ -131,7 +173,8 @@ function problem(status: number, what: string, fromEnv = false): Result<never> |
 type In = { url?: unknown; token?: unknown; insecure?: unknown };
 const tokenOf = async (u: URL, input: In): Promise<{ typed?: string; token?: string; bad?: Result<never> }> => {
   const typed = typeof input.token === "string" && input.token !== "" ? input.token : undefined;
-  if (typed !== undefined && !TOKEN_OK.test(typed)) return { bad: fail("bad-token", "That does not look like a token (no spaces, quotes or backslashes, at least 8 characters).") };
+  if (typed !== undefined && !TOKEN_OK.test(typed))
+    return { bad: fail("bad-token", "That does not look like a token (no spaces, quotes or backslashes, at least 8 characters).") };
   return { ...(typed !== undefined && { typed }), token: typed ?? (await storedToken(u)) };
 };
 
@@ -146,7 +189,9 @@ export async function listProjects(input: In): Promise<Result<{ projects: { key:
   if (!r.ok) return r;
   const bad = problem(r.reply.status, "Jira does not know this address as a Jira.", t.typed === undefined && tokenInEnv());
   if (bad) return bad;
-  const projects = (Array.isArray(r.reply.body) ? r.reply.body : []).filter((p: any) => p && keyOk(p.key)).map((p: any) => ({ key: p.key as string, name: String(p.name ?? p.key) }));
+  const projects = (Array.isArray(r.reply.body) ? r.reply.body : [])
+    .filter((p: any) => p && keyOk(p.key))
+    .map((p: any) => ({ key: p.key as string, name: String(p.name ?? p.key) }));
   const saved = t.typed !== undefined ? await saveToken(u, t.typed) : false;
   return { ok: true, projects, saved };
 }
@@ -162,7 +207,9 @@ export async function projectTypes(input: In & { project?: unknown }): Promise<R
   if (!r.ok) return r;
   const bad = problem(r.reply.status, `Jira has no project ${input.project} for this token. Check the key.`, t.typed === undefined && tokenInEnv());
   if (bad) return bad;
-  const issueTypes: string[] = Array.isArray(r.reply.body?.issueTypes) ? r.reply.body.issueTypes.filter((x: any) => x && !x.subtask && typeof x.name === "string").map((x: any) => x.name as string) : [];
+  const issueTypes: string[] = Array.isArray(r.reply.body?.issueTypes)
+    ? r.reply.body.issueTypes.filter((x: any) => x && !x.subtask && typeof x.name === "string").map((x: any) => x.name as string)
+    : [];
   const saved = t.typed !== undefined ? await saveToken(u, t.typed) : false;
   return { ok: true, issueTypes, saved };
 }

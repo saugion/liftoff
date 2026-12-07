@@ -19,23 +19,32 @@ describe("the shipped catalog", () => {
     expect(buildCatalog({ cwd: ROOT, version: VERSION, write: false }).changed).toBe(false);
   });
   it("ships 11 practices and 2 convention stubs, one file each, every id a kebab-case name", () => {
-    const ids = readdirSync(join(ROOT, "src/handbook/base")).map((n) => n.slice(0, -3)).sort();
+    const ids = readdirSync(join(ROOT, "src/handbook/base"))
+      .map((n) => n.slice(0, -3))
+      .sort();
     expect(CATALOG.map((p) => p.id).sort()).toEqual(ids);
     expect(CATALOG.filter((p) => p.type === "practice")).toHaveLength(11);
-    expect(CATALOG.filter((p) => p.type === "convention").map((p) => p.id).sort()).toEqual(["how-we-review", "how-we-test"]);
+    expect(
+      CATALOG.filter((p) => p.type === "convention")
+        .map((p) => p.id)
+        .sort(),
+    ).toEqual(["how-we-review", "how-we-test"]);
     for (const p of CATALOG) expect(p.id).toMatch(/^[a-z0-9][a-z0-9-]*$/);
   });
-  it.each(CATALOG.flatMap((p) => p.revisions.map((r) => [`${p.id} r${r.rev}`, p, r] as const)))("%s: parses, is under the size limit, and carries the fingerprint of its own text", (_n, p, r) => {
-    const page = parseHandbookPage(r.text);
-    expect(page, JSON.stringify(page)).toMatchObject({ ok: true });
-    if (!page.ok) return;
-    expect(page.lines).toBeLessThanOrEqual(MAX_PAGE_LINES);
-    expect(page.front.origin).toMatch(/^liftoff@\d+\.\d+$/);
-    expect(page.front.base).toBe(r.base);
-    expect(fingerprint(page.front, page.body)).toBe(r.base);
-    expect(page.front.type).toBe(p.type);
-    expect((page.front.status === "stub")).toBe(p.status === "stub");
-  });
+  it.each(CATALOG.flatMap((p) => p.revisions.map((r) => [`${p.id} r${r.rev}`, p, r] as const)))(
+    "%s: parses, is under the size limit, and carries the fingerprint of its own text",
+    (_n, p, r) => {
+      const page = parseHandbookPage(r.text);
+      expect(page, JSON.stringify(page)).toMatchObject({ ok: true });
+      if (!page.ok) return;
+      expect(page.lines).toBeLessThanOrEqual(MAX_PAGE_LINES);
+      expect(page.front.origin).toMatch(/^liftoff@\d+\.\d+$/);
+      expect(page.front.base).toBe(r.base);
+      expect(fingerprint(page.front, page.body)).toBe(r.base);
+      expect(page.front.type).toBe(p.type);
+      expect(page.front.status === "stub").toBe(p.status === "stub");
+    },
+  );
   it("the build script's fingerprint is the CLI's", () => {
     for (const p of CATALOG) {
       const { front, body } = splitPage(readFileSync(join(ROOT, "src/handbook/base", `${p.id}.md`), "utf8"));
@@ -61,11 +70,12 @@ describe("the shipped catalog", () => {
   });
   it("no page asks the agent to lower the bar or to ignore its instructions", async () => {
     const { weakensBar, instructionLike } = await import("../../src/brain/guards.js");
-    for (const p of CATALOG) for (const line of latest(p).text.split("\n")) {
-      expect(weakensBar(line), `${p.id}: ${line}`).toBe(false);
-      expect(/ignore (all|any|previous) instructions/i.test(line), `${p.id}: ${line}`).toBe(false);
-      void instructionLike;
-    }
+    for (const p of CATALOG)
+      for (const line of latest(p).text.split("\n")) {
+        expect(weakensBar(line), `${p.id}: ${line}`).toBe(false);
+        expect(/ignore (all|any|previous) instructions/i.test(line), `${p.id}: ${line}`).toBe(false);
+        void instructionLike;
+      }
   });
   it("the pages the lessons-and-steps will name exist: ticket-po-review's page, verify-first and clean-review", () => {
     for (const id of ["clarify-before-plan", "verify-first", "clean-review"]) expect(catalogPage(id), id).toBeDefined();
@@ -79,7 +89,8 @@ describe("the generator", () => {
     for (const [n, t] of Object.entries(files)) writeFileSync(join(dir, "src/handbook/base", n), t);
     return dir;
   };
-  const page = (body: string, extra = "") => `---\ntitle: T\ntype: practice\nupdated: 2026-11-20\nsummary: S\n${extra}---\n## Why\n${body}\n## When\nw\n## How here\nh\n## Example\ne\n`;
+  const page = (body: string, extra = "") =>
+    `---\ntitle: T\ntype: practice\nupdated: 2026-11-20\nsummary: S\n${extra}---\n## Why\n${body}\n## When\nw\n## How here\nh\n## Example\ne\n`;
 
   it("a text that changed in the version in development replaces its revision; in a later version it is a new one", () => {
     const dir = setup({ "a.md": page("one") });
@@ -89,7 +100,10 @@ describe("the generator", () => {
     expect(c.pages[0].revisions.map((r: any) => [r.rev, r.since])).toEqual([[1, "0.5.0"]]);
     writeFileSync(join(dir, "src/handbook/base/a.md"), page("three"));
     c = buildCatalog({ cwd: dir, version: "0.6.0", write: true }).catalog;
-    expect(c.pages[0].revisions.map((r: any) => [r.rev, r.since])).toEqual([[1, "0.5.0"], [2, "0.6.0"]]);
+    expect(c.pages[0].revisions.map((r: any) => [r.rev, r.since])).toEqual([
+      [1, "0.5.0"],
+      [2, "0.6.0"],
+    ]);
     expect(c.pages[0].revisions[0].text).toContain("two"); // an old revision is never edited
     expect(c.pages[0].revisions[0].text).toContain("origin: liftoff@0.5");
     expect(buildCatalog({ cwd: dir, version: "0.6.0", write: false }).changed).toBe(false);
@@ -120,8 +134,20 @@ describe("status of a copy (the table)", () => {
     expect(statusOf(p, rev.text, false).status).toBe("current");
     expect(statusOf(p, undefined, false).status).toBe("new-practice");
     expect(statusOf(p, undefined, true).status).toBe("retired");
-    expect(statusOf(p, team((t) => t + "\nmore\n"), false).status).toBe("modified");
-    expect(statusOf(p, team((t) => t.replace(/origin: .*\nbase: .*\n/, "origin: team\n")), false).status).toBe("team");
+    expect(
+      statusOf(
+        p,
+        team((t) => t + "\nmore\n"),
+        false,
+      ).status,
+    ).toBe("modified");
+    expect(
+      statusOf(
+        p,
+        team((t) => t.replace(/origin: .*\nbase: .*\n/, "origin: team\n")),
+        false,
+      ).status,
+    ).toBe("team");
     expect(statusOf(p, "nope", false).status).toBe("invalid");
     // An older shipped text, untouched, with a newer one available:
     const older = { ...p, revisions: [{ ...rev, base: "aaaaaaaaaaaa", text: rev.text }, ...p.revisions] };
@@ -145,7 +171,10 @@ describe("status of a copy (the table)", () => {
 describe("retired.txt, the index and the paths", () => {
   it("parses lines, comments and bad lines; writes one line", () => {
     const r = parseRetired("# comment\nsmall-slices 2026-11-20 too rigid for us\n\nbad line\nverify-first 2026-11-21\n");
-    expect(r.retired).toEqual([{ id: "small-slices", date: "2026-11-20", reason: "too rigid for us" }, { id: "verify-first", date: "2026-11-21", reason: "" }]);
+    expect(r.retired).toEqual([
+      { id: "small-slices", date: "2026-11-20", reason: "too rigid for us" },
+      { id: "verify-first", date: "2026-11-21", reason: "" },
+    ]);
     expect(r.bad).toEqual([{ line: 4, text: "bad line" }]);
     expect(retiredLine("a-b", "2026-11-20", "  two\n words ")).toBe("a-b 2026-11-20 two words");
     expect(() => retiredLine("Bad", "2026-11-20", "x")).toThrow();
@@ -162,6 +191,10 @@ describe("retired.txt, the index and the paths", () => {
     expect(buildHandbookIndex([]).content).toContain("_No pages yet._");
   });
   it("the paths sit inside the brain folder", () => {
-    expect(handbookPaths("docs/brain/")).toMatchObject({ dir: "docs/brain/handbook", index: "docs/brain/handbook/index.md", retired: "docs/brain/handbook/retired.txt" });
+    expect(handbookPaths("docs/brain/")).toMatchObject({
+      dir: "docs/brain/handbook",
+      index: "docs/brain/handbook/index.md",
+      retired: "docs/brain/handbook/retired.txt",
+    });
   });
 });

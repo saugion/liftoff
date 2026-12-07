@@ -49,7 +49,9 @@ describe("practices.ticket-po-review", () => {
     expect(codes(bad.review.errors)).toEqual(["assumption-unanswered"]);
   });
   it("parse-ticket and connect-info say what each practice resolved to", () => {
-    const dir = repo(cfg("practices:\n  ticket-po-review: nudge\n  verify-first: on\n"), { "t.json": JSON.stringify({ key: "PROJ-1", fields: { summary: "S", issuetype: { name: "Story" }, description: "x" } }) });
+    const dir = repo(cfg("practices:\n  ticket-po-review: nudge\n  verify-first: on\n"), {
+      "t.json": JSON.stringify({ key: "PROJ-1", fields: { summary: "S", issuetype: { name: "Story" }, description: "x" } }),
+    });
     const want = { "ticket-po-review": "nudge", "verify-first": "on", "clean-review": "off" };
     expect(cli(["parse-ticket", "--root", dir, "--file", "t.json"]).body.practices).toEqual(want);
     expect(cli(["connect-info", "--root", dir]).body.practices).toEqual(want);
@@ -67,13 +69,34 @@ describe("draft-tickets --approve and the pilot metric", () => {
     const again = cli(["draft-tickets", "--root", a.dir, "--file", "d.json", "--review", "r.json", "--approve"]);
     expect(again.body.metric).toBe("already");
     const m = events(a.dir).ticketReviews ?? events(a.dir);
-    expect(events(a.dir)).toMatchObject({ enabled: true, ticketReviews: [{ batches: 1, tickets: 1, questionsAsked: 2, questionsAnswered: 2, assumptions: 1, confirmed: 1, changed: 0, dropped: 0, noEditApprovals: 0, noEditShare: 0 }] });
+    expect(events(a.dir)).toMatchObject({
+      enabled: true,
+      ticketReviews: [
+        {
+          batches: 1,
+          tickets: 1,
+          questionsAsked: 2,
+          questionsAnswered: 2,
+          assumptions: 1,
+          confirmed: 1,
+          changed: 0,
+          dropped: 0,
+          noEditApprovals: 0,
+          noEditShare: 0,
+        },
+      ],
+    });
     expect(m).toBeDefined();
     const file = readFileSync(join(a.dir, ".liftoff", "metrics", `${new Date().toISOString().slice(0, 7)}.jsonl`), "utf8");
     expect(file).not.toMatch(/Shoppers|Social|PROJ|reset/); // no text, no key
   });
   it("a PO who answers nothing and changes nothing is counted as a no-edit approval", () => {
-    const a = run(cfg("", "pilot: {}\n"), [{ ...story, po: undefined }], { tickets: [{ ref: "#0", assumptions: [{ id: 1, text: "a reset link expires after 24 hours", answer: "confirmed" }] }] }, ["--approve"]);
+    const a = run(
+      cfg("", "pilot: {}\n"),
+      [{ ...story, po: undefined }],
+      { tickets: [{ ref: "#0", assumptions: [{ id: 1, text: "a reset link expires after 24 hours", answer: "confirmed" }] }] },
+      ["--approve"],
+    );
     expect(a.body.metric).toBe("recorded");
     expect(events(a.dir)).toMatchObject({ ticketReviews: [{ questionsAsked: 2, questionsAnswered: 0, noEditApprovals: 1, noEditShare: 1 }] });
   });

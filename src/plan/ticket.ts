@@ -81,7 +81,13 @@ export function fromHtml(s: string): string {
     .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (e) => ENTITIES[e]!);
 }
 
-const normTitle = (s: string) => s.replace(/<[^>]+>/g, "").replace(/[*_:#]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+const normTitle = (s: string) =>
+  s
+    .replace(/<[^>]+>/g, "")
+    .replace(/[*_:#]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 
 // The heading a line is, if any, with its level: Markdown `# x`, Jira wiki `h2. x` (1-6), or a line that is only
 // bold `*x*` (level 7, below every real heading: real tickets use bold lines for labels like "Scenario 1").
@@ -152,7 +158,11 @@ export function openPoints(text: string): { section: string; line: string }[] {
   let section = "";
   for (const l of (/<h[1-6]/i.test(text) ? fromHtml(text) : text).split(/\r?\n/)) {
     const h = headingOf(l);
-    if (h) section = h.title.replace(/<[^>]+>/g, "").replace(/[*#]/g, "").trim();
+    if (h)
+      section = h.title
+        .replace(/<[^>]+>/g, "")
+        .replace(/[*#]/g, "")
+        .trim();
     if (/(^|[^A-Za-z0-9])TBD($|[^A-Za-z0-9])/.test(l)) out.push({ section, line: l.trim() }); // `_TBD_`, `*TBD*` or a bare TBD: Jira's markup may not give back what we wrote
   }
   return out;

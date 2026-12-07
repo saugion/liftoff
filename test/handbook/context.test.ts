@@ -48,11 +48,21 @@ describe("context hygiene", () => {
       "plugin/skills/model/SKILL.md": skill("description: ok\nmodel: haiku\n", "x\n"),
       "plugin/skills/fine/SKILL.md": skill("description: ok\n", n(MAX_SKILL_LINES)),
     });
-    expect(f.map((x) => `${x.code}:${x.file}`).sort()).toEqual(["skill-model:plugin/skills/model/SKILL.md", "skill-size:.claude/skills/big/SKILL.md", "skill-size:.claude/skills/long/SKILL.md"]);
+    expect(f.map((x) => `${x.code}:${x.file}`).sort()).toEqual([
+      "skill-model:plugin/skills/model/SKILL.md",
+      "skill-size:.claude/skills/big/SKILL.md",
+      "skill-size:.claude/skills/long/SKILL.md",
+    ]);
     expect(f.find((x) => x.code === "skill-model")!.message).toContain("session-hygiene");
   });
   it("hook-count and mcp-count", () => {
-    const hooks = (k: number) => JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash", hooks: Array.from({ length: k }, () => ({ type: "command", command: "x" })) }], Stop: [{ hooks: [{ type: "command", command: "y" }] }] } });
+    const hooks = (k: number) =>
+      JSON.stringify({
+        hooks: {
+          PreToolUse: [{ matcher: "Bash", hooks: Array.from({ length: k }, () => ({ type: "command", command: "x" })) }],
+          Stop: [{ hooks: [{ type: "command", command: "y" }] }],
+        },
+      });
     expect(codes(run({ ".claude/settings.json": hooks(40) }))).toEqual(["hook-count"]);
     expect(codes(run({ ".claude/settings.json": hooks(39) }))).toEqual([]);
     const servers = (k: number) => Object.fromEntries(Array.from({ length: k }, (_, i) => [`s${i}`, { command: "x" }]));
@@ -67,7 +77,10 @@ describe("context hygiene", () => {
   });
   it("this repository holds itself to the limits it recommends: every shipped skill is within them", () => {
     const f = checkContext({ realRoot: process.cwd(), settings: CONTEXT_DEFAULTS, instructionFiles: [] });
-    expect(f.filter((x) => x.code.startsWith("skill-")), JSON.stringify(f)).toEqual([]);
+    expect(
+      f.filter((x) => x.code.startsWith("skill-")),
+      JSON.stringify(f),
+    ).toEqual([]);
   });
 });
 

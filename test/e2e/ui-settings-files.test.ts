@@ -30,7 +30,12 @@ async function project(name: string) {
   const root = join(dir, name);
   write(root, "api/package.json", JSON.stringify({ name: "api" }));
   write(root, ".claude/settings.json", THEIRS);
-  const ui = await startUi({ root, page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"), wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"), assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets") });
+  const ui = await startUi({
+    root,
+    page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"),
+    wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"),
+    assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets"),
+  });
   servers.push(ui);
   return { root, ui };
 }

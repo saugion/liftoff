@@ -6,7 +6,10 @@ modules:
   items:
     - { id: backend, path: backend, description: Java backend }
 constraints: { required: true, file: CONSTRAINTS.md }
-${opts.connectors === false ? "" : `tracker:
+${
+  opts.connectors === false
+    ? ""
+    : `tracker:
   kind: jira-dc
   url: ${jiraUrl}
   project: PROJ
@@ -35,4 +38,5 @@ codeHost:
     mrTemplate: .gitlab/merge_request_templates/Default.md
     labels: [backend]
     reviewers: [alice]
-`}`;
+`
+}`;

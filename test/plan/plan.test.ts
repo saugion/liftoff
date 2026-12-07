@@ -24,8 +24,14 @@ const setup = (plan = PLAN) => {
 describe("plan: report", () => {
   it("a valid draft: sections, progress, not approved", () => {
     const r = setup().plan();
-    expect(r).toMatchObject({ exitCode: 0, body: { ok: true, key: "PROJ-123", path: ".liftoff/plans/PROJ-123.md", status: "draft", approvedValid: false, stale: false, done: 0, total: 3 } });
-    expect(r.body.sections).toEqual([{ n: 1, title: "Model", done: 0, total: 2 }, { n: 2, title: "Endpoint", done: 0, total: 1 }]);
+    expect(r).toMatchObject({
+      exitCode: 0,
+      body: { ok: true, key: "PROJ-123", path: ".liftoff/plans/PROJ-123.md", status: "draft", approvedValid: false, stale: false, done: 0, total: 3 },
+    });
+    expect(r.body.sections).toEqual([
+      { n: 1, title: "Model", done: 0, total: 2 },
+      { n: 2, title: "Endpoint", done: 0, total: 1 },
+    ]);
   });
   it("--approve records approval, is idempotent, and creates the self-ignore", () => {
     const s = setup();
@@ -49,7 +55,10 @@ describe("plan: report", () => {
   it("a Note: line (a recorded deviation) keeps the approval; any other added text makes it stale", () => {
     const s = setup();
     s.plan("--approve");
-    writeFileSync(s.file, readFileSync(s.file, "utf8").replace("## 2. Endpoint", "Note: check.sh was broken on Node 24, ran the tests directly.\n\n## 2. Endpoint"));
+    writeFileSync(
+      s.file,
+      readFileSync(s.file, "utf8").replace("## 2. Endpoint", "Note: check.sh was broken on Node 24, ran the tests directly.\n\n## 2. Endpoint"),
+    );
     expect(s.plan().body).toMatchObject({ approvedValid: true, stale: false });
     writeFileSync(s.file, readFileSync(s.file, "utf8").replace("## 2. Endpoint", "Also refactor everything.\n\n## 2. Endpoint"));
     expect(s.plan().body).toMatchObject({ approvedValid: false, stale: true });

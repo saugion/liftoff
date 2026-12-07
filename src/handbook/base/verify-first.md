@@ -1,4 +1,5 @@
 ---
+
 title: Verify first
 type: practice
 updated: 2026-11-20
@@ -6,15 +7,18 @@ summary: Turn each acceptance criterion into a check that fails before the code 
 ---
 
 ## Why
+
 An agent that writes the code and then says it works is grading its own homework. A check that was written first, and seen to
 fail, cannot pass by accident: when it turns green, something real changed. It also tells the agent when to stop, and tells the
 reviewer what was meant. Without it, "the acceptance criteria are met" is a claim, not a result.
 
 ## When
+
 For every plan section that has an acceptance criterion, and for every bug. Not for pure documentation or a mechanical rename
 with an existing test suite: say so in the plan and move on.
 
 ## How here
+
 - **In the plan.** Each criterion of the ticket has a numbered id (AC1, AC2, ...). The section that implements it carries the item
   `- [ ] verify AC2: <command> (red first)` with the repo's own command and the result that proves it (for example
   `npm test -- cart.spec.ts` fails with "expected 3, got 0", then passes). A bug gets `- [ ] verify repro: <command>` first. A
@@ -35,6 +39,7 @@ with an existing test suite: say so in the plan and move on.
 - Team detail (the test commands per module, what counts as enough, the manual checks): add below.
 
 ## Example
+
 Criterion: "a reset link expires after 24 hours". Sara's plan section 2 adds the check `npm test -- reset-link.spec.ts` with a
 case that creates a link, moves the clock 25 hours and expects "expired". It fails ("expected expired, got valid"); then the
 agent writes the expiry; the case passes. The merge request description quotes the run.

@@ -16,6 +16,8 @@
   "scripts": {
     "build": "npm run typecheck && node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
+    "lint": "biome ci .",
+    "format": "biome format --write .",
     "test": "vitest run",
     "release": "node scripts/release.mjs",
     "ui": "node scripts/build-ui.mjs && node dist/liftoff-ui.mjs"
@@ -25,6 +27,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@types/node": "^26.6.11",
     "esbuild": "0.28.2",
     "typescript": "^7.0.2",

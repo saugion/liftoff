@@ -40,12 +40,25 @@ function workspace(name: string, files: { api?: Record<string, string> } = {}) {
   return root;
 }
 async function setup(root: string, tl: Record<string, unknown>) {
-  const ui = await startUi({ root, page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"), wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"), assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets") });
+  const ui = await startUi({
+    root,
+    page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"),
+    wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"),
+    assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets"),
+  });
   servers.push(ui);
   const u = new URL(ui.url);
   const call = async (method: string, path: string, body?: unknown) =>
-    (await fetch(u.origin + path, { method, headers: { "x-liftoff-token": u.searchParams.get("t")!, ...(body !== undefined && { "content-type": "application/json" }) }, ...(body !== undefined && { body: JSON.stringify(body) }) })).json() as Promise<any>;
-  expect(await call("POST", "/api/setup/po", { name: "Shop", url: jira.url, project: "PROJ", insecure: true, types: [{ name: "Story", template: "## Context\n" }] })).toMatchObject({ ok: true });
+    (
+      await fetch(u.origin + path, {
+        method,
+        headers: { "x-liftoff-token": u.searchParams.get("t")!, ...(body !== undefined && { "content-type": "application/json" }) },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      })
+    ).json() as Promise<any>;
+  expect(
+    await call("POST", "/api/setup/po", { name: "Shop", url: jira.url, project: "PROJ", insecure: true, types: [{ name: "Story", template: "## Context\n" }] }),
+  ).toMatchObject({ ok: true });
   const done = await call("POST", "/api/setup/tl", { modules: [], targets: ["claude-code"], ...tl });
   const apply = async (patch: Record<string, unknown> = {}) => call("POST", "/api/apply", { baseHash: (await call("GET", "/api/state")).hash, patch });
   return { call, done, apply };
@@ -149,6 +162,6 @@ describe("both pages say what is written", () => {
     const page = readFileSync(join(ROOT, "ui", file), "utf8");
     expect(page).toContain("keeps the brain's original sources read-only");
     expect(page).toContain("External CLAUDE.md includes");
-    expect(page).toContain("work in this folder's <span class=\"mono\">.liftoff</span>");
+    expect(page).toContain('work in this folder\'s <span class="mono">.liftoff</span>');
   });
 });

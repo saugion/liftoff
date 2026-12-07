@@ -2,8 +2,18 @@
 // src/handbook/base/*.md; the JSON is bundled into the CLI, so nothing is read from the plugin folder at run time).
 import data from "./catalog.json" with { type: "json" };
 
-export interface Revision { rev: number; since: string; base: string; text: string }
-export interface CatalogPage { id: string; type: "practice" | "convention"; status?: "stub"; revisions: Revision[] }
+export interface Revision {
+  rev: number;
+  since: string;
+  base: string;
+  text: string;
+}
+export interface CatalogPage {
+  id: string;
+  type: "practice" | "convention";
+  status?: "stub";
+  revisions: Revision[];
+}
 
 export const CATALOG: CatalogPage[] = (data as { pages: CatalogPage[] }).pages;
 export const catalogIds = (): string[] => CATALOG.map((p) => p.id);

@@ -7,16 +7,29 @@ import { CONFIG, cli, repo } from "./helpers.js";
 
 const CFG = (verify = "", clean = "") => CONFIG.replace('version: "0.2"', 'version: "0.5"') + (verify || clean ? `practices:\n${verify}${clean}` : "");
 const TICKET = (type = "Story", ac = "- a reset link expires after 24 hours\n- an expired link shows an error") =>
-  JSON.stringify({ key: "PROJ-1", fields: { summary: "Reset", issuetype: { name: type }, description: `## Acceptance criteria\n${ac}\n`, customfield_10201: ac } });
-const PLAN = (items: string[]) => `---\nticket: PROJ-1\nstatus: draft\n---\n# Plan: PROJ-1 Reset\n\n## 1. Expiry\n${items.map((i) => `- [ ] ${i}`).join("\n")}\n\n## 2. Error page\n- [ ] show it\n- [ ] run all\n`;
-const put = (dir: string, rel: string, text: string) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
+  JSON.stringify({
+    key: "PROJ-1",
+    fields: { summary: "Reset", issuetype: { name: type }, description: `## Acceptance criteria\n${ac}\n`, customfield_10201: ac },
+  });
+const PLAN = (items: string[]) =>
+  `---\nticket: PROJ-1\nstatus: draft\n---\n# Plan: PROJ-1 Reset\n\n## 1. Expiry\n${items.map((i) => `- [ ] ${i}`).join("\n")}\n\n## 2. Error page\n- [ ] show it\n- [ ] run all\n`;
+const put = (dir: string, rel: string, text: string) => {
+  mkdirSync(dirname(join(dir, rel)), { recursive: true });
+  writeFileSync(join(dir, rel), text);
+};
 const codes = (xs: { code: string }[]) => xs.map((x) => x.code);
 
 describe("checkVerify", () => {
-  const AC = [{ id: "AC1", text: "a" }, { id: "AC2", text: "b" }];
+  const AC = [
+    { id: "AC1", text: "a" },
+    { id: "AC2", text: "b" },
+  ];
   it("a check is a `verify ACn: command` item inside a numbered section", () => {
     const r = checkVerify(PLAN(["write it", "verify AC1: npm test -- reset (red first)"]), AC, false);
-    expect(r.criteria).toEqual([{ id: "AC1", text: "a", covered: true, sections: [1] }, { id: "AC2", text: "b", covered: false, sections: [] }]);
+    expect(r.criteria).toEqual([
+      { id: "AC1", text: "a", covered: true, sections: [1] },
+      { id: "AC2", text: "b", covered: false, sections: [] },
+    ]);
     expect(r.uncovered).toEqual(["AC2"]);
   });
   it("is case-insensitive, accepts a manual step as a check, and needs a command after the colon", () => {
@@ -87,10 +100,24 @@ describe("plan with practices.verify-first", () => {
 });
 
 describe("checkCleanReview", () => {
-  const good = { criteria: [{ id: "AC1", met: "yes", evidence: "src/reset.ts:12" }, { id: "AC2", met: "unclear", evidence: "" }], findings: [{ id: "F1", kind: "untested", severity: "must", file: "src/reset.ts", line: 12, text: "no test for expiry" }, { id: "F2", kind: "scope", severity: "should", text: "unrelated rename" }] };
+  const good = {
+    criteria: [
+      { id: "AC1", met: "yes", evidence: "src/reset.ts:12" },
+      { id: "AC2", met: "unclear", evidence: "" },
+    ],
+    findings: [
+      { id: "F1", kind: "untested", severity: "must", file: "src/reset.ts", line: 12, text: "no test for expiry" },
+      { id: "F2", kind: "scope", severity: "should", text: "unrelated rename" },
+    ],
+  };
   it("a good review is summarised, and what is not met is listed", () => {
     const r = checkCleanReview(good, ["AC1", "AC2"]);
-    expect(r).toMatchObject({ ok: true, criteria: { total: 2, yes: 1, unclear: 1, unanswered: [] }, findings: { total: 2, must: 1, should: 1, byKind: { untested: 1, scope: 1 } }, unmet: ["AC2"] });
+    expect(r).toMatchObject({
+      ok: true,
+      criteria: { total: 2, yes: 1, unclear: 1, unanswered: [] },
+      findings: { total: 2, must: 1, should: 1, byKind: { untested: 1, scope: 1 } },
+      unmet: ["AC2"],
+    });
   });
   it("every criterion of the ticket needs a verdict", () => {
     const r = checkCleanReview(good, ["AC1", "AC2", "AC3"]);
@@ -121,7 +148,13 @@ describe("clean-review command", () => {
     if (review !== undefined) put(dir, ".liftoff/tmp/clean-review-PROJ-1.json", typeof review === "string" ? review : JSON.stringify(review));
     return dir;
   };
-  const ok = { criteria: [{ id: "AC1", met: "yes", evidence: "a.ts:1" }, { id: "AC2", met: "no", evidence: "" }], findings: [] };
+  const ok = {
+    criteria: [
+      { id: "AC1", met: "yes", evidence: "a.ts:1" },
+      { id: "AC2", met: "no", evidence: "" },
+    ],
+    findings: [],
+  };
   it("reads the saved review against the ticket's criteria", () => {
     const r = cli(["clean-review", "--root", setup(ok), "--key", "PROJ-1"]);
     expect(r.exitCode).toBe(0);

@@ -8,6 +8,7 @@ Thanks for helping. A few rules keep the repository reviewable.
 npm ci
 npm run build   # type check, bundle, regenerate plugin/
 npm test        # unit and end-to-end tests (about 3 minutes)
+npm run lint    # Biome: formatting and no floating promises (`npm run format` fixes the formatting)
 ```
 
 Node 22.12 or newer, and git. CI runs Node 22 and 24.

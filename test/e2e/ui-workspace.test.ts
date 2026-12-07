@@ -43,11 +43,22 @@ function workspace(name: string) {
   return root;
 }
 async function server(root: string) {
-  const ui = await startUi({ root, page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"), wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"), assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets") });
+  const ui = await startUi({
+    root,
+    page: readFileSync(join(ROOT, "ui", "page.html"), "utf8"),
+    wizard: readFileSync(join(ROOT, "ui", "wizard.html"), "utf8"),
+    assetsDir: join(ROOT, "plugin", "skills", "liftoff-init", "assets"),
+  });
   servers.push(ui);
   const u = new URL(ui.url);
   const call = async (method: string, path: string, body?: unknown) =>
-    (await fetch(u.origin + path, { method, headers: { "x-liftoff-token": u.searchParams.get("t")!, ...(body !== undefined && { "content-type": "application/json" }) }, ...(body !== undefined && { body: JSON.stringify(body) }) })).json() as Promise<any>;
+    (
+      await fetch(u.origin + path, {
+        method,
+        headers: { "x-liftoff-token": u.searchParams.get("t")!, ...(body !== undefined && { "content-type": "application/json" }) },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      })
+    ).json() as Promise<any>;
   return { ui, call };
 }
 const identity = (root: string) => {
@@ -55,7 +66,13 @@ const identity = (root: string) => {
   git(root, "config", "user.name", "Po");
 };
 const children = (root: string) => ["api", "web"].map((c) => git(join(root, c), "status", "--porcelain", "-uall") + git(join(root, c), "log", "--oneline"));
-const poSetup = () => ({ name: "Shop", url: jira.url, project: "PROJ", insecure: true, types: [{ name: "Story", template: "## Context\n\n## Acceptance criteria\n" }] });
+const poSetup = () => ({
+  name: "Shop",
+  url: jira.url,
+  project: "PROJ",
+  insecure: true,
+  types: [{ name: "Story", template: "## Context\n\n## Acceptance criteria\n" }],
+});
 
 describe("a folder of repositories", () => {
   it("is reported with its repositories, and no secret from their addresses", async () => {
@@ -113,13 +130,53 @@ describe("a folder of repositories", () => {
 
   it("a plain git add takes only what LiftOff writes, never the loose files of the folder", async () => {
     const root = workspace("loose");
-    for (const f of ["keys.sh", "users.csv", "notes.md", "wiki/page.md", "wiki/deep/more.md", ".claude/settings.local.json", ".claude/skills/x/SKILL.md", ".github/hooks/h.json", ".vscode/settings.json", ".DS_Store"]) write(root, f, "private\n");
+    for (const f of [
+      "keys.sh",
+      "users.csv",
+      "notes.md",
+      "wiki/page.md",
+      "wiki/deep/more.md",
+      ".claude/settings.local.json",
+      ".claude/skills/x/SKILL.md",
+      ".github/hooks/h.json",
+      ".vscode/settings.json",
+      ".DS_Store",
+    ])
+      write(root, f, "private\n");
     const { call } = await server(root);
     await call("POST", "/api/workspace/init", {});
-    for (const f of ["liftoff.yaml", "AGENTS.md", "CLAUDE.md", "CONSTRAINTS.md", ".mcp.json", ".claude/settings.json", ".github/copilot-instructions.md", ".gitattributes", "brain/wiki/a/b.md", "brain/README.md", "docs/AGENTS.md", "docs/CLAUDE.md"]) write(root, f, "shared\n");
+    for (const f of [
+      "liftoff.yaml",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "CONSTRAINTS.md",
+      ".mcp.json",
+      ".claude/settings.json",
+      ".github/copilot-instructions.md",
+      ".gitattributes",
+      "brain/wiki/a/b.md",
+      "brain/README.md",
+      "docs/AGENTS.md",
+      "docs/CLAUDE.md",
+    ])
+      write(root, f, "shared\n");
     git(root, "add", "-A");
-    expect(git(root, "diff", "--cached", "--name-only").trim().split("\n").sort()).toEqual(
-      [".claude/settings.json", ".gitattributes", ".github/copilot-instructions.md", ".gitignore", ".mcp.json", "AGENTS.md", "CLAUDE.md", "CONSTRAINTS.md", "WORKSPACE.md", "brain/README.md", "brain/wiki/a/b.md", "docs/AGENTS.md", "docs/CLAUDE.md", "liftoff.yaml"]);
+    expect(git(root, "diff", "--cached", "--name-only").trim().split("\n").sort()).toEqual([
+      ".claude/settings.json",
+      ".gitattributes",
+      ".github/copilot-instructions.md",
+      ".gitignore",
+      ".mcp.json",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "CONSTRAINTS.md",
+      "WORKSPACE.md",
+      "brain/README.md",
+      "brain/wiki/a/b.md",
+      "docs/AGENTS.md",
+      "docs/CLAUDE.md",
+      "liftoff.yaml",
+    ]);
     // a settings file that was there before may hold the person's own keys: it stays out
     expect(git(root, "status", "--porcelain", "-uall")).not.toContain(".vscode/settings.json");
   });
@@ -134,7 +191,13 @@ describe("a folder of repositories", () => {
     await call("POST", "/api/workspace/init", {});
     write(root, "docs/brain/wiki/a.md", "page\n");
     git(root, "add", "-A");
-    expect(git(root, "diff", "--cached", "--name-only").trim().split("\n").sort()).toEqual([".gitignore", "WORKSPACE.md", "docs/brain/wiki/a.md", "docs/quality/BAR.md", "liftoff.yaml"]);
+    expect(git(root, "diff", "--cached", "--name-only").trim().split("\n").sort()).toEqual([
+      ".gitignore",
+      "WORKSPACE.md",
+      "docs/brain/wiki/a.md",
+      "docs/quality/BAR.md",
+      "liftoff.yaml",
+    ]);
   });
 
   it("a file LiftOff wrote that .gitignore keeps out is named, not silently left behind", async () => {
@@ -155,7 +218,15 @@ describe("a folder of repositories", () => {
     await call("POST", "/api/workspace/init", {});
     identity(root);
     expect(await call("POST", "/api/setup/po", poSetup())).toMatchObject({ ok: true });
-    expect(await call("POST", "/api/setup/tl", { modules: [{ id: "api", path: "api" }, { id: "web", path: "web" }], targets: ["claude-code"] })).toMatchObject({ ok: true });
+    expect(
+      await call("POST", "/api/setup/tl", {
+        modules: [
+          { id: "api", path: "api" },
+          { id: "web", path: "web" },
+        ],
+        targets: ["claude-code"],
+      }),
+    ).toMatchObject({ ok: true });
     const preview = await call("POST", "/api/save/preview", { stage: "tl" });
     expect(preview).toMatchObject({ git: true, first: true, branch: "main" });
     expect(preview.files).toEqual(expect.arrayContaining([".gitignore", "WORKSPACE.md", "liftoff.yaml", "AGENTS.md"]));

@@ -64,7 +64,10 @@ export const planCommand: Handler = ({ root, key, approve }) => {
   // skill saved (.liftoff/tmp/<KEY>.json); without it the criteria are unknown and only a warning is possible.
   const mode = practiceMode(read.config, "verify-first");
   const warnings: { code: string; message: string }[] = [
-    ...(repositories?.leftOut ?? []).map((folder) => ({ code: "repository-left-out", message: `${folder} is left out of the workspace setup: it has no shared LiftOff settings (the plan may still change it)` })),
+    ...(repositories?.leftOut ?? []).map((folder) => ({
+      code: "repository-left-out",
+      message: `${folder} is left out of the workspace setup: it has no shared LiftOff settings (the plan may still change it)`,
+    })),
     ...(repositories?.mismatches ?? []).map((message) => ({ code: "repository-mismatch", message })),
   ];
   let verify: ReturnType<typeof checkVerify> | undefined;
@@ -83,8 +86,13 @@ export const planCommand: Handler = ({ root, key, approve }) => {
       }
     }
     verify = checkVerify(plan.body, criteria, bug);
-    if (!verify.known) warnings.push({ code: "criteria-unknown", message: `.liftoff/tmp/${key}.json is missing or unreadable: the ticket's criteria cannot be matched to checks (run the Plan skill's read step again)` });
-    for (const r of verify.unknownRefs) warnings.push({ code: "verify-unknown-criterion", message: `the plan has a check for ${r}, which the ticket does not have` });
+    if (!verify.known)
+      warnings.push({
+        code: "criteria-unknown",
+        message: `.liftoff/tmp/${key}.json is missing or unreadable: the ticket's criteria cannot be matched to checks (run the Plan skill's read step again)`,
+      });
+    for (const r of verify.unknownRefs)
+      warnings.push({ code: "verify-unknown-criterion", message: `the plan has a check for ${r}, which the ticket does not have` });
     if (verify.uncovered.length > 0) {
       const message = `no check in the plan for: ${verify.uncovered.join(", ")}. Add "- [ ] verify <AC id>: <command>" to the section that implements it`;
       if (mode === "on" && approve) return fail("criterion-unverified", message, { uncovered: verify.uncovered });
@@ -101,8 +109,13 @@ export const planCommand: Handler = ({ root, key, approve }) => {
       const date = today();
       const earlier = readEvents(realRoot).filter((e) => e.e === "plan-approved" && e.key === key).length;
       const event: MetricEvent = {
-        e: "plan-approved", t: date, key, ...compareSections(before, now), approval: earlier + 1,
-        afterBuildStart: plan.sections.some((sec) => sec.done > 0), ...brainSize(realRoot, read.config),
+        e: "plan-approved",
+        t: date,
+        key,
+        ...compareSections(before, now),
+        approval: earlier + 1,
+        afterBuildStart: plan.sections.some((sec) => sec.done > 0),
+        ...brainSize(realRoot, read.config),
       };
       appendEvent(realRoot, event);
       atomicWrite(snapshotFile, JSON.stringify(now));
@@ -116,5 +129,21 @@ export const planCommand: Handler = ({ root, key, approve }) => {
   const total = plan.sections.reduce((n, s) => n + s.total, 0);
   const named = repositories?.sections.map((s) => s.values[0]!); // one per section, in the plan's order
   const sections = plan.sections.map((s, i) => ({ ...s, ...(named && { repository: named[i]! }) }));
-  return { exitCode: 0, body: { ok: true, key, path: rel, status, approvedValid, stale, sections, done, total, ...(workspace && { workspace: { ...workspace, changed: repositories!.changed } }), ...(verify && { verify: { mode, ...verify } }), ...(warnings.length > 0 && { warnings }) } };
+  return {
+    exitCode: 0,
+    body: {
+      ok: true,
+      key,
+      path: rel,
+      status,
+      approvedValid,
+      stale,
+      sections,
+      done,
+      total,
+      ...(workspace && { workspace: { ...workspace, changed: repositories!.changed } }),
+      ...(verify && { verify: { mode, ...verify } }),
+      ...(warnings.length > 0 && { warnings }),
+    },
+  };
 };

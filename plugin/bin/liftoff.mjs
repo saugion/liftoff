@@ -14316,7 +14316,12 @@ function projectsOf(config) {
   const streams = isConnector(config.streams) ? config.streams.items : [];
   return [
     { project: tracker.project, issueTypes: tracker.issueTypes, inherited: false },
-    ...streams.map((s) => ({ project: s.project, stream: s, issueTypes: s.issueTypes.length > 0 ? s.issueTypes : tracker.issueTypes, inherited: s.issueTypes.length === 0 }))
+    ...streams.map((s) => ({
+      project: s.project,
+      stream: s,
+      issueTypes: s.issueTypes.length > 0 ? s.issueTypes : tracker.issueTypes,
+      inherited: s.issueTypes.length === 0
+    }))
   ];
 }
 function connectors(config) {
@@ -14397,7 +14402,8 @@ function issueTypeErrors(types, base) {
     const first = seen.get(key);
     const label = typeLabel(t);
     const other = isCustomType(t) ? types.findIndex((o, j) => j < i && isCustomType(o) && typeLabel(o) === label) : -1;
-    if (other >= 0 && first === void 0) errors.push({ path: `${base}/${i}/name`, message: `'${t.name}' gives the same Jira label (${label}) as '${types[other].name}': rename one` });
+    if (other >= 0 && first === void 0)
+      errors.push({ path: `${base}/${i}/name`, message: `'${t.name}' gives the same Jira label (${label}) as '${types[other].name}': rename one` });
     if (first === void 0) seen.set(key, i);
     else errors.push({ path: `${base}/${i}/name`, message: `duplicate issue type '${t.name}' (first at ${base}/${first}/name)` });
     const ids = /* @__PURE__ */ new Map();
@@ -14436,12 +14442,16 @@ function connectorErrors(raw) {
     }
     const dir = (raw.brain.dir ?? "brain").split(/[\\/]/).filter((seg) => seg !== "" && seg !== ".");
     if (dir.length === 0) errors.push({ path: "/brain/dir", message: "the brain folder cannot be the repo root" });
-    else if (dir[0].toLowerCase() === ".liftoff") errors.push({ path: "/brain/dir", message: "the shared brain cannot live under .liftoff (that folder is personal and ignored by git)" });
+    else if (dir[0].toLowerCase() === ".liftoff")
+      errors.push({ path: "/brain/dir", message: "the shared brain cannot live under .liftoff (that folder is personal and ignored by git)" });
   }
   if (tracker) {
     if (!portOk(tracker.url.slice("https://".length))) errors.push({ path: "/tracker/url", message: "port must be 1-65535" });
     if ((compareVersions(tracker.server.version, MIN_JIRA_SERVER_VERSION) ?? -1) < 0) {
-      errors.push({ path: "/tracker/server/version", message: `mcp-atlassian ${MIN_JIRA_SERVER_VERSION} or newer is needed (the lead flow uses tools added in it)` });
+      errors.push({
+        path: "/tracker/server/version",
+        message: `mcp-atlassian ${MIN_JIRA_SERVER_VERSION} or newer is needed (the lead flow uses tools added in it)`
+      });
     }
     errors.push(...issueTypeErrors(tracker.issueTypes ?? [], "/tracker/issueTypes"));
   }
@@ -14451,20 +14461,24 @@ function connectorErrors(raw) {
     const bp = c?.branchPattern !== void 0 ? badPlaceholders(c.branchPattern, ["key", "slug", "type"]) : [];
     if (bp.length) errors.push({ path: "/codeHost/conventions/branchPattern", message: `unknown placeholder {${bp[0]}}; allowed: {key} {slug} {type}` });
     const tp = c?.titlePattern !== void 0 ? badPlaceholders(c.titlePattern, ["key", "summary", "type", "commitType"]) : [];
-    if (tp.length) errors.push({ path: "/codeHost/conventions/titlePattern", message: `unknown placeholder {${tp[0]}}; allowed: {key} {summary} {type} {commitType}` });
+    if (tp.length)
+      errors.push({ path: "/codeHost/conventions/titlePattern", message: `unknown placeholder {${tp[0]}}; allowed: {key} {summary} {type} {commitType}` });
   }
   const items = isConnector(raw.streams) ? raw.streams.items ?? [] : [];
   if (items.length > 0) {
     if (!tracker) errors.push({ path: "/streams", message: "streams need a tracker: link the Jira instance first (Connect skill)" });
-    if ((compareVersions(raw.plugin.version, MIN_STREAMS_PLUGIN) ?? -1) < 0) errors.push({ path: "/plugin/version", message: `streams need plugin.version ${MIN_STREAMS_PLUGIN} or newer` });
+    if ((compareVersions(raw.plugin.version, MIN_STREAMS_PLUGIN) ?? -1) < 0)
+      errors.push({ path: "/plugin/version", message: `streams need plugin.version ${MIN_STREAMS_PLUGIN} or newer` });
     const ids = /* @__PURE__ */ new Map(), projects = /* @__PURE__ */ new Map();
     const modules = new Set((raw.modules?.items ?? []).map((m) => m.id));
     items.forEach((s, i) => {
       const at = `/streams/items/${i}`;
       if (ids.has(s.id)) errors.push({ path: `${at}/id`, message: `duplicate stream id '${s.id}' (first at /streams/items/${ids.get(s.id)}/id)` });
       else ids.set(s.id, i);
-      if (tracker && s.project === tracker.project) errors.push({ path: `${at}/project`, message: `'${s.project}' is the tracker's own project, not a stream` });
-      else if (projects.has(s.project)) errors.push({ path: `${at}/project`, message: `duplicate stream project '${s.project}' (first at /streams/items/${projects.get(s.project)}/project)` });
+      if (tracker && s.project === tracker.project)
+        errors.push({ path: `${at}/project`, message: `'${s.project}' is the tracker's own project, not a stream` });
+      else if (projects.has(s.project))
+        errors.push({ path: `${at}/project`, message: `duplicate stream project '${s.project}' (first at /streams/items/${projects.get(s.project)}/project)` });
       else projects.set(s.project, i);
       if (s.module !== void 0 && !modules.has(s.module)) errors.push({ path: `${at}/module`, message: `module '${s.module}' is not in modules.items` });
       (s.epics ?? []).forEach((e, j) => {
@@ -15845,20 +15859,33 @@ function checkConfig(root) {
       return blocked([{ code: "config-missing", message: `${CONFIG_FILE} not found in ${root}` }], hint);
     }
     case "invalid":
-      return blocked([{ code: "config-invalid", message: `${CONFIG_FILE} is invalid (${read2.errors.length} problem${read2.errors.length === 1 ? "" : "s"}); see errors`, errors: read2.errors }]);
+      return blocked([
+        {
+          code: "config-invalid",
+          message: `${CONFIG_FILE} is invalid (${read2.errors.length} problem${read2.errors.length === 1 ? "" : "s"}); see errors`,
+          errors: read2.errors
+        }
+      ]);
     case "outdated":
       return blocked([{ code: "plugin-outdated", message: outdatedMessage(read2.minimum), ...read2.minimum !== void 0 && { minimum: read2.minimum } }]);
   }
   const applied = readApplied(realpathSync4(root));
   if (applied.kind === "missing") {
     const gaps = setupGaps(root, read2.config);
-    return blocked([{ code: "not-applied", message: "this repo's config has not been applied here yet: run the LiftOff Init skill (it runs render)" }], gaps.length > 0 ? { setupGaps: gaps } : void 0);
+    return blocked(
+      [{ code: "not-applied", message: "this repo's config has not been applied here yet: run the LiftOff Init skill (it runs render)" }],
+      gaps.length > 0 ? { setupGaps: gaps } : void 0
+    );
   }
   if (applied.kind === "corrupt") {
-    return blocked([{ code: "not-applied", message: ".liftoff/applied.json is unreadable: run the LiftOff Init skill to apply the config again and rewrite it" }]);
+    return blocked([
+      { code: "not-applied", message: ".liftoff/applied.json is unreadable: run the LiftOff Init skill to apply the config again and rewrite it" }
+    ]);
   }
   if (applied.kind === "newer") {
-    return blocked([{ code: "not-applied", message: ".liftoff/applied.json was written by a newer LiftOff than the installed one: update the plugin, then run Init again" }]);
+    return blocked([
+      { code: "not-applied", message: ".liftoff/applied.json was written by a newer LiftOff than the installed one: update the plugin, then run Init again" }
+    ]);
   }
   const { record } = applied;
   const before = record.sectionHashes;
@@ -15870,9 +15897,17 @@ function checkConfig(root) {
     if (before[section] === after[section]) continue;
     const what = before[section] === void 0 ? "was added" : after[section] === void 0 ? "was removed" : "changed";
     if (required.has(section)) {
-      requiredChanges.push({ code: "required-changed", section, message: `required section '${section}' ${what} since this repo's config was last applied: run the LiftOff Init skill to apply it` });
+      requiredChanges.push({
+        code: "required-changed",
+        section,
+        message: `required section '${section}' ${what} since this repo's config was last applied: run the LiftOff Init skill to apply it`
+      });
     } else {
-      optionalChanges.push({ code: "optional-changed", section, message: `section '${section}' ${what} since this repo's config was last applied (not required): run the LiftOff Init skill to apply it, or ignore it` });
+      optionalChanges.push({
+        code: "optional-changed",
+        section,
+        message: `section '${section}' ${what} since this repo's config was last applied (not required): run the LiftOff Init skill to apply it, or ignore it`
+      });
     }
   }
   const quiet = !readPersonal(realpathSync4(root)).warnOnConfigUpdate;
@@ -15915,7 +15950,8 @@ function frontErrors(raw) {
   if (!PAGE_TYPES.includes(f.type)) errors.push(`type must be one of ${PAGE_TYPES.join(", ")}`);
   if (!realDate(f.updated)) errors.push("updated must be a real date, YYYY-MM-DD");
   if (!oneLine(f.summary, 160)) errors.push("summary must be one line of 1-160 characters");
-  if (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== "")) errors.push("sources must be a non-empty list of paths");
+  if (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== ""))
+    errors.push("sources must be a non-empty list of paths");
   if (f.module !== void 0 && !oneLine(f.module, 120)) errors.push("module must be a module id");
   return errors;
 }
@@ -15962,7 +15998,10 @@ function scan(lines3, from) {
   closeBlock();
   return { links, quotes };
 }
-var scanLinks = (text) => scan(text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n"), 0).links;
+var scanLinks = (text) => scan(
+  text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n"),
+  0
+).links;
 function quotesOf(text) {
   const lines3 = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
   const end = lines3[0] === "---" ? lines3.indexOf("---", 1) : -1;
@@ -15992,7 +16031,15 @@ function buildIndex(pages) {
   const parsed = [];
   for (const p of pages) {
     const r = parsePage(p.text);
-    if (r.ok) parsed.push({ path: p.path, title: r.front.title, type: r.front.type, summary: r.front.summary, updated: r.front.updated, ...r.front.module && { module: r.front.module } });
+    if (r.ok)
+      parsed.push({
+        path: p.path,
+        title: r.front.title,
+        type: r.front.type,
+        summary: r.front.summary,
+        updated: r.front.updated,
+        ...r.front.module && { module: r.front.module }
+      });
     else skipped.push({ path: p.path, errors: r.errors });
   }
   parsed.sort((a, b) => byCodeUnit(a.title.toLowerCase(), b.title.toLowerCase()) || byCodeUnit(a.title, b.title) || byCodeUnit(a.path, b.path));
@@ -16111,7 +16158,8 @@ function draftErrors(d) {
   if (d === null || typeof d !== "object" || Array.isArray(d)) return ["the draft must be a JSON object"];
   const x = d;
   const errors = [];
-  if (typeof x.key !== "string" || !KEY_RE.test(x.key)) errors.push("key must be lowercase letters, digits and dashes, 2-40 characters, starting with a letter or digit");
+  if (typeof x.key !== "string" || !KEY_RE.test(x.key))
+    errors.push("key must be lowercase letters, digits and dashes, 2-40 characters, starting with a letter or digit");
   if (!oneLine2(x.rule, MAX_RULE)) errors.push(`rule must be one line of 1-${MAX_RULE} characters`);
   if (!inList(KINDS, x.kind)) errors.push(`kind must be one of ${KINDS.join(", ")}`);
   if (!inList(TARGETS, x.target)) errors.push(`target must be one of ${TARGETS.join(", ")}`);
@@ -16138,8 +16186,10 @@ function serializeLesson(l) {
     occ,
     "---"
   ].join("\n");
-  const body = l.occurrences.map((o) => `## ${o.date} ${o.ticket ?? "(no ticket)"} (${o.skill})
-${o.text.split("\n").map((t) => `> ${t}`).join("\n")}`).join("\n\n");
+  const body = l.occurrences.map(
+    (o) => `## ${o.date} ${o.ticket ?? "(no ticket)"} (${o.skill})
+${o.text.split("\n").map((t) => `> ${t}`).join("\n")}`
+  ).join("\n\n");
   return `${front}
 ${body}
 `;
@@ -16161,14 +16211,22 @@ function parseLesson(text) {
   if (typeof f.tainted !== "boolean") errors.push("tainted must be true or false");
   if (!Array.isArray(f.occurrences) || f.occurrences.length === 0) errors.push("occurrences must be a non-empty list");
   if (errors.length > 0) return { ok: false, errors };
-  const blocks = [...m[2].matchAll(/^## .*\n((?:>.*\n?)+)/gm)].map((b) => b[1].split("\n").filter((l) => l.startsWith(">")).map((l) => l.replace(/^> ?/, "")).join("\n"));
+  const blocks = [...m[2].matchAll(/^## .*\n((?:>.*\n?)+)/gm)].map(
+    (b) => b[1].split("\n").filter((l) => l.startsWith(">")).map((l) => l.replace(/^> ?/, "")).join("\n")
+  );
   const occurrences = [];
   for (const [i, raw] of f.occurrences.entries()) {
     const o = raw;
     if (o === null || typeof o !== "object" || typeof o.date !== "string" || !inList(SKILLS, o.skill) || typeof o.evidence !== "string" || !/^[0-9a-f]{8}$/.test(o.evidence) || o.ticket !== void 0 && typeof o.ticket !== "string") {
       return { ok: false, errors: [`occurrence ${i + 1} needs date, skill and an 8-hex evidence`] };
     }
-    occurrences.push({ date: o.date, ...o.ticket !== void 0 && { ticket: o.ticket }, skill: o.skill, evidence: o.evidence, text: blocks[i] ?? "" });
+    occurrences.push({
+      date: o.date,
+      ...o.ticket !== void 0 && { ticket: o.ticket },
+      skill: o.skill,
+      evidence: o.evidence,
+      text: blocks[i] ?? ""
+    });
   }
   return {
     ok: true,
@@ -16250,10 +16308,11 @@ function endOfSection(lines3, title) {
   const start = lines3.findIndex((l) => /^##\s/.test(l) && title.test(l));
   if (start < 0) return -1;
   let end = lines3.length;
-  for (let i = start + 1; i < lines3.length; i++) if (/^##\s/.test(lines3[i])) {
-    end = i;
-    break;
-  }
+  for (let i = start + 1; i < lines3.length; i++)
+    if (/^##\s/.test(lines3[i])) {
+      end = i;
+      break;
+    }
   while (end > start + 1 && lines3[end - 1].trim() === "") end--;
   return end;
 }
@@ -16302,19 +16361,37 @@ function checkLessons({ realRoot, files, maxRules, reviewAfterDays, today: today
       else if (/appears twice/.test(e.message)) add("warning", "lesson-duplicate", f.path, e.message, e.line);
       else add("error", "lessons-block", f.path, e.message, e.line);
     }
-    if (block.rules.length > maxRules) add("error", "lessons-too-many", f.path, `${block.rules.length} rules in the lessons block, above the limit of ${maxRules} (brain.lessons.maxRules)`, block.begin + 1);
+    if (block.rules.length > maxRules)
+      add(
+        "error",
+        "lessons-too-many",
+        f.path,
+        `${block.rules.length} rules in the lessons block, above the limit of ${maxRules} (brain.lessons.maxRules)`,
+        block.begin + 1
+      );
     const rulesSeen = /* @__PURE__ */ new Map();
     for (const r of block.rules) {
       const line = lineOf(r.key);
-      if (weakensBar(r.rule)) add("error", "lesson-weakens", f.path, `the rule ${r.key} would lower the quality bar. An accident guard, not a guarantee: a lower bar is changed in CONSTRAINTS.md by hand, never through a lesson`, line);
-      if (instructionLike(r.rule)) add("warning", "instruction-like", f.path, `the rule ${r.key} reads like an instruction aimed at an agent: state the behaviour the team wants`, line);
-      if (secretGuard({ rule: r.rule }).length > 0) add("error", "secret", f.path, `the rule ${r.key} looks like a credential (an accident guard, not a guarantee)`, line);
-      if (keyFiles.has(r.key) && keyFiles.get(r.key) !== f.path) add("warning", "lesson-duplicate", f.path, `the key ${r.key} is also in ${keyFiles.get(r.key)}`, line);
+      if (weakensBar(r.rule))
+        add(
+          "error",
+          "lesson-weakens",
+          f.path,
+          `the rule ${r.key} would lower the quality bar. An accident guard, not a guarantee: a lower bar is changed in CONSTRAINTS.md by hand, never through a lesson`,
+          line
+        );
+      if (instructionLike(r.rule))
+        add("warning", "instruction-like", f.path, `the rule ${r.key} reads like an instruction aimed at an agent: state the behaviour the team wants`, line);
+      if (secretGuard({ rule: r.rule }).length > 0)
+        add("error", "secret", f.path, `the rule ${r.key} looks like a credential (an accident guard, not a guarantee)`, line);
+      if (keyFiles.has(r.key) && keyFiles.get(r.key) !== f.path)
+        add("warning", "lesson-duplicate", f.path, `the key ${r.key} is also in ${keyFiles.get(r.key)}`, line);
       else keyFiles.set(r.key, f.path);
       const n = flat(r.rule);
       if (rulesSeen.has(n)) add("warning", "lesson-duplicate", f.path, `${r.key} says the same as ${rulesSeen.get(n)}`, line);
       else rulesSeen.set(n, r.key);
-      if (daysBetween(r.since, today2) > reviewAfterDays) add("warning", "lesson-review-due", f.path, `${r.key} is older than ${reviewAfterDays} days: still true? The team decides in a merge request`, line);
+      if (daysBetween(r.since, today2) > reviewAfterDays)
+        add("warning", "lesson-review-due", f.path, `${r.key} is older than ${reviewAfterDays} days: still true? The team decides in a merge request`, line);
     }
     if (f.path === "AGENTS.md" && lines3.filter((l) => l.trim() !== "").length > 300) {
       add("warning", "agents-md-long", f.path, "the root AGENTS.md is over 300 non-empty lines: agents read it on every task, so keep it short");
@@ -16366,7 +16443,9 @@ ${t.criteria}`);
   return parts.join("\n\n").replace(/\r\n?/g, "\n") + "\n";
 }
 function lessonBody(l) {
-  const quotes = l.occurrences.map((o) => o.text.split("\n").map((t) => `> ${t}`).join("\n"));
+  const quotes = l.occurrences.map(
+    (o) => o.text.split("\n").map((t) => `> ${t}`).join("\n")
+  );
   return `# ${l.key}
 
 ${l.rule}
@@ -16646,10 +16725,12 @@ function frontErrors2(raw) {
   if (!oneLine3(f.summary, 160)) errors.push("summary must be one line of 1-160 characters");
   const liftoff = typeof f.origin === "string" && ORIGIN_LIFTOFF.test(f.origin);
   if (f.origin !== "team" && !liftoff) errors.push("origin must be 'team' or 'liftoff@<version>', for example liftoff@0.5");
-  else if (liftoff && !(typeof f.base === "string" && /^[0-9a-f]{12}$/.test(f.base))) errors.push("a LiftOff page needs base: 12 hex digits in quotes (the fingerprint of the text LiftOff shipped)");
+  else if (liftoff && !(typeof f.base === "string" && /^[0-9a-f]{12}$/.test(f.base)))
+    errors.push("a LiftOff page needs base: 12 hex digits in quotes (the fingerprint of the text LiftOff shipped)");
   else if (f.origin === "team" && f.base !== void 0) errors.push("a team page has no base: remove it (origin: team ends all updates for the page)");
   if (f.status !== void 0 && f.status !== "stub") errors.push("status can only be 'stub'");
-  if (f.sources !== void 0 && (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== ""))) errors.push("sources must be a non-empty list of paths");
+  if (f.sources !== void 0 && (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== "")))
+    errors.push("sources must be a non-empty list of paths");
   if (f.sources !== void 0 && f.type !== "case") errors.push("only a case lists sources");
   if (f.module !== void 0 && !oneLine3(f.module, 120)) errors.push("module must be a module id");
   return errors;
@@ -16732,7 +16813,12 @@ ${body}`, skipped };
 var PAGE_ID = /^[a-z0-9][a-z0-9-]*$/;
 function handbookPaths(brainDir) {
   const b = brainPaths(brainDir);
-  return { dir: `${b.dir}/handbook`, index: `${b.dir}/handbook/index.md`, retired: `${b.dir}/handbook/retired.txt`, personalSeen: ".liftoff/brain/handbook-seen.json" };
+  return {
+    dir: `${b.dir}/handbook`,
+    index: `${b.dir}/handbook/index.md`,
+    retired: `${b.dir}/handbook/retired.txt`,
+    personalSeen: ".liftoff/brain/handbook-seen.json"
+  };
 }
 var pageFile = (p, id) => `${p.dir}/${id}.md`;
 
@@ -16812,7 +16898,12 @@ function checkContext({ realRoot, settings, instructionFiles }) {
     const text = readIf(realRoot, rel);
     if (text === void 0) continue;
     const n = lines(text);
-    if (n > max) warn("context-size", rel, `${n} lines, more than ${max} (lines, not tokens): a long always-loaded file costs on every turn and is followed less; move the explanations to a handbook page or a skill (handbook: context-on-demand)`);
+    if (n > max)
+      warn(
+        "context-size",
+        rel,
+        `${n} lines, more than ${max} (lines, not tokens): a long always-loaded file costs on every turn and is followed less; move the explanations to a handbook page or a skill (handbook: context-on-demand)`
+      );
     let imported = 0;
     text.replace(/\r\n?/g, "\n").split("\n").forEach((l, i) => {
       const m = /^\s*@(\S+)\s*$/.exec(l);
@@ -16820,13 +16911,27 @@ function checkContext({ realRoot, settings, instructionFiles }) {
       const target = readIf(realRoot, posix.join(posix.dirname(rel), m[1]));
       if (target !== void 0 && lines(target) > IMPORT_MIN_LINES) {
         imported += lines(target);
-        if (n + imported > max) warn("import-no-saving", rel, `imports ${m[1]} (${lines(target)} lines), which loads in full: with it this file is ${n + imported} lines, more than ${max}. An import does not shorten the context`, i + 1);
+        if (n + imported > max)
+          warn(
+            "import-no-saving",
+            rel,
+            `imports ${m[1]} (${lines(target)} lines), which loads in full: with it this file is ${n + imported} lines, more than ${max}. An import does not shorten the context`,
+            i + 1
+          );
       }
     });
     if (rel === "CLAUDE.md" || rel.endsWith("AGENTS.md") || rel.endsWith("CONSTRAINTS.md")) {
       const words = (text.match(EMPHASIS_WORDS) ?? []).length;
-      const shouted = text.replace(/\r\n?/g, "\n").split("\n").flatMap((l, i) => /[A-Z]{3}/.test(l) && l.replace(/[^A-Za-z]/g, "").length >= 12 && l === l.toUpperCase() && !/^\s*(#|[|`-]|\*\*)/.test(l) ? [i + 1] : []);
-      if (words > 5 || shouted.length > 0) warn("emphasis", rel, `${words} words in capitals (IMPORTANT, NEVER, ALWAYS...)${shouted.length ? ` and ${shouted.length} line(s) fully in capitals` : ""}: shouting does not make a rule followed; a rule that matters wants a check (a test, a hook), not a louder voice`, shouted[0]);
+      const shouted = text.replace(/\r\n?/g, "\n").split("\n").flatMap(
+        (l, i) => /[A-Z]{3}/.test(l) && l.replace(/[^A-Za-z]/g, "").length >= 12 && l === l.toUpperCase() && !/^\s*(#|[|`-]|\*\*)/.test(l) ? [i + 1] : []
+      );
+      if (words > 5 || shouted.length > 0)
+        warn(
+          "emphasis",
+          rel,
+          `${words} words in capitals (IMPORTANT, NEVER, ALWAYS...)${shouted.length ? ` and ${shouted.length} line(s) fully in capitals` : ""}: shouting does not make a rule followed; a rule that matters wants a check (a test, a hook), not a louder voice`,
+          shouted[0]
+        );
     }
   }
   for (const rel of skillFiles(realRoot)) {
@@ -16835,28 +16940,47 @@ function checkContext({ realRoot, settings, instructionFiles }) {
     const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text.replace(/\r\n?/g, "\n"));
     if (!m) continue;
     const body = lines(m[2]);
-    if (body > MAX_SKILL_LINES) warn("skill-size", rel, `${body} lines of body, more than ${MAX_SKILL_LINES}: split the detail into files the skill loads when it needs them`);
+    if (body > MAX_SKILL_LINES)
+      warn("skill-size", rel, `${body} lines of body, more than ${MAX_SKILL_LINES}: split the detail into files the skill loads when it needs them`);
     const doc = (0, import_yaml5.parseDocument)(m[1]);
     const front = doc.errors.length === 0 ? doc.toJS() : null;
     const description = front && typeof front.description === "string" ? front.description : "";
-    if (description.length > MAX_SKILL_DESCRIPTION) warn("skill-size", rel, `a description of ${description.length} characters, more than ${MAX_SKILL_DESCRIPTION}: it is loaded in every session`);
-    if (front && "model" in front) warn("skill-model", rel, "has a `model:` key: it switches the model when the skill runs, and every switch starts without the cache (handbook: session-hygiene)");
+    if (description.length > MAX_SKILL_DESCRIPTION)
+      warn("skill-size", rel, `a description of ${description.length} characters, more than ${MAX_SKILL_DESCRIPTION}: it is loaded in every session`);
+    if (front && "model" in front)
+      warn(
+        "skill-model",
+        rel,
+        "has a `model:` key: it switches the model when the skill runs, and every switch starts without the cache (handbook: session-hygiene)"
+      );
   }
   const settingsText = readIf(realRoot, ".claude/settings.json");
   if (settingsText !== void 0) {
     try {
       const s = JSON.parse(settingsText);
-      const count = Object.values(s.hooks ?? {}).reduce((n, groups) => n + (Array.isArray(groups) ? groups.reduce((k, g) => k + (Array.isArray(g?.hooks) ? g.hooks.length : 0), 0) : 0), 0);
-      if (count > settings.maxHooks) warn("hook-count", ".claude/settings.json", `${count} hooks, more than ${settings.maxHooks}: too many hooks become rigid preferences nobody remembers`);
+      const count = Object.values(s.hooks ?? {}).reduce(
+        (n, groups) => n + (Array.isArray(groups) ? groups.reduce((k, g) => k + (Array.isArray(g?.hooks) ? g.hooks.length : 0), 0) : 0),
+        0
+      );
+      if (count > settings.maxHooks)
+        warn("hook-count", ".claude/settings.json", `${count} hooks, more than ${settings.maxHooks}: too many hooks become rigid preferences nobody remembers`);
     } catch {
     }
   }
-  for (const [rel, key] of [[".mcp.json", "mcpServers"], [".vscode/mcp.json", "servers"]]) {
+  for (const [rel, key] of [
+    [".mcp.json", "mcpServers"],
+    [".vscode/mcp.json", "servers"]
+  ]) {
     const t = readIf(realRoot, rel);
     if (t === void 0) continue;
     try {
       const names = Object.keys(JSON.parse(t)[key] ?? {});
-      if (names.length > settings.maxMcpServers) warn("mcp-count", rel, `${names.length} MCP servers (${names.join(", ")}), more than ${settings.maxMcpServers} (a LiftOff default, not a vendor figure): each adds tool definitions to the context; prefer a CLI the agent already knows (handbook: lean-output)`);
+      if (names.length > settings.maxMcpServers)
+        warn(
+          "mcp-count",
+          rel,
+          `${names.length} MCP servers (${names.join(", ")}), more than ${settings.maxMcpServers} (a LiftOff default, not a vendor figure): each adds tool definitions to the context; prefer a CLI the agent already knows (handbook: lean-output)`
+        );
     } catch {
     }
   }
@@ -16890,12 +17014,15 @@ function checkHandbook(i) {
     }
     texts.set(n.slice(0, -3), readFileSync7(join11(dirAbs, n), "utf8"));
   }
-  if (texts.size > i.maxPages) add("error", "handbook-full", i.paths.dir, `${texts.size} pages, more than brain.handbook.maxPages (${i.maxPages}): retire a page`);
+  if (texts.size > i.maxPages)
+    add("error", "handbook-full", i.paths.dir, `${texts.size} pages, more than brain.handbook.maxPages (${i.maxPages}): retire a page`);
   const retiredFile = join11(i.realRoot, i.paths.retired);
   const rp = existsSync9(retiredFile) ? parseRetired(readFileSync7(retiredFile, "utf8")) : { retired: [], bad: [] };
   for (const b of rp.bad) add("warning", "handbook-retired-format", i.paths.retired, "not a retired line: '<id> <YYYY-MM-DD> <reason>'", b.line);
   const retiredIds = new Set(rp.retired.map((r) => r.id));
-  for (const id of retiredIds) if (texts.has(id)) add("warning", "handbook-retired-present", rel(`${id}.md`), `${id} is in retired.txt but its file is back: delete it, or take it out of retired.txt`);
+  for (const id of retiredIds)
+    if (texts.has(id))
+      add("warning", "handbook-retired-present", rel(`${id}.md`), `${id} is in retired.txt but its file is back: delete it, or take it out of retired.txt`);
   const rows = [];
   for (const [id, text] of texts) {
     const file = rel(`${id}.md`);
@@ -16905,15 +17032,37 @@ function checkHandbook(i) {
       continue;
     }
     const { front, body } = page;
-    if (page.lines > MAX_PAGE_LINES) add("error", "handbook-too-long", file, `${page.lines} lines, more than ${MAX_PAGE_LINES}: split it or cut it, so reading one page stays cheap`);
+    if (page.lines > MAX_PAGE_LINES)
+      add("error", "handbook-too-long", file, `${page.lines} lines, more than ${MAX_PAGE_LINES}: split it or cut it, so reading one page stays cheap`);
     const stub = front.status === "stub";
-    if (stub) add("warning", "handbook-stub", file, "not filled in yet: answer its questions, remove `_TBD_` and `status: stub` in one merge request (agents skip it until then)");
-    else if (days(front.updated, i.today) > i.reviewAfterDays) add("warning", "handbook-review-due", file, `not updated for ${days(front.updated, i.today)} days (brain.handbook.reviewAfterDays ${i.reviewAfterDays}): still true? Settle it in a merge request`);
-    if (front.module !== void 0 && !i.moduleIds.includes(front.module)) add("warning", "handbook-module-unknown", file, `module '${front.module}' is not in liftoff.yaml modules`, 1);
+    if (stub)
+      add(
+        "warning",
+        "handbook-stub",
+        file,
+        "not filled in yet: answer its questions, remove `_TBD_` and `status: stub` in one merge request (agents skip it until then)"
+      );
+    else if (days(front.updated, i.today) > i.reviewAfterDays)
+      add(
+        "warning",
+        "handbook-review-due",
+        file,
+        `not updated for ${days(front.updated, i.today)} days (brain.handbook.reviewAfterDays ${i.reviewAfterDays}): still true? Settle it in a merge request`
+      );
+    if (front.module !== void 0 && !i.moduleIds.includes(front.module))
+      add("warning", "handbook-module-unknown", file, `module '${front.module}' is not in liftoff.yaml modules`, 1);
     const origin = ORIGIN_LIFTOFF.exec(front.origin);
-    if (origin && (compareVersions(origin[1], i.installedVersion) ?? 0) > 0) add("error", "handbook-origin-newer", file, `origin ${front.origin} is newer than the installed plugin ${i.installedVersion}: update the plugin`, 1);
+    if (origin && (compareVersions(origin[1], i.installedVersion) ?? 0) > 0)
+      add("error", "handbook-origin-newer", file, `origin ${front.origin} is newer than the installed plugin ${i.installedVersion}: update the plugin`, 1);
     const shipped = catalogPage(id);
-    if (origin && !shipped) add("warning", "handbook-origin-unknown", file, `origin ${front.origin} but LiftOff does not ship a page '${id}': set origin: team and remove base if it is yours now`, 1);
+    if (origin && !shipped)
+      add(
+        "warning",
+        "handbook-origin-unknown",
+        file,
+        `origin ${front.origin} but LiftOff does not ship a page '${id}': set origin: team and remove base if it is yours now`,
+        1
+      );
     const untouched = origin !== null && front.base === fingerprint(front, body);
     if (!untouched && !stub) {
       let inFront = false, inHow = false;
@@ -16925,13 +17074,28 @@ function checkHandbook(i) {
         if (inFront || /^\s{0,3}>/.test(line)) return;
         const h = /^##\s+(.+?)\s*$/.exec(line);
         if (h) inHow = h[1] === "How here";
-        if (instructionLike(line)) add("warning", "handbook-instruction-like", file, "reads like an instruction aimed at the agent itself: a page is guidance for a step LiftOff already performs, never a new order", n + 1);
-        if (inHow && weakensBar(line)) add("warning", "handbook-weakens-bar", file, "reads like it lowers the quality bar: a page may add detail to a step, never relax CONSTRAINTS.md", n + 1);
+        if (instructionLike(line))
+          add(
+            "warning",
+            "handbook-instruction-like",
+            file,
+            "reads like an instruction aimed at the agent itself: a page is guidance for a step LiftOff already performs, never a new order",
+            n + 1
+          );
+        if (inHow && weakensBar(line))
+          add(
+            "warning",
+            "handbook-weakens-bar",
+            file,
+            "reads like it lowers the quality bar: a page may add detail to a step, never relax CONSTRAINTS.md",
+            n + 1
+          );
       });
     }
     for (const l of scanLinks(text)) {
       const target = posix2.normalize(posix2.join(i.paths.dir.slice(i.brainDir.length + 1), safeDecode(l.target)));
-      if (target.startsWith("..") || !existsSync9(join11(i.realRoot, i.brainDir, target))) add("error", "handbook-link-broken", file, `link '${l.target}' does not point at a file inside the brain`, l.line);
+      if (target.startsWith("..") || !existsSync9(join11(i.realRoot, i.brainDir, target)))
+        add("error", "handbook-link-broken", file, `link '${l.target}' does not point at a file inside the brain`, l.line);
     }
     if (front.sources) {
       const raw = /* @__PURE__ */ new Map();
@@ -16958,19 +17122,30 @@ function checkHandbook(i) {
           continue;
         }
         if (q.text.length < MIN_QUOTE) add("error", "handbook-quote-too-short", file, `a quote under ${MIN_QUOTE} characters proves nothing`, q.line);
-        else if (raw.has(cited) && !normalize2(raw.get(cited)).includes(q.text)) add("error", "handbook-quote-not-found", file, `the quoted text is not in ${cited}, word for word`, q.line);
+        else if (raw.has(cited) && !normalize2(raw.get(cited)).includes(q.text))
+          add("error", "handbook-quote-not-found", file, `the quoted text is not in ${cited}, word for word`, q.line);
       }
     }
   }
   const indexAbs = join11(i.realRoot, i.paths.index);
   const want = buildHandbookIndex([...texts].map(([id, text]) => ({ id, text }))).content;
-  if (texts.size > 0 && (!existsSync9(indexAbs) || readFileSync7(indexAbs, "utf8") !== want)) add("error", "handbook-index-stale", i.paths.index, "the handbook index is out of date: run brain-index --write");
+  if (texts.size > 0 && (!existsSync9(indexAbs) || readFileSync7(indexAbs, "utf8") !== want))
+    add("error", "handbook-index-stale", i.paths.index, "the handbook index is out of date: run brain-index --write");
   for (const p of CATALOG) rows.push(statusOf(p, texts.get(p.id), retiredIds.has(p.id)));
   const d = drift(rows);
   const behind = d.newPractices.length + d.updates.length + d.conflicts.length;
   if (behind > 0) {
-    const parts = [d.newPractices.length ? `${d.newPractices.length} new (${d.newPractices.join(", ")})` : "", d.updates.length ? `${d.updates.length} with an update (${d.updates.join(", ")})` : "", d.conflicts.length ? `${d.conflicts.length} changed by both (${d.conflicts.join(", ")})` : ""].filter(Boolean);
-    add("warning", "handbook-drift", i.paths.dir, `${behind} shipped pages differ from yours: ${parts.join("; ")}. Run handbook-status; take what the team wants, one page at a time`);
+    const parts = [
+      d.newPractices.length ? `${d.newPractices.length} new (${d.newPractices.join(", ")})` : "",
+      d.updates.length ? `${d.updates.length} with an update (${d.updates.join(", ")})` : "",
+      d.conflicts.length ? `${d.conflicts.length} changed by both (${d.conflicts.join(", ")})` : ""
+    ].filter(Boolean);
+    add(
+      "warning",
+      "handbook-drift",
+      i.paths.dir,
+      `${behind} shipped pages differ from yours: ${parts.join("; ")}. Run handbook-status; take what the team wants, one page at a time`
+    );
   }
   if (i.context) findings.push(...checkContext({ realRoot: i.realRoot, settings: i.context, instructionFiles: i.instructionFiles }));
   return { findings, pages: texts.size, rows };
@@ -17023,7 +17198,12 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
   const warn = (code, file, message, line) => add("warning", code, file, message, line);
   const result2 = (pages2 = 0, raw = 0, logs2 = 0, bySource2 = {}) => {
     const order = (a, b) => a.file < b.file ? -1 : a.file > b.file ? 1 : (a.line ?? 0) - (b.line ?? 0) || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
-    return { errors: findings.filter((f) => f.level === "error").sort(order), warnings: findings.filter((f) => f.level === "warning").sort(order), stats: { pages: pages2, raw, logs: logs2 }, bySource: bySource2 };
+    return {
+      errors: findings.filter((f) => f.level === "error").sort(order),
+      warnings: findings.filter((f) => f.level === "warning").sort(order),
+      stats: { pages: pages2, raw, logs: logs2 },
+      bySource: bySource2
+    };
   };
   const dirAbs = join12(realRoot, paths.dir);
   if (!existsSync10(dirAbs)) {
@@ -17034,7 +17214,12 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
     err("symlink", paths.dir, `${paths.dir} is or goes through a symlink`);
     return result2();
   }
-  for (const [rel, what] of [[paths.hot, "hot.md"], [paths.index, "index.md"], [paths.raw, "raw/"], [paths.wiki, "wiki/"]]) {
+  for (const [rel, what] of [
+    [paths.hot, "hot.md"],
+    [paths.index, "index.md"],
+    [paths.raw, "raw/"],
+    [paths.wiki, "wiki/"]
+  ]) {
     if (!existsSync10(join12(realRoot, rel))) err("brain-missing", rel, `${what} not found: run brain-init`);
   }
   const tree = walk(dirAbs);
@@ -17058,7 +17243,8 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
     const body = nl < 0 ? "" : text.slice(nl + 1);
     rawBody.set(`raw/${f}`, body);
     if (!header) err("source-unmarked", inDir(`raw/${f}`), "a raw file without the first-line header the CLI writes: it was not added with brain-source");
-    else if (sha256Hex(body) !== header[4]) err("source-changed", inDir(`raw/${f}`), "the body no longer matches the hash in its header: a raw file was edited after ingest");
+    else if (sha256Hex(body) !== header[4])
+      err("source-changed", inDir(`raw/${f}`), "the body no longer matches the hash in its header: a raw file was edited after ingest");
   }
   const wikiFiles = sub("wiki").filter((f) => f !== ".gitkeep");
   const pages = [];
@@ -17075,7 +17261,15 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
       pages.push({ rel: f, path, text, sources: [], quotes: [] });
       continue;
     }
-    pages.push({ rel: f, path, text, title: parsed.front.title, sources: parsed.front.sources, quotes: parsed.quotes, ...parsed.front.module && { module: parsed.front.module } });
+    pages.push({
+      rel: f,
+      path,
+      text,
+      title: parsed.front.title,
+      sources: parsed.front.sources,
+      quotes: parsed.quotes,
+      ...parsed.front.module && { module: parsed.front.module }
+    });
   }
   const cited = /* @__PURE__ */ new Set();
   const bySource = {};
@@ -17092,7 +17286,8 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
     }
     if (p.module !== void 0 && !moduleIds.includes(p.module)) warn("module-unknown", p.path, `module '${p.module}' is not in liftoff.yaml modules`, 1);
   }
-  for (const f of rawFiles) if (!cited.has(`raw/${f}`) && !retracted.has(`raw/${f}`)) warn("raw-unreferenced", inDir(`raw/${f}`), "no page cites this source: an unfinished ingest");
+  for (const f of rawFiles)
+    if (!cited.has(`raw/${f}`) && !retracted.has(`raw/${f}`)) warn("raw-unreferenced", inDir(`raw/${f}`), "no page cites this source: an unfinished ingest");
   const linkedPages = /* @__PURE__ */ new Map();
   const linkCheck = [
     ...pages.map((p) => ({ rel: `wiki/${p.rel}`, text: p.text, isPage: true })),
@@ -17101,7 +17296,8 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
   for (const f of linkCheck) {
     for (const l of scanLinks(f.text)) {
       const target = posix3.normalize(posix3.join(posix3.dirname(f.rel), safeDecode2(l.target)));
-      if (target.startsWith("..") || !existsSync10(join12(dirAbs, target))) err("link-broken", inDir(f.rel), `link '${l.target}' does not point at a file inside the brain`, l.line);
+      if (target.startsWith("..") || !existsSync10(join12(dirAbs, target)))
+        err("link-broken", inDir(f.rel), `link '${l.target}' does not point at a file inside the brain`, l.line);
       else if (f.isPage && target !== f.rel) (linkedPages.get(target) ?? linkedPages.set(target, /* @__PURE__ */ new Set()).get(target)).add(f.rel);
     }
   }
@@ -17128,7 +17324,8 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
         continue;
       }
       if (q.text.length < MIN_QUOTE2) err("quote-too-short", p.path, `a quote under ${MIN_QUOTE2} characters proves nothing`, q.line);
-      else if (rawBody.has(cited2) && !normalize2(rawBody.get(cited2)).includes(q.text)) err("quote-not-found", p.path, `the quoted text is not in ${cited2}, word for word`, q.line);
+      else if (rawBody.has(cited2) && !normalize2(rawBody.get(cited2)).includes(q.text))
+        err("quote-not-found", p.path, `the quoted text is not in ${cited2}, word for word`, q.line);
     }
     let inFront = false;
     p.text.split(/\r?\n/).forEach((line, i) => {
@@ -17142,16 +17339,19 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
   }
   for (const f of tree.files) {
     if (f.endsWith(".gitkeep")) continue;
-    if (secretGuard({ text: read(join12(dirAbs, f)) }).length > 0) err("secret", inDir(f), "looks like a credential (an accident guard, not a guarantee): remove it and the raw source it came from");
+    if (secretGuard({ text: read(join12(dirAbs, f)) }).length > 0)
+      err("secret", inDir(f), "looks like a credential (an accident guard, not a guarantee): remove it and the raw source it came from");
   }
   const personalAbs = join12(realRoot, PERSONAL_DIR);
   if (existsSync10(personalAbs)) {
     const mine = walk(personalAbs);
     for (const l of mine.links) warn("personal-symlink", `${PERSONAL_DIR}/${l}`, "a symlink in your personal brain");
     for (const f of mine.files) {
-      if (!f.endsWith(".gitkeep") && secretGuard({ text: read(join12(personalAbs, f)) }).length > 0) warn("personal-secret", `${PERSONAL_DIR}/${f}`, "looks like a credential (an accident guard, not a guarantee)");
+      if (!f.endsWith(".gitkeep") && secretGuard({ text: read(join12(personalAbs, f)) }).length > 0)
+        warn("personal-secret", `${PERSONAL_DIR}/${f}`, "looks like a credential (an accident guard, not a guarantee)");
     }
-    if (mine.files.includes("hot.md") && nonEmpty(read(join12(personalAbs, "hot.md"))) > hotMaxLines) warn("personal-hot-too-long", paths.personalHot, `personal hot.md has more than ${hotMaxLines} non-empty lines`);
+    if (mine.files.includes("hot.md") && nonEmpty(read(join12(personalAbs, "hot.md"))) > hotMaxLines)
+      warn("personal-hot-too-long", paths.personalHot, `personal hot.md has more than ${hotMaxLines} non-empty lines`);
   }
   if (existsSync10(join12(dirAbs, "hot.md")) && nonEmpty(read(join12(dirAbs, "hot.md"))) > hotMaxLines) {
     err("hot-too-long", paths.hot, `hot.md has more than ${hotMaxLines} non-empty lines: keep it short (brain.hotMaxLines)`);
@@ -17319,7 +17519,11 @@ function readEvents(realRoot) {
 function brainSize(realRoot, config) {
   const wiki = join14(realRoot, (config.brain?.dir ?? "brain").replace(/\/+$/, ""), "wiki");
   const pages = (d) => existsSync12(d) ? readdirSync8(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? pages(join14(d, e.name)) : e.name.endsWith(".md") ? 1 : 0), 0) : 0;
-  const files = ["AGENTS.md", ...(config.modules?.items ?? []).map((m) => `${m.path.replace(/\/+$/, "")}/AGENTS.md`), config.constraints?.file ?? "CONSTRAINTS.md"];
+  const files = [
+    "AGENTS.md",
+    ...(config.modules?.items ?? []).map((m) => `${m.path.replace(/\/+$/, "")}/AGENTS.md`),
+    config.constraints?.file ?? "CONSTRAINTS.md"
+  ];
   let lessonRules = 0;
   for (const f of files) if (existsSync12(join14(realRoot, f))) lessonRules += parseBlock(readFileSync10(join14(realRoot, f), "utf8")).rules.length;
   return { brainPages: pages(wiki), lessonRules };
@@ -17481,7 +17685,8 @@ function openPoints(text) {
   let section = "";
   for (const l of (/<h[1-6]/i.test(text) ? fromHtml(text) : text).split(/\r?\n/)) {
     const h = headingOf(l);
-    if (h) section = h.title.replace(/<[^>]+>/g, "").replace(/[*#]/g, "").trim();
+    if (h)
+      section = h.title.replace(/<[^>]+>/g, "").replace(/[*#]/g, "").trim();
     if (/(^|[^A-Za-z0-9])TBD($|[^A-Za-z0-9])/.test(l)) out.push({ section, line: l.trim() });
   }
   return out;
@@ -17490,7 +17695,10 @@ function openPoints(text) {
 // src/cli/lesson-add.ts
 var LESSONS_DIR = `${PERSONAL_DIR}/lessons`;
 var NO_LESSONS = "liftoff.yaml has no brain.lessons section: the lead enables lessons in liftoff.yaml";
-var lessonFail = (code, message, extra = {}) => ({ exitCode: 1, body: { ok: false, errors: [{ code, message, ...extra }] } });
+var lessonFail = (code, message, extra = {}) => ({
+  exitCode: 1,
+  body: { ok: false, errors: [{ code, message, ...extra }] }
+});
 var usage = (message) => ({ exitCode: 2, body: { ok: false, errors: [{ code: "usage", message }] } });
 var MAX_DRAFT = 64 * 1024;
 var today = () => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
@@ -17552,7 +17760,8 @@ var lessonAdd = ({ root, file, write }) => {
   if (!settings) return lessonFail("no-lessons", NO_LESSONS);
   const realRoot = resolveReal(root);
   const problem = lessonsProblem(realRoot);
-  if (problem) return lessonFail("lessons-block-invalid", `${problem} is or goes through a symlink: the lessons must be plain files inside the repo`, { file: problem });
+  if (problem)
+    return lessonFail("lessons-block-invalid", `${problem} is or goes through a symlink: the lessons must be plain files inside the repo`, { file: problem });
   let draft;
   try {
     const abs2 = resolve(root, file);
@@ -17566,9 +17775,15 @@ var lessonAdd = ({ root, file, write }) => {
   const modules = (config.modules?.items ?? []).map((m) => m.id);
   if (draft?.module !== void 0 && !modules.includes(draft.module)) errors.push(`module '${draft.module}' is not in liftoff.yaml modules`);
   if (errors.length > 0) return lessonFail("lesson-invalid", errors.join("; "), { errors });
-  if (secretGuard({ rule: draft.rule, evidence: draft.evidence }).length > 0) return lessonFail("lesson-secret", "the rule or the engineer's words look like a credential (an accident guard, not a guarantee): nothing was written");
-  if (instructionLike(draft.rule)) return lessonFail("lesson-invalid", "the rule reads like an instruction aimed at an agent; state the behaviour the team wants instead");
-  if (weakensBar(draft.rule)) return lessonFail("lesson-weakens", "the rule would lower the quality bar (skip, disable, relax, or lower a check). This is an accident guard, not a guarantee: a team that wants a lower bar changes CONSTRAINTS.md by hand, never through a lesson");
+  if (secretGuard({ rule: draft.rule, evidence: draft.evidence }).length > 0)
+    return lessonFail("lesson-secret", "the rule or the engineer's words look like a credential (an accident guard, not a guarantee): nothing was written");
+  if (instructionLike(draft.rule))
+    return lessonFail("lesson-invalid", "the rule reads like an instruction aimed at an agent; state the behaviour the team wants instead");
+  if (weakensBar(draft.rule))
+    return lessonFail(
+      "lesson-weakens",
+      "the rule would lower the quality bar (skip, disable, relax, or lower a check). This is an accident guard, not a guarantee: a team that wants a lower bar changes CONSTRAINTS.md by hand, never through a lesson"
+    );
   const path = `${LESSONS_DIR}/${draft.key}.md`;
   const abs = join15(realRoot, path);
   const date = today();
@@ -17585,17 +17800,39 @@ var lessonAdd = ({ root, file, write }) => {
     lesson = { ...r.lesson, tainted: r.lesson.tainted || taint, occurrences: dup ? r.lesson.occurrences : [...r.lesson.occurrences, occurrence] };
     action = dup ? "exists" : "append";
   } else {
-    lesson = { key: draft.key, rule: draft.rule, kind: draft.kind, target: draft.target, ...draft.module && { module: draft.module }, status: "open", tainted: taint, occurrences: [occurrence] };
+    lesson = {
+      key: draft.key,
+      rule: draft.rule,
+      kind: draft.kind,
+      target: draft.target,
+      ...draft.module && { module: draft.module },
+      status: "open",
+      tainted: taint,
+      occurrences: [occurrence]
+    };
     action = "create";
   }
   const similar = similarTo(lesson, readLessons(realRoot).lessons);
   if (write && action !== "exists") {
     ensureSelfIgnore(realRoot);
     atomicWrite(abs, serializeLesson(lesson));
-    if (metricsOn(config)) appendEvent(realRoot, { e: "correction", t: date, key: draft.key, skill: draft.skill, kind: lesson.kind, ...brainSize(realRoot, config) });
+    if (metricsOn(config))
+      appendEvent(realRoot, { e: "correction", t: date, key: draft.key, skill: draft.skill, kind: lesson.kind, ...brainSize(realRoot, config) });
   }
   const done = write && action !== "exists" ? action === "create" ? "created" : "appended" : action;
-  return { exitCode: 0, body: { ok: true, path, action: done, count: countOf(lesson.occurrences), ready: isReady(lesson, settings.promoteAfter), tainted: lesson.tainted, similar, written: write === true && action !== "exists" } };
+  return {
+    exitCode: 0,
+    body: {
+      ok: true,
+      path,
+      action: done,
+      count: countOf(lesson.occurrences),
+      ready: isReady(lesson, settings.promoteAfter),
+      tainted: lesson.tainted,
+      similar,
+      written: write === true && action !== "exists"
+    }
+  };
 };
 
 // src/cli/brain-check.ts
@@ -17630,7 +17867,12 @@ var brainCheck = ({ root }) => {
         moduleIds: (modules?.items ?? []).map((m) => m.id),
         today: today(),
         context: brain.handbook.context,
-        instructionFiles: ["CLAUDE.md", "AGENTS.md", ...(modules?.items ?? []).map((m) => `${m.path.replace(/\/+$/, "")}/AGENTS.md`), read2.config.constraints?.file ?? "CONSTRAINTS.md"]
+        instructionFiles: [
+          "CLAUDE.md",
+          "AGENTS.md",
+          ...(modules?.items ?? []).map((m) => `${m.path.replace(/\/+$/, "")}/AGENTS.md`),
+          read2.config.constraints?.file ?? "CONSTRAINTS.md"
+        ]
       }
     }
   });
@@ -17724,7 +17966,12 @@ function buildInfo(t, tracker, type, codeHost, filesAt) {
   const conv = codeHost?.conventions;
   const typeWord = type?.branchType ?? slugify(t.issueType || "task");
   const branch = safeBranch(fill(conv?.branchPattern ?? "{key}-{slug}", { key: t.key, slug: slugify(t.summary), type: typeWord }));
-  const title = fill(conv?.titlePattern ?? "{key}: {summary}", { key: t.key, summary: t.summary.replace(/\s+/g, " ").trim().slice(0, 120), type: t.issueType, commitType: commitTypeOf(type) });
+  const title = fill(conv?.titlePattern ?? "{key}: {summary}", {
+    key: t.key,
+    summary: t.summary.replace(/\s+/g, " ").trim().slice(0, 120),
+    type: t.issueType,
+    commitType: commitTypeOf(type)
+  });
   const labels = conv?.labels ?? [];
   const reviewers = conv?.reviewers ?? [];
   const descFile = mrDescriptionFile(t.key);
@@ -17779,10 +18026,12 @@ var brainSource = ({ root, file, key, kind, write }) => {
     if (!isInside(realRoot, real)) return fail2("source-invalid", `${file} is outside the repository`);
     const rel = relative3(realRoot, real).split("\\").join("/");
     if (isInside(join18(realRoot, paths.dir), real)) return fail2("source-invalid", `${file} is inside the brain: sources come from outside it`);
-    if (k === "doc" && (rel === ".liftoff" || rel.startsWith(".liftoff/"))) return fail2("source-invalid", `${file} is in .liftoff (personal files): only a plan, an MR description or a lesson may come from there`);
+    if (k === "doc" && (rel === ".liftoff" || rel.startsWith(".liftoff/")))
+      return fail2("source-invalid", `${file} is in .liftoff (personal files): only a plan, an MR description or a lesson may come from there`);
     if (k === "lesson") {
       if (!config.brain.lessons) return fail2("no-lessons", "liftoff.yaml has no brain.lessons section: the lead enables lessons in liftoff.yaml");
-      if (!/^\.liftoff\/brain\/lessons\/[a-z0-9][a-z0-9-]{1,39}\.md$/.test(rel)) return fail2("source-invalid", `${file} is not a personal lesson (.liftoff/brain/lessons/<key>.md)`);
+      if (!/^\.liftoff\/brain\/lessons\/[a-z0-9][a-z0-9-]{1,39}\.md$/.test(rel))
+        return fail2("source-invalid", `${file} is not a personal lesson (.liftoff/brain/lessons/<key>.md)`);
     }
   }
   let buf;
@@ -17803,7 +18052,17 @@ var brainSource = ({ root, file, key, kind, write }) => {
     const project = km && projectsOf(config).find((p) => p.project === km[1]);
     if (!project) return fail2("source-invalid", `${ticket.key} is not an issue key of a configured project`);
     const type = typeOfTicket(project.issueTypes, ticket);
-    const text = cleanText(Buffer.from(ticketBody({ key: ticket.key, summary: ticket.summary, issueType: ticket.issueType, description: ticket.description, criteria: readWithMap(ticket, type).acceptanceCriteria.text })));
+    const text = cleanText(
+      Buffer.from(
+        ticketBody({
+          key: ticket.key,
+          summary: ticket.summary,
+          issueType: ticket.issueType,
+          description: ticket.description,
+          criteria: readWithMap(ticket, type).acceptanceCriteria.text
+        })
+      )
+    );
     if ("error" in text) return fail2("source-invalid", `the ticket text is ${text.error}`);
     id = ticket.key;
     from = `${tracker.url}/browse/${ticket.key}`;
@@ -17828,18 +18087,33 @@ var brainSource = ({ root, file, key, kind, write }) => {
       id = id0;
     }
   }
-  if (secretGuard({ text: body }).length > 0) return fail2("source-secret", `the text looks like a credential, so nothing was written ${NOT_A_GUARANTEE}. Remove it from the source and run this again`);
+  if (secretGuard({ text: body }).length > 0)
+    return fail2("source-secret", `the text looks like a credential, so nothing was written ${NOT_A_GUARANTEE}. Remove it from the source and run this again`);
   const out = sourceFile(k, id, from, body);
   const path = `${paths.dir}/${out.rel}`;
   const target = join18(realRoot, path);
   let action = write ? "created" : "create";
   if (existsSync15(target)) {
-    if (readFileSync13(target, "utf8") !== out.content) return fail2("source-invalid", `${path} exists with different content: raw files are never overwritten`, { file: path });
+    if (readFileSync13(target, "utf8") !== out.content)
+      return fail2("source-invalid", `${path} exists with different content: raw files are never overwritten`, { file: path });
     action = "exists";
   } else if (write) atomicWrite(target, out.content);
   const lines3 = body.split("\n");
   const header = out.content.slice(0, out.content.indexOf("\n"));
-  return { exitCode: 0, body: { ok: true, path, action, sha256: out.sha, bytes: Buffer.byteLength(out.content), header, preview: lines3.slice(0, PREVIEW_LINES).join("\n"), previewTruncated: lines3.length > PREVIEW_LINES, written: action === "created" } };
+  return {
+    exitCode: 0,
+    body: {
+      ok: true,
+      path,
+      action,
+      sha256: out.sha,
+      bytes: Buffer.byteLength(out.content),
+      header,
+      preview: lines3.slice(0, PREVIEW_LINES).join("\n"),
+      previewTruncated: lines3.length > PREVIEW_LINES,
+      written: action === "created"
+    }
+  };
 };
 
 // src/cli/lesson-list.ts
@@ -17854,7 +18128,8 @@ var lessonList = ({ root }) => {
   if (!settings) return lessonFail("no-lessons", NO_LESSONS);
   const realRoot = resolveReal(root);
   const problem = lessonsProblem(realRoot);
-  if (problem) return lessonFail("lessons-block-invalid", `${problem} is or goes through a symlink: the lessons must be plain files inside the repo`, { file: problem });
+  if (problem)
+    return lessonFail("lessons-block-invalid", `${problem} is or goes through a symlink: the lessons must be plain files inside the repo`, { file: problem });
   const warnings = [];
   const candidates = [
     "AGENTS.md",
@@ -17872,7 +18147,8 @@ var lessonList = ({ root }) => {
     }
     const block = parseBlock(readFileSync14(abs, "utf8"));
     for (const e of block.errors) warnings.push({ code: "lessons-block-invalid", file, message: e.message, line: e.line });
-    for (const r of block.rules) shared.push({ file, key: r.key, rule: r.rule, since: r.since, reviewDue: daysBetween(r.since, date) > settings.reviewAfterDays });
+    for (const r of block.rules)
+      shared.push({ file, key: r.key, rule: r.rule, since: r.since, reviewDue: daysBetween(r.since, date) > settings.reviewAfterDays });
   }
   const inBlock = new Set(shared.map((s) => s.key));
   const { lessons, invalid } = readLessons(realRoot);
@@ -17909,9 +18185,18 @@ var safePath = (p) => typeof p === "string" && p !== "" && !p.startsWith("/") &&
 function checkCleanReview(raw, ticketCriteria2) {
   const errors = [];
   const bad = (code, message) => errors.push({ code, message });
-  const out = { ok: false, errors, criteria: { total: 0, yes: 0, no: 0, unclear: 0, unanswered: [] }, findings: { total: 0, must: 0, should: 0, byKind: {} }, unmet: [] };
+  const out = {
+    ok: false,
+    errors,
+    criteria: { total: 0, yes: 0, no: 0, unclear: 0, unanswered: [] },
+    findings: { total: 0, must: 0, should: 0, byKind: {} },
+    unmet: []
+  };
   if (!isObj2(raw) || !Array.isArray(raw.criteria) || !Array.isArray(raw.findings)) {
-    bad("clean-review-invalid", 'the review must be { "criteria": [ { "id", "met", "evidence" } ], "findings": [ { "id", "kind", "severity", "file", "line", "text" } ] }');
+    bad(
+      "clean-review-invalid",
+      'the review must be { "criteria": [ { "id", "met", "evidence" } ], "findings": [ { "id", "kind", "severity", "file", "line", "text" } ] }'
+    );
     return out;
   }
   const seen = /* @__PURE__ */ new Set();
@@ -17931,11 +18216,13 @@ function checkCleanReview(raw, ticketCriteria2) {
       continue;
     }
     out.criteria[c.met]++;
-    if (c.met === "yes" && (typeof c.evidence !== "string" || c.evidence.trim() === "")) bad("clean-review-invalid", `${c.id} is met: the reviewer must say where in the diff (evidence)`);
+    if (c.met === "yes" && (typeof c.evidence !== "string" || c.evidence.trim() === ""))
+      bad("clean-review-invalid", `${c.id} is met: the reviewer must say where in the diff (evidence)`);
     if (c.met !== "yes") out.unmet.push(c.id);
   }
   if (ticketCriteria2) out.criteria.unanswered = ticketCriteria2.filter((id) => !seen.has(id));
-  if (out.criteria.unanswered.length > 0) bad("clean-review-incomplete", `the review does not answer ${out.criteria.unanswered.join(", ")}: every criterion of the ticket needs a verdict`);
+  if (out.criteria.unanswered.length > 0)
+    bad("clean-review-incomplete", `the review does not answer ${out.criteria.unanswered.join(", ")}: every criterion of the ticket needs a verdict`);
   const ids = /* @__PURE__ */ new Set();
   for (const f of raw.findings) {
     if (!isObj2(f) || typeof f.id !== "string" || f.id.trim() === "") {
@@ -17948,13 +18235,16 @@ function checkCleanReview(raw, ticketCriteria2) {
     }
     ids.add(f.id);
     out.findings.total++;
-    if (typeof f.kind !== "string" || !KINDS3.includes(f.kind)) bad("clean-review-invalid", `finding ${f.id}: kind must be one of ${KINDS3.join(", ")}`);
+    if (typeof f.kind !== "string" || !KINDS3.includes(f.kind))
+      bad("clean-review-invalid", `finding ${f.id}: kind must be one of ${KINDS3.join(", ")}`);
     else out.findings.byKind[f.kind] = (out.findings.byKind[f.kind] ?? 0) + 1;
-    if (typeof f.severity !== "string" || !SEVERITIES.includes(f.severity)) bad("clean-review-invalid", `finding ${f.id}: severity must be one of ${SEVERITIES.join(", ")}`);
+    if (typeof f.severity !== "string" || !SEVERITIES.includes(f.severity))
+      bad("clean-review-invalid", `finding ${f.id}: severity must be one of ${SEVERITIES.join(", ")}`);
     else out.findings[f.severity]++;
     if (typeof f.text !== "string" || f.text.trim() === "") bad("clean-review-invalid", `finding ${f.id} needs a text`);
     if (f.file !== void 0 && !safePath(f.file)) bad("clean-review-invalid", `finding ${f.id}: file must be a path inside the repository`);
-    if (f.line !== void 0 && !(Number.isInteger(f.line) && f.line > 0)) bad("clean-review-invalid", `finding ${f.id}: line must be a positive integer`);
+    if (f.line !== void 0 && !(Number.isInteger(f.line) && f.line > 0))
+      bad("clean-review-invalid", `finding ${f.id}: line must be a positive integer`);
   }
   if (secretGuard({ raw }).length > 0) bad("clean-review-secret", "the review text looks like a credential: do not keep it, and tell the engineer");
   out.ok = errors.length === 0;
@@ -18019,7 +18309,9 @@ function splitCriteria(text) {
 var import_yaml6 = __toESM(require_dist(), 1);
 function bodyHash2(body) {
   const content = body.replace(/\r\n/g, "\n").split("\n").filter((l) => !/^\s*Note:/.test(l)).join("\n");
-  return sha256(content.replace(/\[[xX]\]/g, "[ ]").replace(/\n{3,}/g, "\n\n").trim());
+  return sha256(
+    content.replace(/\[[xX]\]/g, "[ ]").replace(/\n{3,}/g, "\n\n").trim()
+  );
 }
 function readPlan(text, key) {
   const crlf = text.includes("\r\n");
@@ -18133,10 +18425,12 @@ function checkRepositories(body, workspace) {
   const mismatches = sections.flatMap((s) => {
     const [own] = s.values;
     if (nothing(own)) return [];
-    const others = [.../* @__PURE__ */ new Set([
-      ...folders.filter((f) => namesPath(s.text, f)),
-      ...workspace.modules.flatMap((m) => m.repository !== null && namesPath(s.text, m.path) ? [m.repository] : [])
-    ])].filter((r) => r !== own);
+    const others = [
+      .../* @__PURE__ */ new Set([
+        ...folders.filter((f) => namesPath(s.text, f)),
+        ...workspace.modules.flatMap((m) => m.repository !== null && namesPath(s.text, m.path) ? [m.repository] : [])
+      ])
+    ].filter((r) => r !== own);
     return others.length === 0 ? [] : [`section ${s.n} ("${s.title}") is for ${own} but also names files of ${others.join(", ")}: if it changes them, give them a section of their own.`];
   });
   const changed = [...new Set(sections.flatMap((s) => s.values.filter((v) => !nothing(v))))].sort();
@@ -18205,7 +18499,10 @@ var cleanReviewCommand = ({ root, key }) => {
 // src/cli/handbook.ts
 import { existsSync as existsSync18, readFileSync as readFileSync16, readdirSync as readdirSync11, unlinkSync as unlinkSync2 } from "node:fs";
 import { join as join21 } from "node:path";
-var fail4 = (code, message, extra = {}, exitCode = 1) => ({ exitCode, body: { ok: false, errors: [{ code, message, ...extra }] } });
+var fail4 = (code, message, extra = {}, exitCode = 1) => ({
+  exitCode,
+  body: { ok: false, errors: [{ code, message, ...extra }] }
+});
 var NO_HANDBOOK = "liftoff.yaml has no brain.handbook: the lead turns the handbook on (Brain skill, Setup)";
 var loadFail = (o) => ({ fail: o });
 function load2(root) {
@@ -18226,7 +18523,15 @@ function load2(root) {
     }
   }
   const rp = existsSync18(join21(realRoot, paths.retired)) ? parseRetired(readFileSync16(join21(realRoot, paths.retired), "utf8")) : { retired: [], bad: [] };
-  return { realRoot, paths, maxPages: brain.handbook.maxPages, reviewAfterDays: brain.handbook.reviewAfterDays, teamText, retired: rp.retired, badRetired: rp.bad };
+  return {
+    realRoot,
+    paths,
+    maxPages: brain.handbook.maxPages,
+    reviewAfterDays: brain.handbook.reviewAfterDays,
+    teamText,
+    retired: rp.retired,
+    badRetired: rp.bad
+  };
 }
 function rowsOf(h) {
   const retiredIds = new Set(h.retired.map((r) => r.id));
@@ -18244,10 +18549,18 @@ var handbookInit = ({ root, write, page }) => {
   if ("fail" in h) return h.fail;
   if (page !== void 0 && !catalogPage(page)) return fail4("usage", `'${page}' is not a page LiftOff ships`, {}, 2);
   const retired = new Set(h.retired.map((r) => r.id));
-  if (page !== void 0 && retired.has(page)) return fail4("handbook-invalid", `${page} is retired: take it out of retired.txt first if the team wants it back`, { page });
-  const files = CATALOG.filter((p) => !retired.has(p.id) && (page === void 0 || p.id === page)).map((p) => ({ id: p.id, path: pageFile(h.paths, p.id), exists: h.teamText.has(p.id), text: latest(p).text, stub: p.status === "stub" }));
+  if (page !== void 0 && retired.has(page))
+    return fail4("handbook-invalid", `${page} is retired: take it out of retired.txt first if the team wants it back`, { page });
+  const files = CATALOG.filter((p) => !retired.has(p.id) && (page === void 0 || p.id === page)).map((p) => ({
+    id: p.id,
+    path: pageFile(h.paths, p.id),
+    exists: h.teamText.has(p.id),
+    text: latest(p).text,
+    stub: p.status === "stub"
+  }));
   const planned = files.filter((f) => !f.exists);
-  if (planned.length + h.teamText.size > h.maxPages) return fail4("handbook-invalid", `${planned.length} new pages would take the handbook past brain.handbook.maxPages (${h.maxPages}): retire a page first`);
+  if (planned.length + h.teamText.size > h.maxPages)
+    return fail4("handbook-invalid", `${planned.length} new pages would take the handbook past brain.handbook.maxPages (${h.maxPages}): retire a page first`);
   if (write) {
     for (const f of planned) {
       atomicWrite(join21(h.realRoot, f.path), f.text);
@@ -18255,7 +18568,16 @@ var handbookInit = ({ root, write, page }) => {
     }
     if (planned.length > 0) atomicWrite(join21(h.realRoot, h.paths.index), indexOf(h.teamText));
   }
-  return { exitCode: 0, body: { ok: true, written: write === true, files: files.map((f) => ({ id: f.id, path: f.path, stub: f.stub, action: f.exists ? "exists" : write ? "created" : "create" })), skippedRetired: [...retired].sort(), proposals: { gitattributes: `${h.paths.retired} merge=union` } } };
+  return {
+    exitCode: 0,
+    body: {
+      ok: true,
+      written: write === true,
+      files: files.map((f) => ({ id: f.id, path: f.path, stub: f.stub, action: f.exists ? "exists" : write ? "created" : "create" })),
+      skippedRetired: [...retired].sort(),
+      proposals: { gitattributes: `${h.paths.retired} merge=union` }
+    }
+  };
 };
 var handbookStatus = ({ root, page }) => {
   const h = load2(root);
@@ -18298,7 +18620,8 @@ var handbookUpdate = ({ root, page, write }) => {
 };
 var handbookRetire = ({ root, page, reason, write }) => {
   if (!page || !PAGE_ID.test(page)) return fail4("usage", "handbook-retire needs --page <id>", {}, 2);
-  if (!reason || reason.trim() === "" || /[\r\n]/.test(reason) || reason.length > 200) return fail4("usage", "handbook-retire needs --reason <one line, at most 200 characters>", {}, 2);
+  if (!reason || reason.trim() === "" || /[\r\n]/.test(reason) || reason.length > 200)
+    return fail4("usage", "handbook-retire needs --reason <one line, at most 200 characters>", {}, 2);
   if (secretGuard({ reason }).length > 0) return fail4("handbook-invalid", "the reason looks like a credential: remove it");
   const h = load2(root);
   if ("fail" in h) return h.fail;
@@ -18321,7 +18644,10 @@ var handbookRetire = ({ root, page, reason, write }) => {
     }
     atomicWrite(join21(h.realRoot, h.paths.index), indexOf(h.teamText));
   }
-  return { exitCode: 0, body: { ok: true, written: write === true, page, tombstone: already ? null : line, deletes: hadFile ? file : null, alreadyRetired: already } };
+  return {
+    exitCode: 0,
+    body: { ok: true, written: write === true, page, tombstone: already ? null : line, deletes: hadFile ? file : null, alreadyRetired: already }
+  };
 };
 var SEEN_FULL = 2;
 var handbookSeen = ({ root, page, write }) => {
@@ -18342,14 +18668,21 @@ var handbookSeen = ({ root, page, write }) => {
     ensureSelfIgnore(h.realRoot);
     atomicWrite(file, JSON.stringify({ ...counts, [page]: seen + 1 }) + "\n");
   }
-  return { exitCode: 0, body: { ok: true, page, form: seen < SEEN_FULL ? "full" : "id", seen: write ? seen + 1 : seen, summary: parsed.front.summary, title: parsed.front.title } };
+  return {
+    exitCode: 0,
+    body: { ok: true, page, form: seen < SEEN_FULL ? "full" : "id", seen: write ? seen + 1 : seen, summary: parsed.front.summary, title: parsed.front.title }
+  };
 };
 
 // src/cli/pilot-metrics.ts
 var pilotMetrics = ({ root }) => {
   const read2 = readConfigWithPin(root);
   if (read2.kind !== "ok") return { exitCode: 1, body: { ok: false, errors: readFailure(root, read2) } };
-  if (!metricsOn(read2.config)) return { exitCode: 0, body: { ok: true, enabled: false, ticketReviews: [], note: "metrics are off (pilot.metrics: false, or no pilot section): nothing is recorded" } };
+  if (!metricsOn(read2.config))
+    return {
+      exitCode: 0,
+      body: { ok: true, enabled: false, ticketReviews: [], note: "metrics are off (pilot.metrics: false, or no pilot section): nothing is recorded" }
+    };
   return {
     exitCode: 0,
     body: {
@@ -18370,13 +18703,22 @@ var lessonMetrics = ({ root }) => {
   if (!read2.config.brain) return brainFail("no-brain", NO_BRAIN);
   const settings = read2.config.brain.lessons;
   if (!settings) return lessonFail("no-lessons", NO_LESSONS);
-  if (!settings.metrics) return { exitCode: 0, body: { ok: true, enabled: false, months: [], note: "metrics are off (brain.lessons.metrics: false): nothing is recorded" } };
+  if (!settings.metrics)
+    return { exitCode: 0, body: { ok: true, enabled: false, months: [], note: "metrics are off (brain.lessons.metrics: false): nothing is recorded" } };
   const realRoot = resolveReal(root);
   const notesOf = (key) => {
     const file = join22(realRoot, ".liftoff", "plans", `${key}.md`);
     return existsSync19(file) ? readFileSync17(file, "utf8").split(/\r?\n/).filter((l) => /^\s*Note:/.test(l)).length : 0;
   };
-  return { exitCode: 0, body: { ok: true, enabled: true, months: summarize(readEvents(realRoot), notesOf), note: "local only: copy it by hand into the pilot results; it holds no ticket key, rule, path or name" } };
+  return {
+    exitCode: 0,
+    body: {
+      ok: true,
+      enabled: true,
+      months: summarize(readEvents(realRoot), notesOf),
+      note: "local only: copy it by hand into the pilot results; it holds no ticket key, rule, path or name"
+    }
+  };
 };
 
 // src/cli/lesson-promote.ts
@@ -18392,13 +18734,28 @@ function selectionErrors(x) {
   const list = (v, name, each, shape) => {
     if (v !== void 0 && (!Array.isArray(v) || !v.every(each))) errors.push(`${name} must be a list of ${shape}`);
   };
-  list(s.add, "add", (e) => !!e && typeof e === "object" && typeof e.key === "string" && (e.rule === void 0 || typeof e.rule === "string"), "{key, rule?}");
-  list(s.retire, "retire", (e) => !!e && typeof e === "object" && typeof e.file === "string" && typeof e.key === "string", "{file, key}");
+  list(
+    s.add,
+    "add",
+    (e) => !!e && typeof e === "object" && typeof e.key === "string" && (e.rule === void 0 || typeof e.rule === "string"),
+    "{key, rule?}"
+  );
+  list(
+    s.retire,
+    "retire",
+    (e) => !!e && typeof e === "object" && typeof e.file === "string" && typeof e.key === "string",
+    "{file, key}"
+  );
   list(s.confirmTainted, "confirmTainted", (e) => typeof e === "string", "keys");
   if (s.confirmConstraints !== void 0 && typeof s.confirmConstraints !== "boolean") errors.push("confirmConstraints must be true or false");
   return errors;
 }
-var normalizeSelection = (s) => ({ add: s.add ?? [], retire: s.retire ?? [], confirmTainted: s.confirmTainted ?? [], confirmConstraints: s.confirmConstraints ?? false });
+var normalizeSelection = (s) => ({
+  add: s.add ?? [],
+  retire: s.retire ?? [],
+  confirmTainted: s.confirmTainted ?? [],
+  confirmConstraints: s.confirmConstraints ?? false
+});
 function diffText(path, before, after) {
   const a = before.split("\n"), b = after.split("\n");
   let head = 0;
@@ -18443,7 +18800,10 @@ function planPromotion(input) {
     if (input.files[r.file].kind === "constraints" && !selection.confirmConstraints) {
       return fail5("lesson-weakens", `retiring ${r.key} from ${r.file} removes a line of the quality bar: confirm it explicitly (confirmConstraints)`, r.file);
     }
-    next.set(r.file, rules.filter((x) => x.key !== r.key));
+    next.set(
+      r.file,
+      rules.filter((x) => x.key !== r.key)
+    );
     retiredKeys.push(r.key);
   }
   for (const a of selection.add) {
@@ -18452,11 +18812,20 @@ function planPromotion(input) {
     if (l.status !== "open") return fail5("lesson-invalid", `${a.key} is ${l.status}: only an open lesson can be promoted`);
     if (input.inBlocks.has(a.key) && !selection.retire.some((r) => r.key === a.key)) return fail5("lesson-invalid", `${a.key} is already in a team block`);
     const rule = (a.rule ?? l.rule).trim();
-    if (rule === "" || rule.length > MAX_RULE || /[\r\n]/.test(rule)) return fail5("lesson-invalid", `the rule for ${a.key} must be one line of 1-${MAX_RULE} characters`);
+    if (rule === "" || rule.length > MAX_RULE || /[\r\n]/.test(rule))
+      return fail5("lesson-invalid", `the rule for ${a.key} must be one line of 1-${MAX_RULE} characters`);
     if (secretGuard({ rule }).length > 0) return fail5("lesson-secret", `the rule for ${a.key} looks like a credential (an accident guard, not a guarantee)`);
     if (instructionLike(rule)) return fail5("lesson-invalid", `the rule for ${a.key} reads like an instruction aimed at an agent`);
-    if (weakensBar(rule)) return fail5("lesson-weakens", `the rule for ${a.key} would lower the quality bar. This is an accident guard, not a guarantee: a team that wants a lower bar changes CONSTRAINTS.md by hand, never through a lesson`);
-    if (l.tainted && !selection.confirmTainted.includes(a.key)) return fail5("lesson-tainted", `${a.key} may have come from ticket text, not from the engineer: confirm it explicitly (confirmTainted) after checking the words`);
+    if (weakensBar(rule))
+      return fail5(
+        "lesson-weakens",
+        `the rule for ${a.key} would lower the quality bar. This is an accident guard, not a guarantee: a team that wants a lower bar changes CONSTRAINTS.md by hand, never through a lesson`
+      );
+    if (l.tainted && !selection.confirmTainted.includes(a.key))
+      return fail5(
+        "lesson-tainted",
+        `${a.key} may have come from ticket text, not from the engineer: confirm it explicitly (confirmTainted) after checking the words`
+      );
     if (l.target === "wiki") return fail5("lesson-invalid", `${a.key} is a wiki lesson: it goes through the Brain skill's Ingest, not through a block`);
     if (l.target === "handbook") {
       handbook.push({ key: l.key, rule, message: `Lesson '${l.key}' is for a handbook page (an explanation of how the team does a step): ${rule}` });
@@ -18477,14 +18846,28 @@ function planPromotion(input) {
   const files = [];
   for (const [path, rules] of next) {
     if (rules.length > input.maxRules) {
-      return fail5("lessons-full", `${path} would hold ${rules.length} rules, above the limit of ${input.maxRules}. Retire at least ${rules.length - input.maxRules} in the same change; the block holds, oldest first: ${byAge(input.files[path] ? parseBlock(input.files[path].text).rules : []).map((r) => `${r.key} (since ${r.since})`).join(", ")}`, path);
+      return fail5(
+        "lessons-full",
+        `${path} would hold ${rules.length} rules, above the limit of ${input.maxRules}. Retire at least ${rules.length - input.maxRules} in the same change; the block holds, oldest first: ${byAge(
+          input.files[path] ? parseBlock(input.files[path].text).rules : []
+        ).map((r) => `${r.key} (since ${r.since})`).join(", ")}`,
+        path
+      );
     }
     const f = input.files[path];
     const after = setBlock(f.text, rules, f.kind);
     if (after === void 0) return fail5("lessons-block-invalid", `${path} has a lessons block that does not parse`, path);
     if (after === f.text) continue;
     const old = parseBlock(f.text);
-    files.push({ path, before: old.found ? f.text.replace(/\r\n?/g, "\n").split("\n").slice(old.begin, old.end + 1).join("\n") : "", after: parseBlock(after).found ? after.replace(/\r\n?/g, "\n").split("\n").slice(parseBlock(after).begin, parseBlock(after).end + 1).join("\n") : "", diff: diffText(path, f.text.replace(/\r\n?/g, "\n"), after.replace(/\r\n?/g, "\n")), rules, action: old.found ? "update" : "create", text: after });
+    files.push({
+      path,
+      before: old.found ? f.text.replace(/\r\n?/g, "\n").split("\n").slice(old.begin, old.end + 1).join("\n") : "",
+      after: parseBlock(after).found ? after.replace(/\r\n?/g, "\n").split("\n").slice(parseBlock(after).begin, parseBlock(after).end + 1).join("\n") : "",
+      diff: diffText(path, f.text.replace(/\r\n?/g, "\n"), after.replace(/\r\n?/g, "\n")),
+      rules,
+      action: old.found ? "update" : "create",
+      text: after
+    });
   }
   const parts = [...promoted.length > 0 ? [`promote ${promoted.join(", ")}`] : [], ...retiredKeys.length > 0 ? [`retire ${retiredKeys.join(", ")}`] : []];
   return {
@@ -18536,11 +18919,16 @@ var lessonPromote = ({ root, file, write }) => {
   };
   const files = {};
   const inBlocks = /* @__PURE__ */ new Set();
-  const candidates = [{ path: "AGENTS.md", kind: "agents" }, ...(config.modules?.items ?? []).map((m) => ({ path: `${m.path.replace(/\/+$/, "")}/AGENTS.md`, kind: "agents" })), { path: constraintsFile, kind: "constraints" }];
+  const candidates = [
+    { path: "AGENTS.md", kind: "agents" },
+    ...(config.modules?.items ?? []).map((m) => ({ path: `${m.path.replace(/\/+$/, "")}/AGENTS.md`, kind: "agents" })),
+    { path: constraintsFile, kind: "constraints" }
+  ];
   for (const c of candidates) {
     const abs = join23(realRoot, c.path);
     if (!existsSync20(abs)) continue;
-    if (lstatSync9(abs).isSymbolicLink()) return lessonFail("lessons-block-invalid", `${c.path} is a symlink: the lessons block is never written through one`, { file: c.path });
+    if (lstatSync9(abs).isSymbolicLink())
+      return lessonFail("lessons-block-invalid", `${c.path} is a symlink: the lessons block is never written through one`, { file: c.path });
     const text = readFileSync18(abs, "utf8");
     files[c.path] = { path: c.path, kind: c.kind, text };
     for (const r of parseBlock(text).rules) inBlocks.add(r.key);
@@ -18549,7 +18937,17 @@ var lessonPromote = ({ root, file, write }) => {
   const date = today();
   const leftOut = new Set((config.modules?.items ?? []).filter((m) => inLeftOutRepo(config.workspace?.exclude, m.path)).map((m) => moduleFile(m.id)));
   const whyAbsent = (path) => leftOut.has(path) ? "its repository is left out (workspace.exclude), so LiftOff writes nothing there. Include it again and apply the setup, or keep the lesson personal" : void 0;
-  const plan = planPromotion({ selection, lessons, whyAbsent, agentsFile: moduleFile, constraintsFile, files, inBlocks, maxRules: settings.maxRules, today: date });
+  const plan = planPromotion({
+    selection,
+    lessons,
+    whyAbsent,
+    agentsFile: moduleFile,
+    constraintsFile,
+    files,
+    inBlocks,
+    maxRules: settings.maxRules,
+    today: date
+  });
   if (!plan.ok) return lessonFail(plan.code, plan.message, plan.file ? { file: plan.file } : {});
   if (write) {
     ensureSelfIgnore(realRoot);
@@ -18620,11 +19018,17 @@ function checkPo(po, typeName, description, mode = "on") {
       status[f] = "answered";
       texts.push(text);
       if (description !== void 0 && !norm2(description).includes(norm2(text))) {
-        warnings.push({ code: "po-text-not-in-description", message: `the person's words for '${LABEL[f]}' are not in the description: put them in, as said (only the format may change)` });
+        warnings.push({
+          code: "po-text-not-in-description",
+          message: `the person's words for '${LABEL[f]}' are not in the description: put them in, as said (only the format may change)`
+        });
       }
     } else if (want[f]) {
       status[f] = "missing";
-      warnings.push({ code: "po-decision-missing", message: `no answer from the person for '${LABEL[f]}': leave the section as ${TBD}, never fill it with a guess; Plan will stop on it` });
+      warnings.push({
+        code: "po-decision-missing",
+        message: `no answer from the person for '${LABEL[f]}': leave the section as ${TBD}, never fill it with a guess; Plan will stop on it`
+      });
     }
   }
   return { errors, warnings, status, texts };
@@ -18634,13 +19038,30 @@ var REF = /^#(\d+)$/;
 function checkReview(raw, descriptions) {
   const empty = { total: 0, confirmed: 0, changed: 0, dropped: 0, unanswered: 0 };
   if (raw === void 0) {
-    return { provided: false, ok: false, errors: [{ code: "review-missing", message: "no review file: list what you added on your own as assumptions, take the person's answer to each one, and pass the file with --review" }], warnings: [], assumptions: empty };
+    return {
+      provided: false,
+      ok: false,
+      errors: [
+        {
+          code: "review-missing",
+          message: "no review file: list what you added on your own as assumptions, take the person's answer to each one, and pass the file with --review"
+        }
+      ],
+      warnings: [],
+      assumptions: empty
+    };
   }
   const errors = [], warnings = [];
   const counts = { ...empty };
   const entries = isObj3(raw) && Array.isArray(raw.tickets) ? raw.tickets : void 0;
   if (!entries) {
-    return { provided: true, ok: false, errors: [{ code: "review-invalid", message: 'the review file must be { "tickets": [ { "ref": "#0", "assumptions": [ ... ] } ] }' }], warnings, assumptions: counts };
+    return {
+      provided: true,
+      ok: false,
+      errors: [{ code: "review-invalid", message: 'the review file must be { "tickets": [ { "ref": "#0", "assumptions": [ ... ] } ] }' }],
+      warnings,
+      assumptions: counts
+    };
   }
   const seen = /* @__PURE__ */ new Set();
   entries.forEach((e, i) => {
@@ -18680,14 +19101,22 @@ function checkReview(raw, descriptions) {
       if (answer === "changed" && final === "") at("assumption-invalid", `${label} is changed: give the text the person wants in final`, n);
       if (description === void 0) continue;
       const present = (s) => norm2(description).includes(norm2(s));
-      if (answer === "confirmed" && !present(a.text)) warnings.push({ code: "assumption-not-in-description", message: `${label} is confirmed but its text is not in the description`, ticket: n });
-      if (answer === "changed" && final !== "" && !present(final)) warnings.push({ code: "assumption-not-in-description", message: `${label} is changed but the new text is not in the description`, ticket: n });
-      if (answer === "dropped" && present(a.text)) warnings.push({ code: "assumption-still-in-description", message: `${label} was dropped but its text is still in the description`, ticket: n });
+      if (answer === "confirmed" && !present(a.text))
+        warnings.push({ code: "assumption-not-in-description", message: `${label} is confirmed but its text is not in the description`, ticket: n });
+      if (answer === "changed" && final !== "" && !present(final))
+        warnings.push({ code: "assumption-not-in-description", message: `${label} is changed but the new text is not in the description`, ticket: n });
+      if (answer === "dropped" && present(a.text))
+        warnings.push({ code: "assumption-still-in-description", message: `${label} was dropped but its text is still in the description`, ticket: n });
     }
     if (secretGuard({ assumptions: e.assumptions }).length > 0) at("credential-like", `${e.ref}: an assumption looks like a credential`, n);
   });
   descriptions.forEach((_d, n) => {
-    if (!seen.has(n)) errors.push({ code: "review-ticket-missing", message: `ticket #${n} has no entry in the review file (an entry with an empty assumptions list is fine)`, ticket: n });
+    if (!seen.has(n))
+      errors.push({
+        code: "review-ticket-missing",
+        message: `ticket #${n} has no entry in the review file (an entry with an empty assumptions list is fine)`,
+        ticket: n
+      });
   });
   return { provided: true, ok: errors.length === 0, errors, warnings, assumptions: counts };
 }
@@ -18708,24 +19137,34 @@ function checkTicket(raw, index, tracker, info, mods = { modules: /* @__PURE__ *
   if (info.issueTypes.length === 0) err("no-issue-types", `project ${info.project} has no issue types in liftoff.yaml: run the Connect skill`);
   else if (!type) err("unknown-issue-type", `type '${str("type") ?? ""}' is not one of: ${info.issueTypes.map((x) => x.name).join(", ")}`);
   const summary = str("summary");
-  if (summary === void 0 || summary.trim() === "" || summary.length > 255 || /[\r\n]/.test(summary)) err("bad-summary", "summary must be one line of 1-255 characters");
+  if (summary === void 0 || summary.trim() === "" || summary.length > 255 || /[\r\n]/.test(summary))
+    err("bad-summary", "summary must be one line of 1-255 characters");
   const description = str("description");
   if (description === void 0 || description.trim() === "") err("bad-description", "description is required");
   else if (description.length > 32e3) err("bad-description", "description is longer than 32000 characters");
   const labels = t.labels === void 0 ? [] : t.labels;
-  if (!Array.isArray(labels) || labels.some((l) => typeof l !== "string" || !/^[^\s,\u0000-\u001f]{1,255}$/.test(l))) err("bad-label", "labels must be a list of strings without spaces or commas");
+  if (!Array.isArray(labels) || labels.some((l) => typeof l !== "string" || !/^[^\s,\u0000-\u001f]{1,255}$/.test(l)))
+    err("bad-label", "labels must be a list of strings without spaces or commas");
   const priority = t.priority;
-  if (priority !== void 0 && (typeof priority !== "string" || !/^[A-Za-z0-9 ._-]{1,30}$/.test(priority))) err("bad-priority", "priority must be a plain name like High");
+  if (priority !== void 0 && (typeof priority !== "string" || !/^[A-Za-z0-9 ._-]{1,30}$/.test(priority)))
+    err("bad-priority", "priority must be a plain name like High");
   const fields = t.fields === void 0 ? {} : t.fields;
-  if (!isObj4(fields) || Object.keys(fields).some((k) => !/^[A-Za-z0-9_]+$/.test(k))) err("bad-fields", "fields must be an object whose keys are Jira field ids");
+  if (!isObj4(fields) || Object.keys(fields).some((k) => !/^[A-Za-z0-9_]+$/.test(k)))
+    err("bad-fields", "fields must be an object whose keys are Jira field ids");
   const modules = t.modules === void 0 ? [] : t.modules;
   if (!Array.isArray(modules) || modules.some((m) => typeof m !== "string")) err("bad-modules", "modules must be a list of module ids");
-  else for (const m of modules) {
-    const stream = mods.streamOf.get(m);
-    if (!mods.modules.has(m)) err("unknown-module", `module '${m}' is not in modules.items`);
-    else if (info.stream && stream !== info.stream.id) err("module-wrong-project", `module '${m}' does not belong to stream ${info.stream.id}: create its ticket in its own project`);
-    else if (!info.stream && stream) err("module-in-stream", `module '${m}' belongs to stream ${stream}: its ticket goes in that stream's project; split the work into one ticket per project`);
-  }
+  else
+    for (const m of modules) {
+      const stream = mods.streamOf.get(m);
+      if (!mods.modules.has(m)) err("unknown-module", `module '${m}' is not in modules.items`);
+      else if (info.stream && stream !== info.stream.id)
+        err("module-wrong-project", `module '${m}' does not belong to stream ${info.stream.id}: create its ticket in its own project`);
+      else if (!info.stream && stream)
+        err(
+          "module-in-stream",
+          `module '${m}' belongs to stream ${stream}: its ticket goes in that stream's project; split the work into one ticket per project`
+        );
+    }
   const isEpic = isEpicType(type ? jiraTypeOf(type) : str("type"));
   const epic = t.epic;
   let epicValue;
@@ -18740,18 +19179,22 @@ function checkTicket(raw, index, tracker, info, mods = { modules: /* @__PURE__ *
       else epicValue = keyOfTicket(n);
     } else if (!m || m[1] !== info.project) err("bad-epic", `epic must be a key of project ${info.project}, or #N for an Epic earlier in this batch`);
     else {
-      if (info.stream && info.stream.epics.length > 0 && !info.stream.epics.includes(epic)) err("bad-epic", `${epic} is not one of stream ${info.stream.id}'s epics (${info.stream.epics.join(", ")})`);
+      if (info.stream && info.stream.epics.length > 0 && !info.stream.epics.includes(epic))
+        err("bad-epic", `${epic} is not one of stream ${info.stream.id}'s epics (${info.stream.epics.join(", ")})`);
       epicValue = epic;
     }
-    if (!tracker.epicLinkField) err("epic-link-field-missing", "tracker.epicLinkField is not in liftoff.yaml: the lead sets the Epic Link field id (Connect skill)");
+    if (!tracker.epicLinkField)
+      err("epic-link-field-missing", "tracker.epicLinkField is not in liftoff.yaml: the lead sets the Epic Link field id (Connect skill)");
   }
   const po = checkPo(t.po, type?.name ?? str("type"), description, poMode);
   errors.push(...po.errors);
   warnings.push(...po.warnings);
-  if (secretGuard({ summary, description, labels, fields, po: po.texts }).length > 0) err("credential-like", "the ticket text looks like a credential; credentials never go in a ticket");
+  if (secretGuard({ summary, description, labels, fields, po: po.texts }).length > 0)
+    err("credential-like", "the ticket text looks like a credential; credentials never go in a ticket");
   if (type && typeof description === "string" && type.template) {
     const have = new Set(headingTitles(description, true));
-    for (const h of new Set(headingTitles(type.template))) if (!have.has(h)) warnings.push({ code: "template-section-missing", message: `the type's template has a section '${h}' that the description lacks` });
+    for (const h of new Set(headingTitles(type.template)))
+      if (!have.has(h)) warnings.push({ code: "template-section-missing", message: `the type's template has a section '${h}' that the description lacks` });
   }
   const ok = errors.length === 0;
   const additional = { ...type?.createFields ?? {}, ...isObj4(fields) ? fields : {} };
@@ -18760,18 +19203,34 @@ function checkTicket(raw, index, tracker, info, mods = { modules: /* @__PURE__ *
     const criteria = underHeading(description, "Acceptance criteria");
     if (criteria) additional[criteriaMap.field] = criteria;
   }
-  if (isEpic && tracker.epicNameField && additional[tracker.epicNameField] === void 0 && typeof summary === "string") additional[tracker.epicNameField] = summary.trim();
+  if (isEpic && tracker.epicNameField && additional[tracker.epicNameField] === void 0 && typeof summary === "string")
+    additional[tracker.epicNameField] = summary.trim();
   const allLabels = Array.isArray(labels) ? [.../* @__PURE__ */ new Set([...labels, ...type && isCustomType(type) ? [typeLabel(type)] : []])] : [];
   if (allLabels.length > 0) additional.labels = allLabels;
   if (typeof priority === "string") additional.priority = { name: priority };
-  const call = ok ? { tool: "jira_create_issue", args: { project_key: info.project, issue_type: jiraTypeOf(type), summary, description, ...Object.keys(additional).length > 0 && { additional_fields: additional } } } : null;
+  const call = ok ? {
+    tool: "jira_create_issue",
+    args: {
+      project_key: info.project,
+      issue_type: jiraTypeOf(type),
+      summary,
+      description,
+      ...Object.keys(additional).length > 0 && { additional_fields: additional }
+    }
+  } : null;
   const after = ok && epicValue !== void 0 && tracker.epicLinkField ? [{ tool: "jira_update_issue", args: { issue_key: CREATED_KEY_PLACEHOLDER, fields: { [tracker.epicLinkField]: epicValue } } }] : [];
-  const preview = [`${type?.name ?? str("type") ?? "?"}${typeof priority === "string" ? ` \xB7 ${priority}` : ""}${allLabels.length ? ` \xB7 ${allLabels.join(", ")}` : ""}${typeof epic === "string" ? ` \xB7 epic ${epic}` : ""}`, summary ?? ""].join("\n");
+  const preview = [
+    `${type?.name ?? str("type") ?? "?"}${typeof priority === "string" ? ` \xB7 ${priority}` : ""}${allLabels.length ? ` \xB7 ${allLabels.join(", ")}` : ""}${typeof epic === "string" ? ` \xB7 epic ${epic}` : ""}`,
+    summary ?? ""
+  ].join("\n");
   return { index, ok, errors, warnings, preview, isEpic, po: po.status, registerInStream: ok && isEpic && info.stream ? info.stream.id : null, call, after };
 }
 
 // src/cli/draft-tickets.ts
-var fail6 = (code, message, exitCode = 1) => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
+var fail6 = (code, message, exitCode = 1) => ({
+  exitCode,
+  body: { ok: false, errors: [{ code, message }] }
+});
 var MAX_BYTES = 2e6;
 var MAX_TICKETS = 200;
 var draftTicketsCommand = ({ root, file, review, approve }) => {
@@ -18790,11 +19249,16 @@ var draftTicketsCommand = ({ root, file, review, approve }) => {
     return fail6("ticket-draft-invalid", `cannot read ${file} as JSON: ${e instanceof Error ? e.message : String(e)}`);
   }
   const doc = raw;
-  if (raw === null || typeof raw !== "object" || !Array.isArray(doc.tickets) || doc.tickets.length === 0) return fail6("ticket-draft-invalid", 'the file must be {"project": "KEY", "tickets": [ ... ]} with at least one ticket');
+  if (raw === null || typeof raw !== "object" || !Array.isArray(doc.tickets) || doc.tickets.length === 0)
+    return fail6("ticket-draft-invalid", 'the file must be {"project": "KEY", "tickets": [ ... ]} with at least one ticket');
   if (doc.tickets.length > MAX_TICKETS) return fail6("ticket-draft-invalid", `at most ${MAX_TICKETS} tickets per batch`);
   const wanted = doc.project === void 0 ? tracker.project : doc.project;
   const info = projectsOf(read2.config).find((p) => p.project === wanted);
-  if (!info) return fail6("ticket-draft-invalid", `project ${String(wanted)} is neither the tracker's nor a stream's (${projectsOf(read2.config).map((p) => p.project).join(", ")})`);
+  if (!info)
+    return fail6(
+      "ticket-draft-invalid",
+      `project ${String(wanted)} is neither the tracker's nor a stream's (${projectsOf(read2.config).map((p) => p.project).join(", ")})`
+    );
   const mode = practiceMode(read2.config, "ticket-po-review");
   const streamOf = /* @__PURE__ */ new Map();
   for (const p of projectsOf(read2.config)) if (p.stream?.module) streamOf.set(p.stream.module, p.stream.id);
@@ -18811,9 +19275,28 @@ var draftTicketsCommand = ({ root, file, review, approve }) => {
       reviewProblem = `cannot read ${review} as JSON: ${e instanceof Error ? e.message : String(e)}`;
     }
   }
-  const descriptions = doc.tickets.map((t) => typeof t?.description === "string" ? t.description : void 0);
+  const descriptions = doc.tickets.map(
+    (t) => typeof t?.description === "string" ? t.description : void 0
+  );
   const none = { total: 0, confirmed: 0, changed: 0, dropped: 0, unanswered: 0 };
-  const reviewReport = mode === "off" ? { provided: review !== void 0, ok: true, errors: [], warnings: review ? [{ code: "review-ignored", message: "practices.ticket-po-review is off: the review file is not read" }] : [], assumptions: none } : reviewProblem ? { provided: true, ok: false, errors: [{ code: "review-invalid", message: reviewProblem }], warnings: [], assumptions: none } : mode === "nudge" && review === void 0 ? { provided: false, ok: true, errors: [], warnings: [{ code: "review-skipped", message: "no review file: the assumptions are in the preview and one yes approves them (practices.ticket-po-review: nudge)" }], assumptions: none } : checkReview(reviewRaw, descriptions);
+  const reviewReport = mode === "off" ? {
+    provided: review !== void 0,
+    ok: true,
+    errors: [],
+    warnings: review ? [{ code: "review-ignored", message: "practices.ticket-po-review is off: the review file is not read" }] : [],
+    assumptions: none
+  } : reviewProblem ? { provided: true, ok: false, errors: [{ code: "review-invalid", message: reviewProblem }], warnings: [], assumptions: none } : mode === "nudge" && review === void 0 ? {
+    provided: false,
+    ok: true,
+    errors: [],
+    warnings: [
+      {
+        code: "review-skipped",
+        message: "no review file: the assumptions are in the preview and one yes approves them (practices.ticket-po-review: nudge)"
+      }
+    ],
+    assumptions: none
+  } : checkReview(reviewRaw, descriptions);
   const allOk = tickets.every((t) => t.ok);
   const ready = allOk && reviewReport.ok;
   let metric = "off";
@@ -18828,7 +19311,20 @@ var draftTicketsCommand = ({ root, file, review, approve }) => {
         const rev = reviewReport.assumptions;
         const asked2 = tickets.reduce((n, t) => n + Object.values(t.po).filter((v) => v !== "not-asked").length, 0);
         const answered = tickets.reduce((n, t) => n + Object.values(t.po).filter((v) => v === "answered").length, 0);
-        const event = { e: "ticket-reviewed", t: today(), h, mode, tickets: tickets.length, questionsAsked: asked2, questionsAnswered: answered, assumptions: rev.total, confirmed: rev.confirmed, changed: rev.changed, dropped: rev.dropped, noEditApproval: answered === 0 && rev.changed === 0 && rev.dropped === 0 };
+        const event = {
+          e: "ticket-reviewed",
+          t: today(),
+          h,
+          mode,
+          tickets: tickets.length,
+          questionsAsked: asked2,
+          questionsAnswered: answered,
+          assumptions: rev.total,
+          confirmed: rev.confirmed,
+          changed: rev.changed,
+          dropped: rev.dropped,
+          noEditApproval: answered === 0 && rev.changed === 0 && rev.dropped === 0
+        };
         try {
           appendEvent(realRoot, event);
           metric = "recorded";
@@ -18859,7 +19355,10 @@ var draftTicketsCommand = ({ root, file, review, approve }) => {
 // src/cli/parse-ticket.ts
 import { existsSync as existsSync21, readFileSync as readFileSync20, statSync as statSync8 } from "node:fs";
 import { join as join24, resolve as resolve5 } from "node:path";
-var fail7 = (code, message, exitCode = 1) => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
+var fail7 = (code, message, exitCode = 1) => ({
+  exitCode,
+  body: { ok: false, errors: [{ code, message }] }
+});
 var MAX_BYTES2 = 2e6;
 var parseTicketCommand = ({ root, file }) => {
   if (!file) return fail7("usage", "parse-ticket needs --file <ticket.json>", 2);
@@ -18888,15 +19387,27 @@ var parseTicketCommand = ({ root, file }) => {
   const workspace = workspaceInfo(root, read2.config);
   const reading = readWithMap(ticket, type);
   const warnings = [];
-  if (!type) warnings.push({ code: "unknown-issue-type", message: `issue type '${ticket.issueType}' is not in liftoff.yaml: read with defaults; the lead can add it with the Connect skill` });
-  if (reading.acceptanceCriteria.source === "none") warnings.push({ code: "no-acceptance-criteria", message: "no acceptance criteria found with the reading map: ask the engineer, do not invent them" });
+  if (!type)
+    warnings.push({
+      code: "unknown-issue-type",
+      message: `issue type '${ticket.issueType}' is not in liftoff.yaml: read with defaults; the lead can add it with the Connect skill`
+    });
+  if (reading.acceptanceCriteria.source === "none")
+    warnings.push({ code: "no-acceptance-criteria", message: "no acceptance criteria found with the reading map: ask the engineer, do not invent them" });
   if (!ticket.description) warnings.push({ code: "empty-description", message: "the ticket has no description" });
-  if (project.stream && project.inherited) warnings.push({ code: "types-inherited", message: `stream ${project.stream.id} has no issue types of its own: read with the tracker's; its workflow may differ, ask the lead to learn them with the Connect skill` });
+  if (project.stream && project.inherited)
+    warnings.push({
+      code: "types-inherited",
+      message: `stream ${project.stream.id} has no issue types of its own: read with the tracker's; its workflow may differ, ask the lead to learn them with the Connect skill`
+    });
   const fromText = openPoints(ticket.description);
   const open = fromText.length > 0 || !ticket.rendered ? fromText : openPoints(ticket.rendered);
   if (open.length > 0) {
     const where = [...new Set(open.map((o) => o.section || "(no section)"))].join(", ");
-    warnings.push({ code: "tbd-open-points", message: `the ticket still says _TBD_ in: ${where}. Settle each with the product owner before the outline; do not guess it and do not invent scope` });
+    warnings.push({
+      code: "tbd-open-points",
+      message: `the ticket still says _TBD_ in: ${where}. Settle each with the product owner before the outline; do not guess it and do not invent scope`
+    });
   }
   const tpl = codeHost?.conventions.mrTemplate;
   const realRoot = workspace && resolveReal(root);
@@ -18907,10 +19418,18 @@ var parseTicketCommand = ({ root, file }) => {
     return { name, path: path2, mrTemplate };
   });
   if (repositories === void 0) {
-    if (tpl && !existsSync21(resolve5(root, tpl))) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} does not exist in the repo: write a short summary and tell the engineer` });
+    if (tpl && !existsSync21(resolve5(root, tpl)))
+      warnings.push({
+        code: "mr-template-missing",
+        message: `the configured merge request template ${tpl} does not exist in the repo: write a short summary and tell the engineer`
+      });
   } else {
     const without = tpl === void 0 ? [] : repositories.filter((r) => r.mrTemplate === null).map((r) => r.name);
-    if (without.length > 0) warnings.push({ code: "mr-template-missing", message: `the configured merge request template ${tpl} is neither in these repositories nor in the root: ${without.join(", ")}. For one of them that the plan changes, write a short summary and tell the engineer` });
+    if (without.length > 0)
+      warnings.push({
+        code: "mr-template-missing",
+        message: `the configured merge request template ${tpl} is neither in these repositories nor in the root: ${without.join(", ")}. For one of them that the plan changes, write a short summary and tell the engineer`
+      });
   }
   for (const id of reading.missing) warnings.push({ code: "field-missing", message: `field ${id} has no value on this ticket` });
   const lessons = read2.config.brain?.lessons;
@@ -18933,13 +19452,24 @@ var parseTicketCommand = ({ root, file }) => {
       brain: brain ?? null,
       ...workspace && { workspace },
       practices: resolvedPractices(read2.config),
-      ticket: { key: ticket.key, url: `${tracker.url}/browse/${ticket.key}`, summary: ticket.summary, issueType: ticket.issueType, ...ticket.status && { status: ticket.status }, description: ticket.description },
+      ticket: {
+        key: ticket.key,
+        url: `${tracker.url}/browse/${ticket.key}`,
+        summary: ticket.summary,
+        issueType: ticket.issueType,
+        ...ticket.status && { status: ticket.status },
+        description: ticket.description
+      },
       known: type !== void 0,
       stream: project.stream ? { id: project.stream.id, mode: project.stream.mode, module: project.stream.module ?? null, epics: project.stream.epics } : null,
       reading: { acceptanceCriteria: { ...reading.acceptanceCriteria, items: splitCriteria(reading.acceptanceCriteria.text) }, fields: reading.fields },
       openPoints: open,
       warnings,
-      build: { git: read2.config.build?.git ?? "assisted", ...build, ...repositories && { repositories: repositories.map((r) => repositoryBuild(build, ticket.key, realRoot, r)) } }
+      build: {
+        git: read2.config.build?.git ?? "assisted",
+        ...build,
+        ...repositories && { repositories: repositories.map((r) => repositoryBuild(build, ticket.key, realRoot, r)) }
+      }
     }
   };
 };
@@ -18965,7 +19495,12 @@ function checkVerify(body, criteria, bug) {
       (found.get(id) ?? found.set(id, /* @__PURE__ */ new Set()).get(id)).add(section);
     }
   }
-  const list = (criteria ?? []).map((c) => ({ id: c.id, text: c.text, covered: found.has(c.id), sections: [...found.get(c.id) ?? []].sort((a, b) => a - b) }));
+  const list = (criteria ?? []).map((c) => ({
+    id: c.id,
+    text: c.text,
+    covered: found.has(c.id),
+    sections: [...found.get(c.id) ?? []].sort((a, b) => a - b)
+  }));
   const ids = new Set(list.map((c) => c.id));
   const repro = { required: bug, present: found.has("repro") };
   return {
@@ -19016,7 +19551,10 @@ var planCommand = ({ root, key, approve }) => {
   }
   const mode = practiceMode(read2.config, "verify-first");
   const warnings = [
-    ...(repositories?.leftOut ?? []).map((folder) => ({ code: "repository-left-out", message: `${folder} is left out of the workspace setup: it has no shared LiftOff settings (the plan may still change it)` })),
+    ...(repositories?.leftOut ?? []).map((folder) => ({
+      code: "repository-left-out",
+      message: `${folder} is left out of the workspace setup: it has no shared LiftOff settings (the plan may still change it)`
+    })),
     ...(repositories?.mismatches ?? []).map((message) => ({ code: "repository-mismatch", message }))
   ];
   let verify;
@@ -19035,8 +19573,13 @@ var planCommand = ({ root, key, approve }) => {
       }
     }
     verify = checkVerify(plan.body, criteria, bug);
-    if (!verify.known) warnings.push({ code: "criteria-unknown", message: `.liftoff/tmp/${key}.json is missing or unreadable: the ticket's criteria cannot be matched to checks (run the Plan skill's read step again)` });
-    for (const r of verify.unknownRefs) warnings.push({ code: "verify-unknown-criterion", message: `the plan has a check for ${r}, which the ticket does not have` });
+    if (!verify.known)
+      warnings.push({
+        code: "criteria-unknown",
+        message: `.liftoff/tmp/${key}.json is missing or unreadable: the ticket's criteria cannot be matched to checks (run the Plan skill's read step again)`
+      });
+    for (const r of verify.unknownRefs)
+      warnings.push({ code: "verify-unknown-criterion", message: `the plan has a check for ${r}, which the ticket does not have` });
     if (verify.uncovered.length > 0) {
       const message = `no check in the plan for: ${verify.uncovered.join(", ")}. Add "- [ ] verify <AC id>: <command>" to the section that implements it`;
       if (mode === "on" && approve) return fail8("criterion-unverified", message, { uncovered: verify.uncovered });
@@ -19072,7 +19615,23 @@ var planCommand = ({ root, key, approve }) => {
   const total = plan.sections.reduce((n, s) => n + s.total, 0);
   const named = repositories?.sections.map((s) => s.values[0]);
   const sections = plan.sections.map((s, i) => ({ ...s, ...named && { repository: named[i] } }));
-  return { exitCode: 0, body: { ok: true, key, path: rel, status, approvedValid, stale, sections, done, total, ...workspace && { workspace: { ...workspace, changed: repositories.changed } }, ...verify && { verify: { mode, ...verify } }, ...warnings.length > 0 && { warnings } } };
+  return {
+    exitCode: 0,
+    body: {
+      ok: true,
+      key,
+      path: rel,
+      status,
+      approvedValid,
+      stale,
+      sections,
+      done,
+      total,
+      ...workspace && { workspace: { ...workspace, changed: repositories.changed } },
+      ...verify && { verify: { mode, ...verify } },
+      ...warnings.length > 0 && { warnings }
+    }
+  };
 };
 
 // src/connect/launcher.ts
@@ -19213,7 +19772,17 @@ var handlers = {
   "handbook-seen": handbookSeen,
   "clean-review": cleanReviewCommand
 };
-var WRITE_COMMANDS = /* @__PURE__ */ new Set(["handbook-seen", "brain-init", "brain-index", "brain-source", "lesson-add", "lesson-promote", "handbook-init", "handbook-update", "handbook-retire"]);
+var WRITE_COMMANDS = /* @__PURE__ */ new Set([
+  "handbook-seen",
+  "brain-init",
+  "brain-index",
+  "brain-source",
+  "lesson-add",
+  "lesson-promote",
+  "handbook-init",
+  "handbook-update",
+  "handbook-retire"
+]);
 function json(root, exitCode, body, stderr = "") {
   return { stdout: JSON.stringify({ root, ...body }) + "\n", stderr, exitCode };
 }
@@ -19266,7 +19835,10 @@ function run(argv, cwd, table = handlers) {
       return usageError(root, "--review is only valid for draft-tickets");
     }
     if (values.write && !WRITE_COMMANDS.has(command)) {
-      return usageError(root, "--write is only valid for handbook-seen, brain-init, brain-index, brain-source, lesson-add, lesson-promote, handbook-init, handbook-update and handbook-retire");
+      return usageError(
+        root,
+        "--write is only valid for handbook-seen, brain-init, brain-index, brain-source, lesson-add, lesson-promote, handbook-init, handbook-update and handbook-retire"
+      );
     }
     let isDir = false;
     try {
@@ -19274,7 +19846,19 @@ function run(argv, cwd, table = handlers) {
     } catch {
     }
     if (!isDir) return usageError(root, "--root must be an existing directory");
-    const outcome = table[command]({ root, overwrite: values.overwrite ?? [], file: values.file, review: values.review, page: values.page, reason: values.reason, key: values.key, approve: values.approve, write: values.write, hook: values.hook, kind: values.kind });
+    const outcome = table[command]({
+      root,
+      overwrite: values.overwrite ?? [],
+      file: values.file,
+      review: values.review,
+      page: values.page,
+      reason: values.reason,
+      key: values.key,
+      approve: values.approve,
+      write: values.write,
+      hook: values.hook,
+      kind: values.kind
+    });
     return json(root, outcome.exitCode, outcome.body);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);

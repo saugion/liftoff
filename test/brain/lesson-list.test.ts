@@ -7,11 +7,32 @@ import { CONFIG, repo } from "../plan/helpers.js";
 import { tempDir } from "../helpers.js";
 
 const CFG = CONFIG.replace('version: "0.2"', 'version: "0.4"') + "modules:\n  items:\n    - { id: api, path: src/api }\nbrain:\n  lessons: {}\n";
-const put = (dir: string, rel: string, text: string) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
-const list = (dir: string) => { const r = run(["lesson-list", "--root", dir], "/"); return { exitCode: r.exitCode, body: JSON.parse(r.stdout) as Record<string, any> }; };
-const add = (dir: string, d: object) => { put(dir, ".liftoff/tmp/lesson.json", JSON.stringify(d)); return JSON.parse(run(["lesson-add", "--root", dir, "--file", ".liftoff/tmp/lesson.json", "--write"], "/").stdout); };
-const draft = (over: Record<string, unknown> = {}) => ({ key: "api-test-command", rule: "Run the API tests with `make test-api`, not `npm test` at the root.", kind: "command", target: "agents-md", skill: "build", ticket: "PROJ-123", evidence: "no, make test-api", ...over });
-const twice = (dir: string, over: Record<string, unknown> = {}) => { add(dir, draft(over)); add(dir, draft({ ticket: "PROJ-131", evidence: "again, make test-api", ...over })); };
+const put = (dir: string, rel: string, text: string) => {
+  mkdirSync(dirname(join(dir, rel)), { recursive: true });
+  writeFileSync(join(dir, rel), text);
+};
+const list = (dir: string) => {
+  const r = run(["lesson-list", "--root", dir], "/");
+  return { exitCode: r.exitCode, body: JSON.parse(r.stdout) as Record<string, any> };
+};
+const add = (dir: string, d: object) => {
+  put(dir, ".liftoff/tmp/lesson.json", JSON.stringify(d));
+  return JSON.parse(run(["lesson-add", "--root", dir, "--file", ".liftoff/tmp/lesson.json", "--write"], "/").stdout);
+};
+const draft = (over: Record<string, unknown> = {}) => ({
+  key: "api-test-command",
+  rule: "Run the API tests with `make test-api`, not `npm test` at the root.",
+  kind: "command",
+  target: "agents-md",
+  skill: "build",
+  ticket: "PROJ-123",
+  evidence: "no, make test-api",
+  ...over,
+});
+const twice = (dir: string, over: Record<string, unknown> = {}) => {
+  add(dir, draft(over));
+  add(dir, draft({ ticket: "PROJ-131", evidence: "again, make test-api", ...over }));
+};
 const block = (key: string, rule: string, since = "2026-11-19") => `# rules\n\n${renderBlock([{ key, rule, since }], "agents")}\n`;
 
 describe("lesson-list", () => {
@@ -31,7 +52,14 @@ describe("lesson-list", () => {
     add(dir, draft({ ticket: "PROJ-131", evidence: "again, make test-api" }));
     const { body } = list(dir);
     expect(body.ready).toEqual(["api-test-command"]);
-    expect(body.lessons[0]).toMatchObject({ key: "api-test-command", status: "open", count: 2, ready: true, module: null, path: ".liftoff/brain/lessons/api-test-command.md" });
+    expect(body.lessons[0]).toMatchObject({
+      key: "api-test-command",
+      status: "open",
+      count: 2,
+      ready: true,
+      module: null,
+      path: ".liftoff/brain/lessons/api-test-command.md",
+    });
   });
 
   it("a key in the root AGENTS.md block is promoted, and not ready", () => {
@@ -39,7 +67,9 @@ describe("lesson-list", () => {
     twice(dir);
     const { body } = list(dir);
     expect(body.lessons[0]).toMatchObject({ status: "promoted", ready: false });
-    expect(body.shared).toEqual([{ file: "AGENTS.md", key: "api-test-command", rule: "Run the API tests with `make test-api`.", since: "2026-11-19", reviewDue: false }]);
+    expect(body.shared).toEqual([
+      { file: "AGENTS.md", key: "api-test-command", rule: "Run the API tests with `make test-api`.", since: "2026-11-19", reviewDue: false },
+    ]);
     expect(body.ready).toEqual([]);
   });
 
@@ -55,9 +85,21 @@ describe("lesson-list", () => {
   });
 
   it("a rule in the constraints file is listed, and a rule older than reviewAfterDays is due for review", () => {
-    const dir = repo(CFG, { "AGENTS.md": "# rules\n", "CONSTRAINTS.md": `# C\n\n${renderBlock([{ key: "old-rule", rule: "Keep builds green.", since: "2025-01-01" }, { key: "new-rule", rule: "Run lint.", since: new Date().toISOString().slice(0, 10) }], "constraints")}\n` });
+    const dir = repo(CFG, {
+      "AGENTS.md": "# rules\n",
+      "CONSTRAINTS.md": `# C\n\n${renderBlock(
+        [
+          { key: "old-rule", rule: "Keep builds green.", since: "2025-01-01" },
+          { key: "new-rule", rule: "Run lint.", since: new Date().toISOString().slice(0, 10) },
+        ],
+        "constraints",
+      )}\n`,
+    });
     const { body } = list(dir);
-    expect(body.shared.map((s: any) => [s.key, s.reviewDue])).toEqual([["old-rule", true], ["new-rule", false]]);
+    expect(body.shared.map((s: any) => [s.key, s.reviewDue])).toEqual([
+      ["old-rule", true],
+      ["new-rule", false],
+    ]);
   });
 
   it("a dismissed lesson is never ready; a lesson for the lead is never ready", () => {

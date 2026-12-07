@@ -10,11 +10,33 @@ import { INSTALLED_VERSION } from "../src/cli/version.js";
 
 // The files Init used to write by hand, written from the same templates (plugin/skills/liftoff-init/assets) with
 // what the panel knows. Never replaces a file that exists: a team's own AGENTS.md or CONSTRAINTS.md wins.
-export interface ModuleInfo { id: string; path: string; stack: string; build?: string; test?: string; lint?: string }
-export interface ScaffoldInput { name: string; purpose: string; constraintsFile: string; targets: string[]; modules: ModuleInfo[]; commands: { build?: string; test?: string; lint?: string }; exclude?: string[] }
+export interface ModuleInfo {
+  id: string;
+  path: string;
+  stack: string;
+  build?: string;
+  test?: string;
+  lint?: string;
+}
+export interface ScaffoldInput {
+  name: string;
+  purpose: string;
+  constraintsFile: string;
+  targets: string[];
+  modules: ModuleInfo[];
+  commands: { build?: string; test?: string; lint?: string };
+  exclude?: string[];
+}
 // A settings file left alone, and what the person has to add to it.
-export interface ByHand { file: string; add: Record<string, unknown> }
-export interface Scaffolded { written: string[]; kept: string[]; byHand?: ByHand[] }
+export interface ByHand {
+  file: string;
+  add: Record<string, unknown>;
+}
+export interface Scaffolded {
+  written: string[];
+  kept: string[];
+  byHand?: ByHand[];
+}
 
 const fill = (tpl: string, vars: Record<string, string>) => tpl.replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? "");
 const cmd = (c: string | undefined) => (c ? `\`${c}\`` : "not configured");
@@ -24,12 +46,20 @@ const AGENT_FILE: Record<string, string> = { "claude-code": "`CLAUDE.md` (Claude
 // markers so a later run can refresh exactly them and nothing a team added around them.
 const block = (name: string, text: string) => `<!-- liftoff:${name} -->\n${text}\n<!-- /liftoff:${name} -->`;
 const modulesText = (i: ScaffoldInput) =>
-  i.modules.length === 0 ? "Single application: no modules." : ["| Module | Path | Stack |", "|---|---|---|", ...i.modules.map((m) => `| ${m.id} | \`${m.path}\` | ${m.stack || "-"} |`)].join("\n");
+  i.modules.length === 0
+    ? "Single application: no modules."
+    : ["| Module | Path | Stack |", "|---|---|---|", ...i.modules.map((m) => `| ${m.id} | \`${m.path}\` | ${m.stack || "-"} |`)].join("\n");
 const pathsText = (i: ScaffoldInput) => i.modules.map((m) => `| \`${m.path}/\` | ${m.id} module |`).join("\n");
 const agentsText = (i: ScaffoldInput) => i.targets.map((t) => `- ${AGENT_FILE[t] ?? t}`).join("\n");
 const commandsText = (i: ScaffoldInput) =>
   i.modules.length === 0
-    ? ["| Task | Command |", "|---|---|", `| Build | ${cmd(i.commands.build)} |`, `| Test | ${cmd(i.commands.test)} |`, `| Lint/format | ${cmd(i.commands.lint)} |`].join("\n")
+    ? [
+        "| Task | Command |",
+        "|---|---|",
+        `| Build | ${cmd(i.commands.build)} |`,
+        `| Test | ${cmd(i.commands.test)} |`,
+        `| Lint/format | ${cmd(i.commands.lint)} |`,
+      ].join("\n")
     : "Each module lists its own commands in its `AGENTS.md`.";
 
 // Not there, or there with nothing in it: an empty file holds no team's words, so the template may fill it.
@@ -44,7 +74,9 @@ export const isMissing = (file: string): boolean => {
 
 // The files the guide and the control panel will create, to say so before they do.
 export const toCreate = (root: string, modulePaths: string[], constraintsFile: string): string[] =>
-  [...new Set(["AGENTS.md", ...modulePaths.map((p) => `${p.replace(/^\.\/|\/+$/g, "")}/AGENTS.md`), constraintsFile])].filter((rel) => isMissing(join(root, rel)));
+  [...new Set(["AGENTS.md", ...modulePaths.map((p) => `${p.replace(/^\.\/|\/+$/g, "")}/AGENTS.md`), constraintsFile])].filter((rel) =>
+    isMissing(join(root, rel)),
+  );
 
 // The stack each module has in the root table today: what someone confirmed wins over what files suggest.
 export const stacksIn = (root: string): Map<string, string> => {
@@ -60,7 +92,11 @@ export function refreshRoot(root: string, input: ScaffoldInput, only: string[] =
   if (!existsSync(file)) return false;
   const before = readFileSync(file, "utf8");
   let text = before;
-  for (const [name, now] of [["modules", modulesText(input)], ["commands", commandsText(input)], ["agents", agentsText(input)]] as const) {
+  for (const [name, now] of [
+    ["modules", modulesText(input)],
+    ["commands", commandsText(input)],
+    ["agents", agentsText(input)],
+  ] as const) {
     if (!only.includes(name)) continue;
     const re = new RegExp(`<!-- liftoff:${name} -->\\n[\\s\\S]*?\\n<!-- /liftoff:${name} -->`);
     if (re.test(text)) text = text.replace(re, () => block(name, now));
@@ -82,23 +118,46 @@ export function scaffold(root: string, assetsDir: string, input: ScaffoldInput):
     atomicWrite(file, text);
     out.written.push(rel);
   };
-  put("AGENTS.md", fill(tpl("agents-md-template.md"), {
-    PROJECT_NAME: input.name, PURPOSE: input.purpose.trim() || "<!-- TODO: purpose -->", CONSTRAINTS_FILE: input.constraintsFile,
-    MODULE_TABLE: block("modules", modulesText(input)), COMMANDS_TABLE: block("commands", commandsText(input)),
-    EXTRA_RULES: "", EXTRA_PATHS: pathsText(input), // rows of a table: no marker can sit inside it
-    AGENT_FILES_LIST: block("agents", agentsText(input)),
-  }));
+  put(
+    "AGENTS.md",
+    fill(tpl("agents-md-template.md"), {
+      PROJECT_NAME: input.name,
+      PURPOSE: input.purpose.trim() || "<!-- TODO: purpose -->",
+      CONSTRAINTS_FILE: input.constraintsFile,
+      MODULE_TABLE: block("modules", modulesText(input)),
+      COMMANDS_TABLE: block("commands", commandsText(input)),
+      EXTRA_RULES: "",
+      EXTRA_PATHS: pathsText(input), // rows of a table: no marker can sit inside it
+      AGENT_FILES_LIST: block("agents", agentsText(input)),
+    }),
+  );
   for (const m of input.modules.filter((x) => !inLeftOutRepo(input.exclude, x.path))) {
-    put(`${m.path}/AGENTS.md`, fill(tpl("module-agents-md-template.md"), {
-      MODULE_NAME: m.id, REL_PATH_TO_ROOT: "../".repeat(m.path.split("/").filter(Boolean).length), STACK: m.stack || "-", MODULE_PATH: m.path,
-      BUILD_CMD: cmd(m.build), TEST_CMD: cmd(m.test), LINT_CMD: cmd(m.lint), RUN_CMD: "not configured",
-    }));
+    put(
+      `${m.path}/AGENTS.md`,
+      fill(tpl("module-agents-md-template.md"), {
+        MODULE_NAME: m.id,
+        REL_PATH_TO_ROOT: "../".repeat(m.path.split("/").filter(Boolean).length),
+        STACK: m.stack || "-",
+        MODULE_PATH: m.path,
+        BUILD_CMD: cmd(m.build),
+        TEST_CMD: cmd(m.test),
+        LINT_CMD: cmd(m.lint),
+        RUN_CMD: "not configured",
+      }),
+    );
   }
   const first = input.modules[0] ?? input.commands;
-  put(input.constraintsFile, fill(tpl("constraints-template.md"), {
-    PROJECT_NAME: input.name, BUILD_CMD: first.build ? `\`${first.build}\`` : "not configured", TEST_CMD: first.test ? `\`${first.test}\`` : "not configured",
-    LINT_CMD: first.lint ? `\`${first.lint}\`` : "not configured", COVERAGE_TARGET: first.test ? "80%" : "n/a", COVERAGE_CMD: first.test ? `\`${first.test}\`` : "not configured",
-  }));
+  put(
+    input.constraintsFile,
+    fill(tpl("constraints-template.md"), {
+      PROJECT_NAME: input.name,
+      BUILD_CMD: first.build ? `\`${first.build}\`` : "not configured",
+      TEST_CMD: first.test ? `\`${first.test}\`` : "not configured",
+      LINT_CMD: first.lint ? `\`${first.lint}\`` : "not configured",
+      COVERAGE_TARGET: first.test ? "80%" : "n/a",
+      COVERAGE_CMD: first.test ? `\`${first.test}\`` : "not configured",
+    }),
+  );
   return out;
 }
 
@@ -135,7 +194,11 @@ export function claudeSettings(root: string, assetsDir: string, byHand: ByHand[]
   const fragment = readJson(join(assetsDir, "marketplace-entry.json"));
   const now = settingsAt(file);
   if (now === undefined) return void byHand.push({ file: rel, add: fragment });
-  const next = { ...now, extraKnownMarketplaces: { ...fragment.extraKnownMarketplaces, ...now.extraKnownMarketplaces }, enabledPlugins: { ...fragment.enabledPlugins, ...now.enabledPlugins } };
+  const next = {
+    ...now,
+    extraKnownMarketplaces: { ...fragment.extraKnownMarketplaces, ...now.extraKnownMarketplaces },
+    enabledPlugins: { ...fragment.enabledPlugins, ...now.enabledPlugins },
+  };
   if (JSON.stringify(next) === JSON.stringify(now) && existsSync(file)) return undefined;
   writeJson(root, rel, next);
   return rel;
@@ -151,7 +214,8 @@ const readableSwitch = (v: Record<string, any> | undefined): v is Record<string,
 const PLANS_FROM_REPO = `../${LIFTOFF_DIR}`;
 
 const isList = (v: unknown) => v === undefined || Array.isArray(v);
-const readablePermissions = (v: Record<string, any>) => v.permissions === undefined || (isRecord(v.permissions) && isList(v.permissions.deny) && isList(v.permissions.additionalDirectories));
+const readablePermissions = (v: Record<string, any>) =>
+  v.permissions === undefined || (isRecord(v.permissions) && isList(v.permissions.deny) && isList(v.permissions.additionalDirectories));
 
 // All a repository gets: the switch, the plans folder, and the brain's rule when there is one.
 const takes = (v: Record<string, any> | undefined): v is Record<string, any> => readableSwitch(v) && readablePermissions(v);
@@ -166,7 +230,9 @@ export function repoDenyRule(root: string, config: Config, notices: string[] = [
   const deny = settingsAt(join(root, ".claude", "settings.json"))?.permissions?.deny;
   if (!Array.isArray(deny) || !deny.includes(`Edit(/${raw}/**)`)) return undefined;
   if (/[*?[\]{}()!\\\u0000-\u001f]/.test(raw)) {
-    notices.push(`The repositories got no rule protecting ${raw}: its name would change what the rule denies. Rename the brain's folder, or protect it by hand.`);
+    notices.push(
+      `The repositories got no rule protecting ${raw}: its name would change what the rule denies. Rename the brain's folder, or protect it by hand.`,
+    );
     return undefined;
   }
   return `Edit(//**/${raw}/**)`;
@@ -196,7 +262,9 @@ export function repoSettings(root: string, assetsDir: string, repos: string[], b
   const entry = mine?.extraKnownMarketplaces?.liftoff;
   if (entry === undefined) notices.push(`The ${rel} of this folder holds no readable LiftOff entry: the repositories get the one LiftOff ships.`);
   const marketplaces: Record<string, unknown> = { liftoff: entry ?? shipped.extraKnownMarketplaces.liftoff };
-  const plugins = Object.fromEntries(Object.entries(shipped.enabledPlugins).map(([k, v]) => [k, (entry === undefined ? undefined : mine?.enabledPlugins?.[k]) ?? v]));
+  const plugins = Object.fromEntries(
+    Object.entries(shipped.enabledPlugins).map(([k, v]) => [k, (entry === undefined ? undefined : mine?.enabledPlugins?.[k]) ?? v]),
+  );
   const written: string[] = [];
   for (const repo of repos) {
     const name = `${repo}/${rel}`;
@@ -216,7 +284,12 @@ export function repoSettings(root: string, assetsDir: string, repos: string[], b
         const had: unknown[] = permissions[key] ?? [];
         permissions[key] = [...had, ...add.filter((x) => !had.includes(x))];
       }
-      const next = { ...now, extraKnownMarketplaces: { ...marketplaces, ...now.extraKnownMarketplaces }, enabledPlugins: { ...plugins, ...now.enabledPlugins }, permissions };
+      const next = {
+        ...now,
+        extraKnownMarketplaces: { ...marketplaces, ...now.extraKnownMarketplaces },
+        enabledPlugins: { ...plugins, ...now.enabledPlugins },
+        permissions,
+      };
       if (JSON.stringify(next) === JSON.stringify(now)) continue;
       writeJson(root, name, next);
       written.push(name);
@@ -250,7 +323,12 @@ export function mcpFiles(root: string, config: Config, byHand: ByHand[] = []): s
 // brain-init (the CLI's own function) makes the brain's folders. The four things it only proposes, because they change files the
 // whole team shares, are applied here, since the lead's yes is the approval and the save lists every file for a second look:
 // a pointer in AGENTS.md, a rule that stops edits of the brain's raw sources, the same for VS Code, and a merge rule for the log.
-interface BrainProposals { claudeSettings?: { permissions: { deny: string[] } }; vscodeSettings?: Record<string, Record<string, boolean>>; gitattributes: string; agentsMd: string }
+interface BrainProposals {
+  claudeSettings?: { permissions: { deny: string[] } };
+  vscodeSettings?: Record<string, Record<string, boolean>>;
+  gitattributes: string;
+  agentsMd: string;
+}
 
 const inside = (root: string, rel: string) => {
   const abs = join(root, rel);
@@ -282,8 +360,21 @@ export function brainExtras(root: string, p: BrainProposals, byHand: ByHand[] = 
       touched.push("AGENTS.md");
     }
   }
-  if (p.claudeSettings && mergeJson(root, ".claude/settings.json", p.claudeSettings, byHand, (c) => ({ ...c, permissions: { ...c.permissions, deny: [...new Set([...(c.permissions?.deny ?? []), ...p.claudeSettings!.permissions.deny])] } }))) touched.push(".claude/settings.json");
-  if (p.vscodeSettings && mergeJson(root, ".vscode/settings.json", p.vscodeSettings, byHand, (c) => Object.fromEntries([...Object.entries(c), ...Object.entries(p.vscodeSettings!).map(([k, v]) => [k, { ...(c[k] ?? {}), ...v }])]))) touched.push(".vscode/settings.json");
+  if (
+    p.claudeSettings &&
+    mergeJson(root, ".claude/settings.json", p.claudeSettings, byHand, (c) => ({
+      ...c,
+      permissions: { ...c.permissions, deny: [...new Set([...(c.permissions?.deny ?? []), ...p.claudeSettings!.permissions.deny])] },
+    }))
+  )
+    touched.push(".claude/settings.json");
+  if (
+    p.vscodeSettings &&
+    mergeJson(root, ".vscode/settings.json", p.vscodeSettings, byHand, (c) =>
+      Object.fromEntries([...Object.entries(c), ...Object.entries(p.vscodeSettings!).map(([k, v]) => [k, { ...(c[k] ?? {}), ...v }])]),
+    )
+  )
+    touched.push(".vscode/settings.json");
   const attrs = inside(root, ".gitattributes");
   const now = existsSync(attrs) ? readFileSync(attrs, "utf8") : "";
   if (!now.split(/\r?\n/).includes(p.gitattributes)) {

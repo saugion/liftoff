@@ -60,7 +60,9 @@ export function release({ version, cwd = process.cwd(), dryRun = false, exec = d
   step("git", ["commit", "-m", `release: v${version}`]);
   step("git", ["tag", "-a", `v${version}`, "-m", `LiftOff v${version}`]);
   log(`Done. Review it, then publish: git push origin main && git push origin v${version}`);
-  log(`The release check on the tag v${version} then moves \`stable\` to it by itself, once it is green (fast-forward only). If it fails nothing moves: delete the tag, see .github/workflows/release-check.yml.`);
+  log(
+    `The release check on the tag v${version} then moves \`stable\` to it by itself, once it is green (fast-forward only). If it fails nothing moves: delete the tag, see .github/workflows/release-check.yml.`,
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

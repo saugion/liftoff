@@ -73,14 +73,30 @@ describe("Copilot file", () => {
 });
 
 describe("both targets", () => {
-  const files = render(config(["claude-code", "copilot"], { modules: { items: [{ id: "a", path: "src/a" }, { id: "b", path: "lib/b" }] } }));
+  const files = render(
+    config(["claude-code", "copilot"], {
+      modules: {
+        items: [
+          { id: "a", path: "src/a" },
+          { id: "b", path: "lib/b" },
+        ],
+      },
+    }),
+  );
 
   it("renders all files sorted by path: .github first, then CLAUDE.md, then the modules", () => {
     expect(files.map((f) => f.path)).toEqual([".github/copilot-instructions.md", "CLAUDE.md", "lib/b/CLAUDE.md", "src/a/CLAUDE.md"]);
   });
 
   it("the order of targets in the config does not change the output", () => {
-    const mods = { modules: { items: [{ id: "a", path: "src/a" }, { id: "b", path: "lib/b" }] } };
+    const mods = {
+      modules: {
+        items: [
+          { id: "a", path: "src/a" },
+          { id: "b", path: "lib/b" },
+        ],
+      },
+    };
     expect(render(config(["copilot", "claude-code"], mods))).toEqual(files);
   });
 

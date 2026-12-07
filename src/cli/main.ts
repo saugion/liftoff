@@ -53,7 +53,17 @@ export const handlers: Record<string, Handler> = {
 };
 
 // Commands that can write into the brain; --write is refused everywhere else.
-const WRITE_COMMANDS = new Set(["handbook-seen", "brain-init", "brain-index", "brain-source", "lesson-add", "lesson-promote", "handbook-init", "handbook-update", "handbook-retire"]);
+const WRITE_COMMANDS = new Set([
+  "handbook-seen",
+  "brain-init",
+  "brain-index",
+  "brain-source",
+  "lesson-add",
+  "lesson-promote",
+  "handbook-init",
+  "handbook-update",
+  "handbook-retire",
+]);
 
 function json(root: string, exitCode: RunResult["exitCode"], body: Record<string, unknown>, stderr = ""): RunResult {
   return { stdout: JSON.stringify({ root, ...body }) + "\n", stderr, exitCode };
@@ -110,7 +120,10 @@ export function run(argv: string[], cwd: string, table: Record<string, Handler> 
       return usageError(root, "--review is only valid for draft-tickets");
     }
     if (values.write && !WRITE_COMMANDS.has(command)) {
-      return usageError(root, "--write is only valid for handbook-seen, brain-init, brain-index, brain-source, lesson-add, lesson-promote, handbook-init, handbook-update and handbook-retire");
+      return usageError(
+        root,
+        "--write is only valid for handbook-seen, brain-init, brain-index, brain-source, lesson-add, lesson-promote, handbook-init, handbook-update and handbook-retire",
+      );
     }
     let isDir = false;
     try {
@@ -120,7 +133,19 @@ export function run(argv: string[], cwd: string, table: Record<string, Handler> 
     }
     if (!isDir) return usageError(root, "--root must be an existing directory");
 
-    const outcome = table[command]!({ root, overwrite: values.overwrite ?? [], file: values.file, review: values.review, page: values.page, reason: values.reason, key: values.key, approve: values.approve, write: values.write, hook: values.hook, kind: values.kind });
+    const outcome = table[command]!({
+      root,
+      overwrite: values.overwrite ?? [],
+      file: values.file,
+      review: values.review,
+      page: values.page,
+      reason: values.reason,
+      key: values.key,
+      approve: values.approve,
+      write: values.write,
+      hook: values.hook,
+      kind: values.kind,
+    });
     return json(root, outcome.exitCode, outcome.body);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);

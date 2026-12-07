@@ -37,7 +37,7 @@ describe("canonicalize", () => {
     expect(canonicalize({ a: 1, b: 2 })).toBe(canonicalize({ b: 2, a: 1, c: undefined }));
   });
   it("encodes scalars as JSON", () => {
-    expect([canonicalize(1), canonicalize("a\"b"), canonicalize(true), canonicalize(null)]).toEqual(["1", '"a\\"b"', "true", "null"]);
+    expect([canonicalize(1), canonicalize('a"b'), canonicalize(true), canonicalize(null)]).toEqual(["1", '"a\\"b"', "true", "null"]);
   });
 });
 
@@ -84,10 +84,9 @@ describe("configHash is stable across formatting", () => {
 
   it("an explicit default hashes like an omitted one, in every section", () => {
     const explicit = parse(
-      HEAD.replace("version: \"1.4\"", 'version: "1.4"\n  required: true').replace("kind: new", "kind: new\n  required: false").replace(
-        "targets: [claude-code]",
-        "targets: [claude-code]\n  required: false",
-      ),
+      HEAD.replace('version: "1.4"', 'version: "1.4"\n  required: true')
+        .replace("kind: new", "kind: new\n  required: false")
+        .replace("targets: [claude-code]", "targets: [claude-code]\n  required: false"),
     );
     expect(configHash(explicit)).toBe(reference);
     expect(sectionHashes(explicit)).toEqual(sectionHashes(parse(HEAD)));
