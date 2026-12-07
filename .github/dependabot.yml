@@ -1,0 +1,17 @@
+# Weekly update PRs. The committed plugin/ must equal a fresh build (CI checks it), so a dependency PR that changes the
+# bundle needs `npm run build` and the regenerated plugin/ files in the same commit before it can merge.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(ci)"
