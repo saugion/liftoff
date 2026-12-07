@@ -1,6 +1,6 @@
 # LiftOff: handoff
 
-Repo: https://github.com/saugion/liftoff · Last update: 2026-12-07 · Current version: **`0.9.0`** (released: build from a clean install, tests, tag, push `main` then the tag; teams follow the `stable` branch, moved by hand to a tag once its release check passed). What each release changed: `CHANGELOG.md`.
+Repo: https://github.com/saugion/liftoff · Last update: 2026-12-07 · Current version: **`0.9.0`** (released: build from a clean install, tests, tag, push `main` then the tag; teams follow the `stable` branch, which the release check moves to the tag once it is green). What each release changed: `CHANGELOG.md`.
 
 ## Where we are
 

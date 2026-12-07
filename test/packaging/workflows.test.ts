@@ -64,6 +64,24 @@ describe("release-check.yml", () => {
     expect(runs(wf, "check").slice(-5)).toEqual(["npm ci", "npm run build", "git diff --exit-code -- plugin", UNTRACKED, "npm test"]);
   });
 
+  it("moves `stable` only after `check`, with the one write permission of the workflow, in that job only", () => {
+    const job = wf.jobs.stable;
+    expect(job.needs).toBe("check");
+    expect(job.permissions).toEqual({ contents: "write" });
+    expect(wf.permissions).toEqual({ contents: "read" }); // everything else stays read-only
+    expect(wf.jobs.check.permissions).toBeUndefined();
+    expect(Object.keys(wf.jobs).sort()).toEqual(["check", "stable"]);
+  });
+
+  it("moves `stable` to the tagged commit by fast-forward only, with no third-party action, and says the manual command when it cannot", () => {
+    const run = runs(wf, "stable").join("\n");
+    expect(steps(wf, "stable").some((s) => s.uses)).toBe(false);
+    expect(run).toContain("commits/$GITHUB_REF_NAME");
+    expect(run).toMatch(/-X PATCH .*git\/refs\/heads\/stable.*force=false/);
+    expect(run).not.toMatch(/force=true|--force|push -f/);
+    expect(run).toContain("git push origin '$GITHUB_REF_NAME^{}:refs/heads/stable'");
+  });
+
   it("says how to delete a bad tag (a published tag is immutable, so it has to go before anyone pins it)", () => {
     expect(readFileSync(join(DIR, "release-check.yml"), "utf8")).toMatch(/git push origin :refs\/tags\/vX\.Y\.Z/);
   });

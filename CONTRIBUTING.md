@@ -33,7 +33,8 @@ or tool. When you change one, run the whole suite.
 ## Releases
 
 Maintainers only: `npm run release x.y.z` (see `scripts/release.mjs`). It bumps both versions, builds from a clean
-install, tests, commits and tags. Pushing and moving `stable` stay manual, because a published tag is immutable.
+install, tests, commits and tags. Pushing `main` and the tag stays manual, because a published tag is immutable; once the
+release check on the tag is green it moves `stable` to it by itself (fast-forward only).
 
 ## Security
 
