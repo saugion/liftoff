@@ -1,6 +1,7 @@
 # Decisions taken in autopilot
 
-Every decision the agent took on its own while building LiftOff 0.2 and 0.3 (2026-11-08), for the product owner to review.
+Every decision the agent took on its own while building LiftOff, from 0.2 (2026-11-08) to 0.9.0, for the product owner to review.
+The sections run in the order they were built; the oldest ones (Connect, Plan and Build, Ticket flow) are read with the "Later changes" note below.
 Each is reversible; the commit that carries it is in the git history. Numbers are per section and are cited as
 "Connect 5", "Plan and Build 17", "Ticket flow 12".
 
@@ -13,11 +14,11 @@ The specs these notes cite (`SPEC*.md`) were removed from the working tree; they
 streams and epics are built, so Plan and Build 1 and 14 are history. The merge request and the ticket's lane are always
 the engineer's (Ticket flow 15), which supersedes Plan and Build 5, 6, 17 and Ticket flow 13.
 
-**After v0.4:** [Ticket flow: the PO decides, the agent writes](ticket-po-review.md) (CLI checks and skill text built, not piloted).
-**Proposal after v0.4:** [The living handbook](handbook.md) (not built).
-**Draft after v0.4:** [Handbook practice: context hygiene](handbook-practice-context-hygiene.md) (pages and checks, not built).
+**Design notes for 0.5.0** (all built and shipped in 0.6.0, none piloted):
+[Ticket flow: the PO decides, the agent writes](ticket-po-review.md), [The living handbook](handbook.md),
+[Handbook practice: context hygiene](handbook-practice-context-hygiene.md).
 
-Contents: [After v0.4 (0.5.0)](#after-v04-050) · [Connect](#connect-02) · [Plan and Build](#plan-and-build) · [Ticket flow, work streams, git option, epics, release](#ticket-flow-work-streams-git-option-epics-release)
+Contents: [Connect](#connect-02) · [Plan and Build](#plan-and-build) · [Ticket flow, work streams, git option, epics, release](#ticket-flow-work-streams-git-option-epics-release) · [Brain (0.4)](#brain-04) · [Lessons (0.4)](#lessons-04) · [Control panel](#control-panel-liftoff-ui) · [After v0.4 (0.5.0)](#after-v04-050) · [The guided setup (0.6.0)](#the-guided-setup-after-050-unreleased) · [Building across repositories (0.9.0)](#building-across-repositories-090)
 
 
 ## Connect (0.2)
