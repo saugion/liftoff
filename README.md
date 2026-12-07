@@ -65,7 +65,7 @@ A team builds a web app, with tickets in Jira and code in GitLab. The setup is a
 
 ## Try it with a fake Jira
 
-The quickest way to see everything, with no real Jira, GitLab or token. You need macOS, Docker (running), Node 22.12
+The quickest way to see everything, with no real Jira, GitLab or token. You need macOS or Linux, Docker (running), Node 22.12
 or newer, git and Claude Code. From a clone of this repo:
 
 ```bash
@@ -500,7 +500,9 @@ scripted runs.
 
 The manual checks for all of these are in [`docs/pilot-checklist.md`](docs/pilot-checklist.md).
 
-**Supported:** macOS. Jira Server/Data Center through `mcp-atlassian`, one Jira project per repo. GitLab through
+**Supported:** macOS, tried by hand. Linux and Windows through the `LIFTOFF_JIRA_TOKEN` environment variable (the Jira
+connection starts with `sh`, so on Windows it needs one on the PATH, such as Git for Windows' or WSL's); they are covered by
+the tests, not yet tried by hand. Jira Server/Data Center through `mcp-atlassian`, one Jira project per repo. GitLab through
 `glab`. Claude Code, and GitHub Copilot in VS Code, IntelliJ and on the command line (see above for what was tried). VS Code
 and the Copilot command line take the Jira connection from a project file; in IntelliJ you paste it into the IDE's
 settings, and Connect shows you what to paste.

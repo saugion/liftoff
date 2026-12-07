@@ -23,7 +23,8 @@ What the Jira holds now: `~/liftoff-sandbox/jira-state.json` (refreshed every se
 The guided setup (see the README, "The setup guide, step by step"). You need a project folder with git and a remote to push to; the fake has no GitLab, so make a bare one.
 
 1. **Run the script** (above) and copy the command it prints. It starts Claude Code in `my-app` with the plugin, the fake `uvx`, `security` and `glab`
-   (the fake `security` keeps the token in a file instead of your real keychain, through `FAKE_KEYCHAIN_FILE`).
+   (on macOS the fake `security` keeps the token in a file instead of your real keychain, through `FAKE_KEYCHAIN_FILE`; on Linux there is no
+   keychain, so the command exports `LIFTOFF_JIRA_TOKEN` with the fake token and the page says so).
 2. **Say what you want**, like a person who has never heard of LiftOff would. For example: "I want to set up liftoff for this project".
 3. **The agent starts the guide and prints an address:** open it in the browser.
 4. **Part 1, as the PO.** Name and purpose; Jira `https://127.0.0.1:8443`, token `agent-run-PAT-do-not-leak`. Press Connect: the certificate is not known,

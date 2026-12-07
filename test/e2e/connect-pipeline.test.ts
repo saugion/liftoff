@@ -115,7 +115,7 @@ describe("failures a user would meet", () => {
     const before = jira.requests.length;
     const c = start(root, info.mcp[0].entry, {});
     expect(await c.exited).toBe(1);
-    expect(c.stderr).toMatch(/no Jira token found \(or the keychain is locked\); run the LiftOff Connect skill/);
+    expect(c.stderr).toMatch(/no Jira token found: set LIFTOFF_JIRA_TOKEN where you start the agent.*run the LiftOff Connect skill/);
     expect(jira.requests.length).toBe(before);
   });
   it("read-only: write tools are not exposed", async () => {

@@ -35,7 +35,7 @@
         "command": "sh",
         "args": [
           "-c",
-          "command -v uvx >/dev/null || { echo \"liftoff: uvx not found (brew install uv)\" >&2; exit 1; }; T=\"$(printenv LIFTOFF_JIRA_TOKEN)\"; [ -n \"$T\" ] || T=\"$(security find-generic-password -a \"$(id -un)\" -s 'liftoff-jira@jira.company.local' -w 2>/dev/null)\"; [ -n \"$T\" ] || { echo \"liftoff: no Jira token found (or the keychain is locked); run the LiftOff Connect skill\" >&2; exit 1; }; JIRA_PERSONAL_TOKEN=\"$T\" exec uvx mcp-atlassian@0.23.1 --env-file /dev/null"
+          "command -v uvx >/dev/null || { echo \"liftoff: uvx not found (install uv: https://docs.astral.sh/uv/getting-started/installation/)\" >&2; exit 1; }; T=\"$(printenv LIFTOFF_JIRA_TOKEN)\"; [ -n \"$T\" ] || T=\"$(security find-generic-password -a \"$(id -un)\" -s 'liftoff-jira@jira.company.local' -w 2>/dev/null)\"; [ -n \"$T\" ] || { echo \"liftoff: no Jira token found: set LIFTOFF_JIRA_TOKEN where you start the agent (on macOS it can be in the keychain, which may be locked); run the LiftOff Connect skill\" >&2; exit 1; }; JIRA_PERSONAL_TOKEN=\"$T\" exec uvx mcp-atlassian@0.23.1 --env-file /dev/null"
         ],
         "env": {
           "JIRA_URL": "https://jira.company.local",
@@ -56,7 +56,7 @@
         "command": "sh",
         "args": [
           "-c",
-          "command -v uvx >/dev/null || { echo \"liftoff: uvx not found (brew install uv)\" >&2; exit 1; }; T=\"$(printenv LIFTOFF_JIRA_TOKEN)\"; [ -n \"$T\" ] || T=\"$(security find-generic-password -a \"$(id -un)\" -s 'liftoff-jira@jira.company.local' -w 2>/dev/null)\"; [ -n \"$T\" ] || { echo \"liftoff: no Jira token found (or the keychain is locked); run the LiftOff Connect skill\" >&2; exit 1; }; JIRA_PERSONAL_TOKEN=\"$T\" exec uvx mcp-atlassian@0.23.1 --env-file /dev/null"
+          "command -v uvx >/dev/null || { echo \"liftoff: uvx not found (install uv: https://docs.astral.sh/uv/getting-started/installation/)\" >&2; exit 1; }; T=\"$(printenv LIFTOFF_JIRA_TOKEN)\"; [ -n \"$T\" ] || T=\"$(security find-generic-password -a \"$(id -un)\" -s 'liftoff-jira@jira.company.local' -w 2>/dev/null)\"; [ -n \"$T\" ] || { echo \"liftoff: no Jira token found: set LIFTOFF_JIRA_TOKEN where you start the agent (on macOS it can be in the keychain, which may be locked); run the LiftOff Connect skill\" >&2; exit 1; }; JIRA_PERSONAL_TOKEN=\"$T\" exec uvx mcp-atlassian@0.23.1 --env-file /dev/null"
         ],
         "env": {
           "JIRA_URL": "https://jira.company.local",
@@ -77,7 +77,7 @@
       "add": "security add-generic-password -U -a \"$(id -un)\" -s 'liftoff-jira@jira.company.local' -w",
       "remove": "security delete-generic-password -a \"$(id -un)\" -s 'liftoff-jira@jira.company.local'"
     },
-    "preflight": "sh -c 'command -v uvx >/dev/null || { echo \"liftoff: uvx not found (brew install uv)\" >&2; exit 1; }; T=\"$(printenv LIFTOFF_JIRA_TOKEN)\"; [ -n \"$T\" ] || T=\"$(security find-generic-password -a \"$(id -un)\" -s '\\''liftoff-jira@jira.company.local'\\'' -w 2>/dev/null)\"; [ -n \"$T\" ] || { echo \"liftoff: no Jira token found (or the keychain is locked); run the LiftOff Connect skill\" >&2; exit 1; }; exec uvx mcp-atlassian@0.23.1 --version >/dev/null'",
+    "preflight": "sh -c 'command -v uvx >/dev/null || { echo \"liftoff: uvx not found (install uv: https://docs.astral.sh/uv/getting-started/installation/)\" >&2; exit 1; }; T=\"$(printenv LIFTOFF_JIRA_TOKEN)\"; [ -n \"$T\" ] || T=\"$(security find-generic-password -a \"$(id -un)\" -s '\\''liftoff-jira@jira.company.local'\\'' -w 2>/dev/null)\"; [ -n \"$T\" ] || { echo \"liftoff: no Jira token found: set LIFTOFF_JIRA_TOKEN where you start the agent (on macOS it can be in the keychain, which may be locked); run the LiftOff Connect skill\" >&2; exit 1; }; exec uvx mcp-atlassian@0.23.1 --version >/dev/null'",
     "createToken": "In Jira: your profile, Personal Access Tokens, Create token (an admin may have to enable personal access tokens)."
   },
   "prerequisites": [

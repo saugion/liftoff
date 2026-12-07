@@ -66,6 +66,12 @@ git init -q -b main "$APP"
 )
 
 echo "5/5 Ready."
+# Only macOS has a keychain (the fake `security` below stands in for it); elsewhere LiftOff reads the token from the environment.
+if [ "$(uname -s)" = "Darwin" ]; then
+  TOKEN_LINE="export FAKE_KEYCHAIN_FILE=\"$SANDBOX/keychain\""
+else
+  TOKEN_LINE="export LIFTOFF_JIRA_TOKEN=\"$TOKEN\"   # no keychain here: the token comes from the environment"
+fi
 cat <<EOF
 
   The fake Jira:  https://127.0.0.1:8443      project PROJ      token  $TOKEN
@@ -74,7 +80,7 @@ cat <<EOF
   Start Claude Code like this (in a terminal of your own):
 
     cd "$APP"
-    export FAKE_KEYCHAIN_FILE="$SANDBOX/keychain"
+    $TOKEN_LINE
     PATH="$REPO/test/e2e/fakes:\$PATH" claude --plugin-dir "$REPO/plugin"
 
   Then say what you want, for example: "I want to set up liftoff for this project".

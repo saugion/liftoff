@@ -12,10 +12,11 @@ import { tempDir } from "../helpers.js";
 
 const DIR = join(import.meta.dirname, "..", "fixtures", "connect");
 const cases = readdirSync(DIR).sort();
-const info = (name: string) => {
+// The golden files are macOS: the one platform with a keychain and Homebrew.
+const info = (name: string, platform: NodeJS.Platform = "darwin") => {
   const r = parseConfig(readFileSync(join(DIR, name, "liftoff.yaml"), "utf8"));
   if (!r.ok) throw new Error(JSON.stringify(r.errors));
-  return buildInfo(r.value, "0.0.0-test");
+  return buildInfo(r.value, "0.0.0-test", platform);
 };
 
 describe("connect-info golden", () => {
@@ -36,7 +37,7 @@ describe("connect-info golden", () => {
   });
 
   it("the keychain service is built from the lowercased host and port, without the path", () => {
-    expect(info("port-path").credential!.keychain.service).toBe("liftoff-jira@jira.company.local:8443");
+    expect(info("port-path").credential!.keychain!.service).toBe("liftoff-jira@jira.company.local:8443");
     expect(info("port-path").gitlab!.login).toContain("'gitlab.company.local:8443'");
   });
 });
@@ -56,10 +57,10 @@ describe("no secret, no expansion", () => {
     const l = (info("jira-only").mcp[0]!.entry as any).args[1] as string;
     expect(l).toBe(
       [
-        `command -v uvx >/dev/null || { echo "liftoff: uvx not found (brew install uv)" >&2; exit 1; }`,
+        `command -v uvx >/dev/null || { echo "liftoff: uvx not found (install uv: https://docs.astral.sh/uv/getting-started/installation/)" >&2; exit 1; }`,
         `T="$(printenv LIFTOFF_JIRA_TOKEN)"`,
         `[ -n "$T" ] || T="$(security find-generic-password -a "$(id -un)" -s 'liftoff-jira@jira.company.local' -w 2>/dev/null)"`,
-        `[ -n "$T" ] || { echo "liftoff: no Jira token found (or the keychain is locked); run the LiftOff Connect skill" >&2; exit 1; }`,
+        `[ -n "$T" ] || { echo "liftoff: no Jira token found: set LIFTOFF_JIRA_TOKEN where you start the agent (on macOS it can be in the keychain, which may be locked); run the LiftOff Connect skill" >&2; exit 1; }`,
         `JIRA_PERSONAL_TOKEN="$T" exec uvx mcp-atlassian@0.23.1 --env-file /dev/null`,
       ].join("; "),
     );
@@ -126,9 +127,34 @@ describe("hostile values forced into the config object (bypassing the schema)", 
     const cfg: any = structuredClone(r.value);
     cfg.tracker.url = `https://${evil}`;
     cfg.codeHost.host = evil;
-    const out = buildInfo(cfg, "0");
+    const out = buildInfo(cfg, "0", "darwin");
     expect(out.gitlab!.login).toBe(`glab auth login --hostname 'x'\\''; touch /tmp/pwned; echo '\\'''`);
-    expect(out.credential!.keychain.add).toContain(`'liftoff-jira@x'\\''; touch`);
+    expect(out.credential!.keychain!.add).toContain(`'liftoff-jira@x'\\''; touch`);
     expect(launcher(cfg.tracker)).toContain(`-s 'liftoff-jira@x'\\''; touch`);
+  });
+});
+
+describe("where there is no keychain (Linux, Windows)", () => {
+  it.each(["linux", "win32"] as const)("%s: the token is the environment variable alone, and nothing says brew", (platform) => {
+    const out = info("both", platform);
+    expect(out.credential!.keychain).toBeNull();
+    expect(out.credential!.envVar).toBe("LIFTOFF_JIRA_TOKEN");
+    expect(out.credential!.envCheck).toContain("LIFTOFF_JIRA_TOKEN");
+    expect(out.prerequisites.map((p) => p.install)).toEqual([
+      "https://docs.astral.sh/uv/getting-started/installation/",
+      "https://gitlab.com/gitlab-org/cli#installation",
+    ]);
+  });
+
+  it("macOS keeps the keychain and Homebrew", () => {
+    const out = info("both", "darwin");
+    expect(out.credential!.keychain!.service).toMatch(/^liftoff-jira@/);
+    expect(out.prerequisites.map((p) => p.install)).toEqual(["brew install uv", "brew install glab"]);
+  });
+
+  it("the launcher is the same on every platform: the environment variable first, the keychain only as a fallback", () => {
+    const entry = (platform: NodeJS.Platform) => (info("jira-only", platform).mcp[0]!.entry as any).args[1] as string;
+    expect(entry("linux")).toBe(entry("darwin"));
+    expect(entry("win32")).toBe(entry("darwin"));
   });
 });
