@@ -15809,16 +15809,19 @@ function get(u, path, token, insecure) {
     const cap = 5e6;
     const deadline = setTimeout(() => req.destroy(Object.assign(new Error("deadline"), { code: "ETIMEDOUT" })), 25e3);
     const req = request({ hostname: u.hostname.replace(/^\[|\]$/g, ""), port: u.port || 443, path: u.pathname.replace(/\/$/, "") + path, method: "GET", timeout: 15e3, rejectUnauthorized: !insecure, headers: { authorization: `Bearer ${token}`, accept: "application/json" } }, (res) => {
-      let text = "";
+      const parts = [];
+      let size = 0;
       res.on("data", (c) => {
-        text += c;
-        if (text.length > cap) req.destroy(Object.assign(new Error("too large"), { code: "ETOOBIG" }));
+        const part = typeof c === "string" ? Buffer.from(c) : c;
+        parts.push(part);
+        size += part.length;
+        if (size > cap) req.destroy(Object.assign(new Error("too large"), { code: "ETOOBIG" }));
       });
       res.on("end", () => {
         clearTimeout(deadline);
         let body = null;
         try {
-          body = JSON.parse(text);
+          body = JSON.parse(Buffer.concat(parts).toString("utf8"));
         } catch {
           body = null;
         }
