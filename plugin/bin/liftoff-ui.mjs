@@ -17284,7 +17284,7 @@ async function startUi(opts) {
     const out = scaffold(root2, assets(), input);
     if (o.refresh && o.refresh.length > 0 && refreshRoot(root2, input, o.refresh)) out.written.push("AGENTS.md");
     if (o.newBrain) {
-      const made = brainInit({ root: root2, write: true });
+      const made = brainInit({ root: root2, overwrite: [], write: true });
       if (made.exitCode !== 0) throw new Error(`the project brain could not be set up: ${JSON.stringify(made.body.errors?.[0]?.message ?? "see liftoff brain-init")}`);
       const body2 = made.body;
       out.written.push(...body2.files.filter((f) => f.action === "created" && !f.path.startsWith(".liftoff/")).map((f) => f.path), ...brainExtras(root2, body2.proposals, out.byHand ??= []));
