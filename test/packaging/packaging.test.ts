@@ -191,7 +191,15 @@ describe("plugin/ is small and clean", () => {
       "skills/liftoff-init/assets/module-agents-md-template.md",
       "skills/liftoff-init/references/stack-commands.md",
       "skills/liftoff-plan/SKILL.md",
+      "skills/liftoff-plan/references/brain.md",
+      "skills/liftoff-plan/references/inside-repository.md",
+      "skills/liftoff-plan/references/lessons.md",
+      "skills/liftoff-plan/references/verify-first.md",
+      "skills/liftoff-plan/references/workspace.md",
       "skills/liftoff-ticket/SKILL.md",
+      "skills/liftoff-ticket/references/inside-repository.md",
+      "skills/liftoff-ticket/references/po-review-modes.md",
+      "skills/liftoff-ticket/references/special-cases.md",
     ]);
   });
 

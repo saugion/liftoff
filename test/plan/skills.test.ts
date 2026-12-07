@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -11,7 +11,11 @@ const ROOT = join(import.meta.dirname, "..", "..");
 const load = (name: string) => {
   const text = readFileSync(join(ROOT, "plugin", "skills", name, "SKILL.md"), "utf8");
   const m = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text)!;
-  return { front: parse(m[1]!) as Record<string, any>, body: m[2]! };
+  // `own` is SKILL.md alone, what every run loads. Plan and Ticket keep the steps of a case that is not the usual one in references/, so their `body` is
+  // SKILL.md plus those files (Build's tests read its references by name, see BUILD_REFERENCES).
+  const dir = join(ROOT, "plugin", "skills", name, "references");
+  const refs = name !== "liftoff-build" && existsSync(dir) ? readdirSync(dir).sort().map((f) => "\n" + readFileSync(join(dir, f), "utf8")).join("") : "";
+  return { front: parse(m[1]!) as Record<string, any>, body: m[2]! + refs, own: m[2]! };
 };
 const skills = { "liftoff-plan": load("liftoff-plan"), "liftoff-build": load("liftoff-build"), "liftoff-ticket": load("liftoff-ticket") };
 // What Build keeps out of SKILL.md and reads only when a practice is on or something leaves the straight path (see "Build loads its optional steps on demand").
@@ -27,8 +31,8 @@ describe.each(Object.entries(skills))("%s is loadable", (name, { front, body }) 
     expect(front.description.toLowerCase()).toContain(name.replace("-", " "));
   });
   it("allowed-tools is the exact CLI rule, the body shows the same prefix and the fallback", () => {
-    // Build also reads its own reference file (the workspace steps): without the rule the host asks, and headless refuses.
-    const own = name === "liftoff-build" ? ", Read(/${CLAUDE_PLUGIN_ROOT}/skills/liftoff-build/references/**)" : "";
+    // Every skill reads its own reference files (the steps for a case that is not the usual one): without the rule the host asks, and headless refuses.
+    const own = `, Read(/\${CLAUDE_PLUGIN_ROOT}/skills/${name}/references/**)`;
     expect(front["allowed-tools"]).toBe(`Bash(node "\${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" *)${own}`);
     expect(body).toContain('node "${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" <command> --root "<abs path>"');
     expect(body).toMatch(/still contains `\$\{`/);
@@ -268,7 +272,7 @@ describe("Lessons capture in Plan and Build", () => {
 });
 
 describe("the practices that add a step: verify-first, clean-review, and the pointer to a page", () => {
-  const read = (n: string) => readFileSync(join(ROOT, "plugin", "skills", n, "SKILL.md"), "utf8").replace(/\s+/g, " ");
+  const read = (n: string) => (n === "liftoff-plan" ? skills[n].body : readFileSync(join(ROOT, "plugin", "skills", n, "SKILL.md"), "utf8")).replace(/\s+/g, " "); // Plan's verify-first step is in a reference
   const agent = readFileSync(join(ROOT, "plugin", "agents", "liftoff-reviewer.md"), "utf8");
   it("Plan names verify-first, the check item shape, the refusal and the numbered criteria", () => {
     for (const x of ["verify-first", "verify AC2: <command> (red first)", "verify repro:", "criterion-unverified", "uncovered", "AC1, AC2", "reading.acceptanceCriteria.items", "never skip it and never invent a command", "handbook-seen --page <id>", "Plan's commands still work", "cannot fail for the right reason"]) expect(read("liftoff-plan"), x).toContain(x);
@@ -320,6 +324,31 @@ describe("Build loads its optional steps on demand", () => {
       const text = buildRef(file);
       for (const c of text.matchAll(/`(check-config|parse-ticket|draft-tickets|plan|validate|render|connect-info|clean-review|lesson-add|lesson-list|brain-source|brain-index|brain-check|handbook-seen)\b/g)) expect(Object.keys(handlers), `${file}: ${c[1]}`).toContain(c[1]);
       expect(text, file).not.toMatch(/jira_(transition_issue|get_transitions|create_issue|update_issue|add_comment)/);
+    }
+  });
+});
+
+describe.each([
+  ["liftoff-plan", 2_300, [["inside-repository.md", "`hint.workspaceRoot`"], ["brain.md", "`parse-ticket` answers a `brain` that is not null"], ["lessons.md", "`brain.lessons` that is not null"], ["workspace.md", "`parse-ticket` answers `workspace`"], ["verify-first.md", 'practices["verify-first"]']]],
+  ["liftoff-ticket", 3_200, [["inside-repository.md", "`hint.workspaceRoot`"], ["po-review-modes.md", 'practices["ticket-po-review"]'], ["special-cases.md", "`jiraType`"]]],
+] as const)("%s loads the steps of a case that is not the usual one on demand", (name, budget, refs) => {
+  const own = skills[name].own.replace(/\s+/g, " ");
+  const words = (t: string) => t.split(/\s+/).filter(Boolean).length;
+  it(`SKILL.md, which every run loads, stays under ${budget.toLocaleString("en-US")} words`, () => {
+    expect(words(skills[name].own)).toBeLessThan(budget);
+  });
+  it.each(refs.map((r) => [...r] as [string, string]))("%s exists, SKILL.md points at it, and the gate that decides when to read it stays in SKILL.md", (file, gate) => {
+    expect(existsSync(join(ROOT, "plugin", "skills", name, "references", file))).toBe(true);
+    expect(own).toContain(`\`references/${file}\` (relative to the directory this SKILL.md was loaded from)`);
+    expect(own).toContain("If it cannot be read, stop, name it and ask");
+    expect(own).toContain(gate);
+  });
+  it("the references name only CLI commands that exist, and none writes to the tracker", () => {
+    const dir = join(ROOT, "plugin", "skills", name, "references");
+    for (const [file] of refs) {
+      const text = readFileSync(join(dir, file), "utf8");
+      for (const c of text.matchAll(/`(check-config|parse-ticket|draft-tickets|connect-info|plan|lesson-add|lesson-list|handbook-seen|pilot-metrics)\b/g)) expect(Object.keys(handlers), `${file}: ${c[1]}`).toContain(c[1]);
+      if (name === "liftoff-plan") expect(text, file).not.toMatch(/jira_(transition_issue|get_transitions|create_issue|update_issue|add_comment)/);
     }
   });
 });

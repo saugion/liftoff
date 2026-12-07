@@ -6,7 +6,7 @@ description: >
   Use when the user says "liftoff ticket", "write a ticket", "create a bug", "file a story", "break down this epic",
   or "create tickets in the stream". Writes to the tracker only after the batch is approved.
 license: Apache-2.0
-allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" *)
+allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" *), Read(/${CLAUDE_PLUGIN_ROOT}/skills/liftoff-ticket/references/**)
 ---
 
 # LiftOff Ticket
@@ -24,10 +24,7 @@ The lead can change how strict this is, in `practices.ticket-po-review` of `lift
 you which one applies (`practices["ticket-po-review"]`, and `practice` in the `draft-tickets` answer):
 
 - **`on`** (the default): everything below, and a batch is created only when `ready` is true.
-- **`nudge`**: ask the same questions, but write the assumptions numbered into the preview and let one yes approve them; the
-  review file is optional (without it `draft-tickets` says `review-skipped`). A review file you do write must be complete.
-- **`off`**: do not ask the why and the out-of-scope questions, do not list assumptions, write no review file; the batch is
-  shown and approved once, as before. Still never invent facts, and still leave what you do not know as `_TBD_`.
+- **`nudge`** and **`off`** (only when `practices["ticket-po-review"]` is `nudge` or `off`; with `on` skip this line): Read `references/po-review-modes.md` (relative to the directory this SKILL.md was loaded from) and follow it. If it cannot be read, stop, name it and ask the person to allow the read; never read it through a shell command or any other way.
 
 You are the instructions; the `liftoff` CLI decides everything deterministic: `connect-info` gives the project's
 issue types, templates and modules, `draft-tickets` checks the batch and returns the exact creation calls. **Create tickets
@@ -58,6 +55,10 @@ Stdout is always **one JSON document**; read it whatever the exit code. Exit 2 o
 something is wrong with the environment: show `message` or stderr and stop. Ask with your structured question tool
 if you have one. Do file work with your **file tools**. Quote every path.
 
+## Special cases
+
+**Only when one of these holds; otherwise skip this section:** the person asks to break down an epic (step 3); the type you draft carries a `jiraType`, a piece of work touches a module of a stream and a module of the team's own project, or the person leaves the choice of the project to you (step 4); you split a piece of work into two tickets, or a created ticket has a `registerInStream` (step 6). Read `references/special-cases.md` (relative to the directory this SKILL.md was loaded from) the first time one holds and follow its section for that case. If it cannot be read, stop, name it and ask the person to allow the read; never read it through a shell command or any other way.
+
 ## 1. Environment, config, connection
 
 Do this whole step first, before you ask the person anything: it can send them to another folder or agent.
@@ -77,13 +78,7 @@ setup is one folder up: that folder is the **config root** (`<config root>`) and
 would work: no further command, no file read. Say to start the agent in `<config root>` and run this skill there, because
 from a repository it gets neither the shared rules nor the Jira server. Nothing else in this skill applies to it.
 
-Claude Code then, in this order:
-- Run `check-config` again with `--root "<config root>"`, branch on that answer, and pass the same `--root` to every CLI call.
-- Run every git command as `git -C "<repo>" ...`.
-- Join every path the CLI names or accepts (`--file`, `--review`, `.liftoff/...`, the root `AGENTS.md`, a module's folder) to the config root, never to the current directory.
-- Jira tools missing: the server is in the config root's setup but is approved folder by folder. Say to restart Claude Code
-  here and approve `liftoff-jira` when asked (after an earlier refusal, run `claude mcp reset-project-choices` here first);
-  if it is not offered, the Connect skill has to be run from `<config root>`. Never approve it yourself.
+**Claude Code then:** Read `references/inside-repository.md` (relative to the directory this SKILL.md was loaded from) and follow it. If it cannot be read, stop, name it and ask the person to allow the read; never read it through a shell command or any other way. It says how to run every command with `--root "<config root>"` and `git -C "<repo>"`, and what to do when the Jira tools are missing.
 
 ## 2. Where
 
@@ -118,21 +113,12 @@ that the ticket will carry a visible `_TBD_` and that the engineer will be asked
   missing, never invent it. The Epic Name field is filled for you with the epic's `summary` (`tracker.epicNameField`); give a short, clear title.
 - **Bug, task, story:** what the person wants, in their words; for a bug the steps, the expected and the actual
   behaviour, the environment, any error text. Ask for what is missing, never fill it with a guess.
-- **Break down an epic:** the epic must be one of the stream's `epics` or one the person names. Call
-  `jira_get_issue` (`fields="*all"`, `expand=renderedFields`), save the JSON to `.liftoff/tmp/<KEY>.json` (make sure
-  `.liftoff/.gitignore` holds `*`), run `parse-ticket` on it and show what the reading map found. Read the root
-  `AGENTS.md` and the `AGENTS.md` of `streams[].module` for the technical shape, ask the person in **one round** for
-  scope gaps, then propose the split as a short list (title, type, one line) and take edits before you draft.
 
 ## 4. Draft
 
 If the type has no `template` in the config, say the lead can teach it with the Connect skill and write plain `h2. Context` and `h2. Acceptance criteria`
 sections, telling the person so. Acceptance criteria are plain bullets or the template's own convention: never tick or cross them
 (`(/)` and `(x)` are check and cross icons in Jira).
-
-A type can carry a `jiraType` (the team's own name for a kind of ticket that Jira only knows as another type, such as `e2e`
-created as a `Task`): put the team's name in `type`; `draft-tickets` creates it as the Jira type and adds the label `liftoff-<name>` itself,
-which is how Plan recognises it later. Never add that label yourself.
 
 For each ticket write the full description from the type's `template` (`tracker.issueTypes[].template` or
 `streams[].issueTypes[].template`): keep its sections, in its order, with the team's checklist and scenario
@@ -152,12 +138,7 @@ ticket to the right project and are not sent to Jira: put the module names in `l
 answers `po` per ticket (`answered`, `missing` or `not-asked`) and warns `po-decision-missing` for a question the type asks
 that has no answer, and `po-text-not-in-description` when the words are not in the description.
 
-Which project a module belongs to: the project of the stream whose `streams[].module` it is, else `tracker.project`; if the
-person leaves the choice to you, apply this and say so. A ticket lives in one project, so a piece of work that touches a
-module of a stream and a module of the team's own project is **two tickets, one per project, and two drafts files** (the
-file names its `project` once) (`draft-tickets` rejects the mix with `module-in-stream` or
-`module-wrong-project`): say so and split it, repeating the shared context in both. In a split, each ticket names the other by its summary and project ("the endpoint is the ticket *<summary>* in BLS"), never with a
-placeholder key. Run `draft-tickets --file` on it. For every ticket with `ok` false, fix `errors` and run again until `allOk` is
+Run `draft-tickets --file` on the drafts file. For every ticket with `ok` false, fix `errors` and run again until `allOk` is
 true; show every `warnings` entry (`template-section-missing` means a section of the team's template is absent:
 add it or say why not). When the template has no section for something the person told you (scope exclusions, for
 example), put it in the section that fits best (usually the first, "Context") and say so **before** you draft; never
@@ -209,9 +190,6 @@ retry of a creation, check that the ticket does not exist yet (`jira_search` in 
 summary, `jira_get_issue` on the next expected key), so a ticket is never created twice. If a call is cut off by the shell with
 no message (a very long argument), put `call.args` unchanged in a file and pass the file the way your environment allows; never
 trim the description to make it fit.
-If you split a piece of work, once both exist offer to put each ticket's key in the other's description with
-`jira_update_issue` (you created both, so this is allowed; show the two new descriptions and apply only on the person's yes). Report every key and its URL (`tracker.url`/browse/KEY). For a ticket whose `registerInStream` is a stream id (an epic
-created in a stream), say that the stream's `epics` list in `liftoff.yaml` does not have its key yet, show the diff
-that adds it, and apply it only if the person approves; the file is committed and shared, so tell them to commit it
-or hand it to the lead. Never edit the config silently. Never merge, transition or comment on the created tickets
+
+Report every key and its URL (`tracker.url`/browse/KEY). Never merge, transition or comment on the created tickets
 here.

@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const dir = (name: string) => join(__dirname, "..", "..", "plugin", "skills", `liftoff-${name}`);
-// Build keeps the steps for a repository of a workspace in a reference, read only then (the gate itself stays in SKILL.md).
-const onDemand: Record<string, string[]> = { build: ["inside-repository.md"] };
+// Every skill keeps the steps for a repository of a workspace in a reference, read only then (the gate itself stays in SKILL.md).
+const onDemand: Record<string, string[]> = { build: ["inside-repository.md"], plan: ["inside-repository.md", "workspace.md"], ticket: ["inside-repository.md"] };
 const skill = (name: string) => [readFileSync(join(dir(name), "SKILL.md"), "utf8"), ...(onDemand[name] ?? []).map((f) => readFileSync(join(dir(name), "references", f), "utf8"))].join("\n").replace(/\s+/g, " ");
 const has = (name: string, ...phrases: string[]) => {
   for (const p of phrases) expect(skill(name), `${name}: ${p}`).toContain(p);
