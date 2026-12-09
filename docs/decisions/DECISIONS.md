@@ -1,6 +1,6 @@
 # Decisions taken in autopilot
 
-Every decision the agent took on its own while building LiftOff, from 0.2 (2026-11-08) to 0.9.0, for the product owner to review.
+Every decision the agent took on its own while building LiftOff, from 0.2 (2026-11-08) to 0.10.0, for the product owner to review.
 The sections run in the order they were built; the oldest ones (Connect, Plan and Build, Ticket flow) are read with the "Later changes" note below.
 Each is reversible; the commit that carries it is in the git history. Numbers are per section and are cited as
 "Connect 5", "Plan and Build 17", "Ticket flow 12".
