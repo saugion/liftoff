@@ -133,7 +133,7 @@ claude plugin install liftoff@liftoff
 A project set up with LiftOff 0.7.0 or older names a tag in its `.claude/settings.json`
 (`extraKnownMarketplaces.liftoff.source.ref`): change it to `stable` there.
 
-To stay on one release instead, use its tag (`saugion/liftoff#v0.9.0`) and move it by hand. `v0.6.0` was the first
+To stay on one release instead, use its tag (`saugion/liftoff#v0.10.0`) and move it by hand. `v0.6.0` was the first
 release with the setup guide; `v0.5.0` was never tagged and its content shipped in `v0.6.0`. Earlier tags (up to
 `v0.4.0`) open Init's chat interview instead of the guide. `v0.6.0` can overwrite a settings file that has comments in
 it: do not stay on it.
@@ -466,6 +466,9 @@ brain"), each change shown as a diff.
 ## Status and limits
 
 **Built:** Init, Connect, Ticket, Plan, Build and Brain, and the optional extras above.
+
+**New in `v0.10.0`:** Linux and Windows are supported; the Jira token goes in `LIFTOFF_JIRA_TOKEN` there (see
+[`CHANGELOG.md`](CHANGELOG.md), "0.10.0").
 
 **New in `v0.9.0`:** Build works in [a folder holding several repositories](#a-folder-holding-several-repositories):
 the same branch in each repository the plan changes, one commit per section there, one merge request per repository,

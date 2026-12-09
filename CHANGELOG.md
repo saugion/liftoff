@@ -3,6 +3,32 @@
 Releases 0.1 to 0.3 are described by their tags (`v0.1.0`, `v0.3.0`) and by `docs/decisions/DECISIONS.md`.
 `0.5.0` was never tagged: its content (below) ships in `0.6.0`.
 
+## 0.10.0
+
+LiftOff now runs on Linux and Windows, and the Build, Plan and Ticket skills load less text per run.
+
+- The Jira token can be given with `LIFTOFF_JIRA_TOKEN` where there is no keychain (only macOS has one). The launcher
+  and `connect-info` stop pointing at a keychain or `brew` off macOS: `credential.keychain` is `null` there, and the
+  uv and glab install hints are web addresses. The Connect skill offers only the variable, and the control panel shows
+  a note with the instruction instead of a token field. Jira Data Center only; a secret store for Linux and Windows is
+  not part of this release.
+- Fix: the control panel decoded a Jira answer chunk by chunk, so a character split across two chunks (project or ticket
+  names with `ü`, `à`, `日`) came out as a replacement character. The bytes are now decoded once, and the size cap counts
+  bytes.
+- Fix: a Bug's acceptance criteria are written into the field its reading map names, so Plan reads them back (no more
+  `no-acceptance-criteria` for a Bug created by Ticket).
+- Ticket: a criterion inferred from steps or scenarios the person gave is an assumption; modules are set only when the
+  person named one, or when `connect-info` lists exactly one and the work is code. The nudge writes no review file, and
+  the wording of assumptions and of `jiraType` questions is tighter.
+- Build, Plan and Ticket: the steps of cases most runs never meet (verify-first, lessons, clean-review, brain ingest,
+  workspace entry, off-path cases, epic breakdown, PO review modes) moved word for word into `references/` files, read
+  only when their gate holds. Build's `SKILL.md` goes from about 4,500 to about 2,750 words, Plan's from 2,864 to 2,032,
+  Ticket's from 3,284 to about 2,960. The Build dry-run now says that a checks-only section makes no commit.
+- The release check moves `stable` to the tag by itself once it is green (fast-forward only).
+- Biome checks formatting and floating promises in CI (`npm run lint`, `npm run format`); the panel's setup logic moved
+  out of `ui/server.ts` into `ui/setup.ts`. No behaviour change.
+- Actions are pinned by SHA, Dependabot runs weekly, and `SECURITY.md` and `CONTRIBUTING.md` were added.
+
 ## 0.9.0
 
 Build now works in a folder holding several repositories. A monorepo behaves as before.

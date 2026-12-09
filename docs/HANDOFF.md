@@ -1,10 +1,10 @@
 # LiftOff: handoff
 
-Repo: https://github.com/saugion/liftoff · Last update: 2026-12-07 · Current version: **`0.9.0`** (released: build from a clean install, tests, tag, push `main` then the tag; teams follow the `stable` branch, which the release check moves to the tag once it is green). What each release changed: `CHANGELOG.md`.
+Repo: https://github.com/saugion/liftoff · Last update: 2026-12-09 · Current version: **`0.10.0`** (released: build from a clean install, tests, tag, push `main` then the tag; teams follow the `stable` branch, which the release check moves to the tag once it is green). What each release changed: `CHANGELOG.md`.
 
 ## Where we are
 
-Built: **Init (the guided setup and the control panel), Connect, Ticket flow (with epics), work streams, Plan, Build, Brain** (wiki, lessons, handbook), the `build.git` team option, and **folders holding several repositories** (setup, planning and building, from 0.8 and 0.9). Everything is covered by more than 2,000 automated tests (2,292 passed and 17 skipped at the last run on Node 22; the skips depend on the machine: shells, `chmod`, Node 24), including end-to-end runs (`test/e2e/`) against a fake Jira, a fake `glab` and a real git remote. **Nothing has run against a real Jira Data Center, a real GitLab or a real team.** The pilot was pinned to `v0.3.0`: everything from 0.4 to 0.9 (brain, lessons, handbook, the guide and panel, workspaces) has not been piloted.
+Built: **Init (the guided setup and the control panel), Connect, Ticket flow (with epics), work streams, Plan, Build, Brain** (wiki, lessons, handbook), the `build.git` team option, and **folders holding several repositories** (setup, planning and building, from 0.8 and 0.9). Everything is covered by more than 2,000 automated tests (2,292 passed and 17 skipped at the last run on Node 22; the skips depend on the machine: shells, `chmod`, Node 24), including end-to-end runs (`test/e2e/`) against a fake Jira, a fake `glab` and a real git remote. **Nothing has run against a real Jira Data Center, a real GitLab or a real team.** The pilot was pinned to `v0.3.0`: everything from 0.4 to 0.10 (brain, lessons, handbook, the guide and panel, workspaces) has not been piloted.
 
 | Piece | Where |
 |---|---|
@@ -18,6 +18,7 @@ Built: **Init (the guided setup and the control panel), Connect, Ticket flow (wi
 
 ## Releases, in one line each
 
+- **0.10.0**: Linux and Windows (token in `LIFTOFF_JIRA_TOKEN`), the Build, Plan and Ticket skills read their rare cases from `references/` only when needed, `stable` moves by itself after the release check, Biome in CI.
 - **0.9.0**: Build works in a folder of several repositories (same branch in each, one commit per section, one merge request per repository, resume from git).
 - **0.8.0**: a folder of several repositories can be set up, shared and planned in (`workspace.exclude`, `Repository:` line in plans).
 - **0.7.x**: the control panel sets a project up like the guide; installs follow the `stable` branch; setup page offered by itself when a setup has gaps.
