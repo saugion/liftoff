@@ -15939,7 +15939,7 @@ function renderAgentFiles(config, opts) {
 }
 
 // package.json
-var package_default = { version: "0.9.0" };
+var package_default = { version: "0.10.0" };
 
 // src/cli/version.ts
 var INSTALLED_VERSION = package_default.version;
