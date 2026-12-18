@@ -3,6 +3,15 @@
 Releases 0.1 to 0.3 are described by their tags (`v0.1.0`, `v0.3.0`) and by `docs/decisions/DECISIONS.md`.
 `0.5.0` was never tagged: its content (below) ships in `0.6.0`.
 
+## 0.10.1
+
+LiftOff now requires Node 22.24 or newer, for the December 2026 Node security releases.
+
+- `engines`, the skills' `node --version` check, the README, CONTRIBUTING and the fake Jira image
+  (`node:22.24-bookworm-slim`) all name 22.24 as the minimum, where 0.10.0 said 22.12. A Node 22 or 24 older than the
+  December releases misses those fixes: update it on every machine and server that runs LiftOff.
+- `0.10.0` was never tagged: its content (below) ships in `0.10.1`.
+
 ## 0.10.0
 
 LiftOff now runs on Linux and Windows, and the Build, Plan and Ticket skills load less text per run.
