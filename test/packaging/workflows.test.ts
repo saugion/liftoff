@@ -36,9 +36,9 @@ describe("ci.yml", () => {
     expect(wf.on.push.branches).toEqual(["main"]);
   });
 
-  it("tests on Node 22 and 24, on Linux (the authority for the byte-identical artifact)", () => {
+  it("tests on Node 24 and 26, on Linux (the authority for the byte-identical artifact)", () => {
     expect(wf.jobs.test["runs-on"]).toBe("ubuntu-latest");
-    expect(wf.jobs.test.strategy.matrix.node).toEqual(["22", "24"]);
+    expect(wf.jobs.test.strategy.matrix.node).toEqual(["24", "26"]);
     expect(steps(wf, "test").find((s) => s.uses?.startsWith("actions/setup-node"))!.with["node-version"]).toBe("${{ matrix.node }}");
   });
 

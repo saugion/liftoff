@@ -19,7 +19,7 @@ fi
 
 command -v docker >/dev/null || { echo "Docker is not installed." >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker is not running: start it and run this again." >&2; exit 1; }
-command -v node >/dev/null || { echo "Node 22.24 or newer is needed." >&2; exit 1; }
+command -v node >/dev/null || { echo "Node 24.24 or newer is needed." >&2; exit 1; }
 command -v git >/dev/null || { echo "git is needed." >&2; exit 1; }
 
 echo "1/5 Building the plugin..."
