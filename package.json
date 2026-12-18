@@ -11,7 +11,7 @@
     "liftoff-ui": "dist/liftoff-ui.mjs"
   },
   "engines": {
-    "node": ">=22.24"
+    "node": ">=24.24"
   },
   "scripts": {
     "build": "npm run typecheck && node scripts/build.mjs",

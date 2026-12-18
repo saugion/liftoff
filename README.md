@@ -65,7 +65,7 @@ A team builds a web app, with tickets in Jira and code in GitLab. The setup is a
 
 ## Try it with a fake Jira
 
-The quickest way to see everything, with no real Jira, GitLab or token. You need macOS or Linux, Docker (running), Node 22.24
+The quickest way to see everything, with no real Jira, GitLab or token. You need macOS or Linux, Docker (running), Node 24.24
 or newer, git and Claude Code. From a clone of this repo:
 
 ```bash
@@ -92,7 +92,7 @@ Stop the fake Jira with `scripts/fake-setup.sh --down`. The full walk-through, a
 ### Requirements
 
 - macOS, Linux or Windows. On macOS the Jira token is kept in the Keychain; on Linux and Windows you give it through the `LIFTOFF_JIRA_TOKEN` environment variable (see "The Jira token" below). Jira Data Center only; Jira Cloud is not supported.
-- Node 22.24 or newer, and git.
+- Node 24.24 or newer, and git.
 - Claude Code, or GitHub Copilot in VS Code, IntelliJ or on the command line.
 - Jira Server or Data Center (not Jira Cloud) and a personal access token. GitLab, for merge requests.
 - The Connect skill installs `uv` (it runs the Jira connection) and `glab` (the GitLab command-line tool) with
