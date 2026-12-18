@@ -63,7 +63,7 @@ if you have one. Do file work with your **file tools**. Quote every path.
 
 Do this whole step first, before you ask the person anything: it can send them to another folder or agent.
 
-Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.12 or newer. Run `check-config`: stop on
+Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.24 or newer. Run `check-config`: stop on
 `plugin-outdated`, `config-missing` (except the case below), `config-invalid` (as in the other skills); `not-applied` and `required-changed`
 say to run the Init skill, but go on. Run `connect-info`: with `tracker` null, say to run the Connect skill and
 stop. If the Jira tools are not available in this session, say to run the Connect skill (and, in Claude Code, to
