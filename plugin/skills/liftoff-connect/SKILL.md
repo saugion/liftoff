@@ -50,7 +50,7 @@ otherwise ask in chat. Show diffs as fenced `diff` blocks. Do file work with you
 
 ## 0. Environment and root
 
-Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.12 or
+Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.24 or
 newer, else stop with a clear message.
 
 ## 1. Read the connectors, and route on the state

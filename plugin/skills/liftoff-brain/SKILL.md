@@ -64,7 +64,7 @@ tools**, not `cp` or `mkdir`. Quote every path.
 
 ## 1. Environment, root, config
 
-Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.12 or
+Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.24 or
 newer. Run `check-config` and branch on `status` and every `reasons[].code`:
 
 | Result | What you do |

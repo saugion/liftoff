@@ -11,7 +11,7 @@ npm test        # unit and end-to-end tests (about 3 minutes)
 npm run lint    # Biome: formatting and no floating promises (`npm run format` fixes the formatting)
 ```
 
-Node 22.12 or newer, and git. CI runs Node 22 and 24.
+Node 22.24 or newer, and git. CI runs Node 22 and 24 (the latest patch of each). Use 22.24 or newer: earlier 22.x releases have known security fixes missing.
 
 ## The committed `plugin/` is generated
 

@@ -58,7 +58,7 @@ runs PowerShell).
 1. Root = `git rev-parse --show-toplevel`. If that fails (no repo, or no `git`), use the current directory, remember
    there is no repo, and offer `git init` in the summary (never force it). **Not when folders directly below hold a `.git` of their own:** a plain
    `git init` is wrong there; the setup page offers a configuration repository for that. Use the root as `--root` for every call.
-2. `node --version` must be 22.12 or newer. If `node` is missing or older, stop with a clear message: the CLI would
+2. `node --version` must be 22.24 or newer. If `node` is missing or older, stop with a clear message: the CLI would
    fail to start and print nothing.
 
 ## 0b. A symlinked AGENTS.md (before anything is written)
@@ -96,7 +96,7 @@ does, with the same templates, and shows the person every file before it is save
 
 1. Start it in the background (your host's way of running a command without waiting for it):
    `node "${CLAUDE_PLUGIN_ROOT}/bin/liftoff-ui.mjs" --root "<root>"`. Read its first lines: `Open: <address>`.
-   Node older than 22.12, or no `Open:` line: show the error and stop.
+   Node older than 22.24, or no `Open:` line: show the error and stop.
 2. Tell the user, in two sentences: open that address in the browser (it works only on this computer, for this
    session); it takes about ten minutes; a first-time setup asks about the project, Jira and the ticket templates, and
    a second person (the technical lead) finishes the technical part later. If `setup: po` is already in the file, say

@@ -5,7 +5,7 @@ with a few tickets (PROJ-123..126, an epic STR-1). It starts with **no repo and 
 project, run Init and Connect yourself. Nothing leaves your machine. It is the fake the end-to-end tests use; behaving
 well here is **not** proof against a real Jira.
 
-Requirements: Docker, Node 22.12+, Claude Code. Run from a clone of this repo (`<repo>` below).
+Requirements: Docker, Node 22.24+, Claude Code. Run from a clone of this repo (`<repo>` below).
 
 ## Set it all up with one script
 

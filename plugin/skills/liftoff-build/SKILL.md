@@ -70,7 +70,7 @@ In both modes the merge request and the ticket's status are the engineer's.
 
 ## 1. Environment, root, config, clean tree
 
-Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.12 or newer. Run `check-config`: stop on
+Root = `git rev-parse --show-toplevel`; if that fails, the current directory. `node --version` must be 22.24 or newer. Run `check-config`: stop on
 `plugin-outdated`, `config-missing` (except the case just below), `config-invalid` (as in the other skills); `not-applied` and `required-changed`
 say to run the Init skill, but go on even when the overall `status` reads `blocked` because of them: tell the engineer once, never insist or
 run Init yourself (`optional-changed`: mention it once and go on), and read the rules (`build.git` included) from what `parse-ticket` returns now.
