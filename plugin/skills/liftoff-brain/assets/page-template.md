@@ -3,6 +3,7 @@ title: Password reset by email
 type: learning
 updated: 2026-11-19
 summary: Reset links expire after 30 minutes.
+tags: [auth, password-reset]
 sources: [raw/docs/example-00000000.md]
 ---
 # Password reset by email

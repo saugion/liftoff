@@ -52,6 +52,14 @@ describe("buildIndex", () => {
     );
   });
 
+  it("a page with tags shows them after the module, and a page without shows none", () => {
+    const text = page("M", "topic").replace("sources:", "module: api\ntags: [auth, reset-flow]\nsources:");
+    expect(buildIndex([{ path: "topics/m.md", text }]).content).toContain(
+      "- [M](wiki/topics/m.md) - About M. (updated 2026-11-19; module api; tags auth, reset-flow)",
+    );
+    expect(buildIndex([{ path: "topics/n.md", text: page("N", "topic") }]).content).not.toContain("tags");
+  });
+
   it("a page with a module shows it in its row", () => {
     const text = page("M", "topic").replace("sources:", "module: api\nsources:");
     expect(buildIndex([{ path: "topics/m.md", text }]).content).toContain("- [M](wiki/topics/m.md) - About M. (updated 2026-11-19; module api)");

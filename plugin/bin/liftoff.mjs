@@ -15933,7 +15933,9 @@ import { join as join12, posix as posix3 } from "node:path";
 // src/brain/page.ts
 var import_yaml2 = __toESM(require_dist(), 1);
 var PAGE_TYPES = ["module", "decision", "learning", "topic"];
-var KEYS = ["title", "type", "updated", "summary", "sources", "module"];
+var KEYS = ["title", "type", "updated", "summary", "sources", "module", "tags"];
+var MAX_TAGS = 8;
+var TAG = /^[a-z0-9][a-z0-9-]{0,39}$/;
 var normalize2 = (s) => s.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\s+/g, " ").trim();
 var oneLine = (v, max) => typeof v === "string" && v.trim().length > 0 && v.length <= max && !/[\r\n]/.test(v);
 var realDate = (v) => {
@@ -15953,6 +15955,12 @@ function frontErrors(raw) {
   if (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== ""))
     errors.push("sources must be a non-empty list of paths");
   if (f.module !== void 0 && !oneLine(f.module, 120)) errors.push("module must be a module id");
+  if (f.tags !== void 0) {
+    if (!Array.isArray(f.tags) || !f.tags.every((s) => typeof s === "string" && TAG.test(s)))
+      errors.push("tags must be a list of lowercase slugs (letters, digits and hyphens, up to 40 characters)");
+    else if (f.tags.length > MAX_TAGS) errors.push(`tags must have at most ${MAX_TAGS} entries`);
+    else if (new Set(f.tags).size !== f.tags.length) errors.push("tags must not repeat");
+  }
   return errors;
 }
 var withoutCodeSpans = (line) => line.replace(/(`+)[^`]*?\1/g, (m) => " ".repeat(m.length));
@@ -16038,14 +16046,17 @@ function buildIndex(pages) {
         type: r.front.type,
         summary: r.front.summary,
         updated: r.front.updated,
-        ...r.front.module && { module: r.front.module }
+        ...r.front.module && { module: r.front.module },
+        ...r.front.tags && r.front.tags.length > 0 && { tags: r.front.tags }
       });
     else skipped.push({ path: p.path, errors: r.errors });
   }
   parsed.sort((a, b) => byCodeUnit(a.title.toLowerCase(), b.title.toLowerCase()) || byCodeUnit(a.title, b.title) || byCodeUnit(a.path, b.path));
   skipped.sort((a, b) => byCodeUnit(a.path, b.path));
   const sections = PAGE_TYPES.flatMap((type) => {
-    const rows = parsed.filter((p) => p.type === type).map((p) => `- [${escapeLabel(p.title)}](wiki/${p.path}) - ${p.summary} (updated ${p.updated}${p.module ? `; module ${p.module}` : ""})`);
+    const rows = parsed.filter((p) => p.type === type).map(
+      (p) => `- [${escapeLabel(p.title)}](wiki/${p.path}) - ${p.summary} (updated ${p.updated}${p.module ? `; module ${p.module}` : ""}${p.tags ? `; tags ${p.tags.join(", ")}` : ""})`
+    );
     return rows.length === 0 ? [] : [`## ${HEADINGS[type]}
 
 ${rows.join("\n")}
