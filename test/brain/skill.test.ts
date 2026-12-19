@@ -33,14 +33,16 @@ describe("the liftoff-brain skill is loadable", () => {
     const named = new Set(
       [
         ...body.matchAll(
-          /`(check-config|validate|brain-(?:init|index|source|check)|lesson-(?:list|add|promote|metrics)|handbook-(?:init|status|update|retire)|pilot-metrics)\b/g,
+          /`(check-config|validate|brain-(?:init|index|source|check|search|get)|lesson-(?:list|add|promote|metrics)|handbook-(?:init|status|update|retire)|pilot-metrics)\b/g,
         ),
       ].map((x) => x[1]!),
     );
     expect([...named].sort()).toEqual([
       "brain-check",
+      "brain-get",
       "brain-index",
       "brain-init",
+      "brain-search",
       "brain-source",
       "check-config",
       "handbook-init",

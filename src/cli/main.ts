@@ -5,6 +5,7 @@ import { render } from "./apply.js";
 import { checkConfigCommand } from "./check.js";
 import { brainCheck } from "./brain-check.js";
 import { brainIndex } from "./brain-index.js";
+import { brainGet, brainSearch } from "./brain-search.js";
 import { brainSource } from "./brain-source.js";
 import { lessonAdd } from "./lesson-add.js";
 import { lessonList } from "./lesson-list.js";
@@ -24,7 +25,7 @@ import { validate } from "./validate.js";
 export type { CliError, Context, ErrorCode, Handler, Outcome, RunResult } from "./types.js";
 
 export const USAGE =
-  "liftoff <validate|check-config|render|connect-info|parse-ticket|plan|draft-tickets|brain-init|brain-index|brain-source|brain-check|lesson-add|lesson-list|lesson-promote|lesson-metrics|pilot-metrics|handbook-init|handbook-status|handbook-update|handbook-retire|handbook-seen|clean-review> [--kind <ticket|plan|mr|doc|lesson>] [--root <abs-dir>] [--overwrite <path>]... [--file <ticket.json>] [--review <review.json>] [--key <KEY>] [--page <id>] [--reason <text>] [--approve] [--write] [--hook] | --help";
+  "liftoff <validate|check-config|render|connect-info|parse-ticket|plan|draft-tickets|brain-init|brain-index|brain-source|brain-check|brain-search|brain-get|lesson-add|lesson-list|lesson-promote|lesson-metrics|pilot-metrics|handbook-init|handbook-status|handbook-update|handbook-retire|handbook-seen|clean-review> [--kind <ticket|plan|mr|doc|lesson>] [--root <abs-dir>] [--overwrite <path>]... [--file <ticket.json>] [--review <review.json>] [--key <KEY>] [--page <id>] [--reason <text>] [--approve] [--write] [--hook] [--q <text>] [--scope <shared|wiki|handbook|personal>] [--tag <tag>] [--type <type>] [--limit <n>] [--path <page>] | --help";
 
 // The registry of commands: a name is valid only if it is a key here.
 export const handlers: Record<string, Handler> = {
@@ -39,6 +40,8 @@ export const handlers: Record<string, Handler> = {
   "brain-index": brainIndex,
   "brain-source": brainSource,
   "brain-check": brainCheck,
+  "brain-search": brainSearch,
+  "brain-get": brainGet,
   "lesson-add": lessonAdd,
   "lesson-list": lessonList,
   "lesson-promote": lessonPromote,
@@ -93,6 +96,12 @@ export function run(argv: string[], cwd: string, table: Record<string, Handler> 
           write: { type: "boolean" },
           hook: { type: "boolean" },
           kind: { type: "string" },
+          q: { type: "string" },
+          scope: { type: "string" },
+          tag: { type: "string" },
+          type: { type: "string" },
+          limit: { type: "string" },
+          path: { type: "string" },
           help: { type: "boolean" },
         },
       });
@@ -115,6 +124,10 @@ export function run(argv: string[], cwd: string, table: Record<string, Handler> 
     }
     if (values.hook && command !== "brain-index") {
       return usageError(root, "--hook is only valid for brain-index");
+    }
+    const searchOpts = [values.q, values.scope, values.tag, values.type, values.limit, values.path];
+    if (searchOpts.some((v) => v !== undefined) && command !== "brain-search" && command !== "brain-get") {
+      return usageError(root, "--q, --scope, --tag, --type, --limit and --path are only valid for brain-search and brain-get");
     }
     if (values.review && command !== "draft-tickets") {
       return usageError(root, "--review is only valid for draft-tickets");
@@ -145,6 +158,12 @@ export function run(argv: string[], cwd: string, table: Record<string, Handler> 
       write: values.write,
       hook: values.hook,
       kind: values.kind,
+      query: values.q,
+      scope: values.scope,
+      tag: values.tag,
+      type: values.type,
+      limit: values.limit,
+      path: values.path,
     });
     return json(root, outcome.exitCode, outcome.body);
   } catch (e) {
