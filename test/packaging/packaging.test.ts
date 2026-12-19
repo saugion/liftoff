@@ -167,6 +167,7 @@ describe("plugin/ is small and clean", () => {
       "skills/liftoff-brain/references/handbook.md",
       "skills/liftoff-brain/references/ingest.md",
       "skills/liftoff-brain/references/lessons.md",
+      "skills/liftoff-brain/references/lint.md",
       "skills/liftoff-build/SKILL.md",
       "skills/liftoff-build/references/brain-ingest.md",
       "skills/liftoff-build/references/clean-review.md",
