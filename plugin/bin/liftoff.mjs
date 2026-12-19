@@ -14526,6 +14526,8 @@ function normalize(raw) {
         hotMaxLines: raw.brain.hotMaxLines ?? 15,
         // Only when written, so a brain without it keeps the hash it had before; the default lives in brain-check.
         ...raw.brain.staleAfterDays !== void 0 && { staleAfterDays: raw.brain.staleAfterDays },
+        // Same for the page size: the default lives in brain-check.
+        ...raw.brain.pageMaxWords !== void 0 && { pageMaxWords: raw.brain.pageMaxWords },
         afterBuild: raw.brain.afterBuild ?? "propose",
         required: raw.brain.required ?? false,
         // Only when present, so a brain without lessons keeps the hash it had before lessons existed.
@@ -15119,6 +15121,11 @@ var liftoff_schema_default = {
           type: "integer",
           minimum: 0,
           maximum: 3650
+        },
+        pageMaxWords: {
+          type: "integer",
+          minimum: 0,
+          maximum: 2e4
         },
         afterBuild: {
           enum: [
@@ -17219,7 +17226,7 @@ var safeDecode2 = (s) => {
 };
 var read = (abs) => readFileSync8(abs, "utf8");
 var nonEmpty = (text) => text.split(/\r?\n/).filter((l) => l.trim() !== "").length;
-function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, stale, lessons, handbook }) {
+function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, stale, pageMaxWords = 1300, lessons, handbook }) {
   const findings = [];
   const add = (level, code, file, message, line) => findings.push({ code, level, file, message, ...line !== void 0 && { line } });
   const err = (code, file, message, line) => add("error", code, file, message, line);
@@ -17319,6 +17326,13 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, stale, lessons, h
           `not updated for ${age} days (brain.staleAfterDays ${stale.afterDays}): still true? Update it from a source, or supersede it`,
           1
         );
+    }
+  if (pageMaxWords > 0)
+    for (const p of pages) {
+      if (p.title === void 0) continue;
+      const end = p.text.replace(/\r\n?/g, "\n").indexOf("\n---", 4);
+      const words = p.text.slice(end < 0 ? 0 : end + 4).split(/\s+/).filter(Boolean).length;
+      if (words > pageMaxWords) warn("page-too-long", p.path, `${words} words, more than brain.pageMaxWords ${pageMaxWords}: split it, one page per idea`, 1);
     }
   const cited = /* @__PURE__ */ new Set();
   const bySource = {};
@@ -17895,6 +17909,7 @@ var brainCheck = ({ root }) => {
     paths: brainPaths(brain.dir),
     hotMaxLines: brain.hotMaxLines,
     stale: { afterDays: brain.staleAfterDays ?? 180, today: today() },
+    pageMaxWords: brain.pageMaxWords ?? 1300,
     moduleIds: (modules?.items ?? []).map((m) => m.id),
     ...brain.lessons && {
       lessons: {

@@ -145,6 +145,18 @@ describe("brain-check structure", () => {
     expect(exitCode).toBe(0);
   });
 
+  it("page-too-long: more body words than brain.pageMaxWords warns, front matter is not counted, 0 turns it off", () => {
+    const { dir } = healthy();
+    expect(codes(check(dir).body.warnings)).not.toContain("page-too-long");
+    const cfg = readFileSync(join(dir, "liftoff.yaml"), "utf8");
+    put(dir, "liftoff.yaml", cfg.replace("brain: { hotMaxLines: 8", "brain: { hotMaxLines: 8, pageMaxWords: 12"));
+    const hits = check(dir).body.warnings.filter((w: any) => w.code === "page-too-long");
+    expect(hits.map((h: any) => h.file).sort()).toEqual(["brain/wiki/learnings/other.md", "brain/wiki/learnings/reset.md"]);
+    expect(hits[0].message).toMatch(/^\d+ words, more than brain.pageMaxWords 12/);
+    put(dir, "liftoff.yaml", cfg.replace("brain: { hotMaxLines: 8", "brain: { hotMaxLines: 8, pageMaxWords: 0"));
+    expect(codes(check(dir).body.warnings)).not.toContain("page-too-long");
+  });
+
   it("the raw-unreferenced mutation really leaves an uncited raw file", () => {
     const { dir } = healthy();
     put(dir, "spare.md", "spare text\n");

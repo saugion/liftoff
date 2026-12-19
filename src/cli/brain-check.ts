@@ -19,6 +19,7 @@ export const brainCheck: Handler = ({ root }) => {
     paths: brainPaths(brain.dir),
     hotMaxLines: brain.hotMaxLines,
     stale: { afterDays: brain.staleAfterDays ?? 180, today: today() },
+    pageMaxWords: brain.pageMaxWords ?? 1300,
     moduleIds: (modules?.items ?? []).map((m) => m.id),
     ...(brain.lessons && {
       lessons: {
