@@ -23,7 +23,7 @@ export type PlanErrorCode =
   | "clean-review-invalid";
 
 // Codes of the brain commands.
-export type BrainErrorCode = "no-brain" | "brain-invalid" | "source-invalid" | "source-secret";
+export type BrainErrorCode = "no-brain" | "brain-invalid" | "source-invalid" | "source-secret" | "search-invalid" | "page-not-found";
 
 // Codes of the lessons commands.
 export type LessonErrorCode =
@@ -62,6 +62,12 @@ export interface Context {
   kind?: string; // brain-source
   write?: boolean; // brain-init, brain-index, brain-source
   hook?: boolean; // brain-index: run as a hook, never fail
+  query?: string; // brain-search --q
+  scope?: string; // brain-search --scope
+  tag?: string; // brain-search --tag
+  type?: string; // brain-search --type
+  limit?: string; // brain-search --limit
+  path?: string; // brain-get --path
 }
 
 // What a command handler returns; `run` adds `root` and serializes it.

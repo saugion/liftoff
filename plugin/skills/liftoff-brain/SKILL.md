@@ -46,7 +46,7 @@ The CLI is `bin/liftoff.mjs` at the root of the plugin, shared with the other Li
 from the directory this SKILL.md was loaded from (the CLI is `../../bin/liftoff.mjs` from there).**
 
 Commands used here: `check-config`, `validate`, `brain-init [--write]`, `brain-index [--write]`,
-`brain-source --kind <ticket|plan|mr|doc|lesson> --file <path> [--write]`, `brain-check`; for Lessons (step 8): `lesson-list`,
+`brain-source --kind <ticket|plan|mr|doc|lesson> --file <path> [--write]`, `brain-check`, `brain-search --q <text>`, `brain-get --path <page>`; for Lessons (step 8): `lesson-list`,
 `lesson-add [--write]`, `lesson-promote [--write]`, `lesson-metrics`; for the handbook (step 9): `handbook-init [--page <id>] [--write]`, `handbook-status [--page <id>]`, `handbook-update --page <id> [--write]`, `handbook-retire --page <id> --reason <text> [--write]`; for the pilot counters, `pilot-metrics`. Without `--write` a command only
 plans and writes nothing. Stdout is always **one JSON document**; read it whatever the exit code. Exit 2 or stdout
 that is not JSON means something is wrong with the environment: show `message` or stderr and stop.
@@ -56,6 +56,8 @@ that is not JSON means something is wrong with the environment: show `message` o
 | `no-brain` | The lead has not enabled the brain (a `brain: {}` section counts as enabled, with every default). If the user says they are the lead, offer step 2 (Setup); otherwise say "ask the lead". Stop. |
 | `brain-invalid` | Show `message` and `file`. A missing folder: run `brain-init`. A symlink: ask the user to replace it with a real folder. Stop. |
 | `source-invalid` | Show `message`; fix the input (a different file, a `--key`) and run again. Never work around it by writing into `raw/`. |
+| `search-invalid` | Show `message`; correct the option (`--q` is required, `--scope` is `shared`, `wiki`, `handbook` or `personal`, `--limit` is 1 to 20). |
+| `page-not-found` | `brain-get` serves only pages of the wiki, the handbook and the personal layer. Use a `path` that `brain-search` returned. |
 | `source-secret` | The text looks like a credential. Nothing was written. Tell the user to remove it from the source first; the check is an accident guard, not a guarantee. |
 | `plugin-outdated`, `config-missing`, `config-invalid` | Same as step 1. |
 
@@ -151,6 +153,12 @@ source exactly, **never by editing the source**. This skill never pushes.
 
 1. Read in order: `paths.personalHot` (if it exists), `paths.hot`, `paths.index`. Open only the pages the question
    needs. Do not use the wiki for questions that are not about this project.
+   **When the index is long** (more than about 40 rows) or the question does not match a title, run
+   `brain-search --q "<the question's key words>"` first: it ranks pages by BM25 (`--limit`, `--type`, `--tag`; `--scope
+   personal` for your own notes, never mixed into the shared answer) and returns `path`, `title`, `summary` and a
+   `snippet`. Open the best pages with `brain-get --path <path>`, or with your file tools. A hit is a candidate, not an
+   answer: the page's quotes still carry the facts. No hits means the wiki does not say; try other words once, then say so.
+   Without the CLI, `rg -il "<word>" <brain dir>/wiki` does the same job by hand.
 2. Answer from the pages, with the quotes they carry. Say which pages you opened, and which sources they cite (read
    first: the hot notes and the index). A page's quotes were checked word for word when it was written, and
    `brain-check` checks them again, so open a raw file only when the user asks where something comes from or a quote

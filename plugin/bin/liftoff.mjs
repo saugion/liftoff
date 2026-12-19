@@ -3970,12 +3970,12 @@ var require_util_map_includes = __commonJS({
   "node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
     "use strict";
     var identity = require_identity();
-    function mapIncludes(ctx, items, search) {
+    function mapIncludes(ctx, items, search2) {
       const { uniqueKeys } = ctx.options;
       if (uniqueKeys === false)
         return false;
       const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a, b) => a === b || identity.isScalar(a) && identity.isScalar(b) && a.value === b.value;
-      return items.some((pair) => isEqual(pair.key, search));
+      return items.some((pair) => isEqual(pair.key, search2));
     }
     exports.mapIncludes = mapIncludes;
   }
@@ -7267,7 +7267,7 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse2(src, reviver, options) {
+    function parse3(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
@@ -7308,7 +7308,7 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse2;
+    exports.parse = parse3;
     exports.parseAllDocuments = parseAllDocuments;
     exports.parseDocument = parseDocument6;
     exports.stringify = stringify2;
@@ -11205,7 +11205,7 @@ var require_fast_uri = __commonJS({
         normalizeString(uri, options);
       } else if (typeof uri === "object") {
         uri = /** @type {T} */
-        parse2(serialize(uri, options), options);
+        parse3(serialize(uri, options), options);
       }
       return uri;
     }
@@ -11248,8 +11248,8 @@ var require_fast_uri = __commonJS({
     function resolveComponent(base, relative4, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
-        base = parse2(serialize(base, options), options);
-        relative4 = parse2(serialize(relative4, options), options);
+        base = parse3(serialize(base, options), options);
+        relative4 = parse3(serialize(relative4, options), options);
       }
       options = options || {};
       if (!options.tolerant && relative4.scheme) {
@@ -11567,7 +11567,7 @@ var require_fast_uri = __commonJS({
       }
       return { parsed, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme };
     }
-    function parse2(uri, opts) {
+    function parse3(uri, opts) {
       return parseWithStatus(uri, opts).parsed;
     }
     function normalizeString(uri, opts) {
@@ -11604,7 +11604,7 @@ var require_fast_uri = __commonJS({
       resolveComponent,
       equal,
       serialize,
-      parse: parse2
+      parse: parse3
     };
     module.exports = fastUri;
     module.exports.default = fastUri;
@@ -15474,13 +15474,13 @@ function renderAgentFiles(config, opts) {
     errors.push({ path: "/constraints/file", message: "constraints file must be a file path without backticks or line breaks" });
   }
   if (errors.length > 0) return { ok: false, errors };
-  const files = [];
+  const files2 = [];
   if (config.agents.targets.includes("claude-code")) {
     const written = paths.filter((p) => !inLeftOutRepo(config.workspace?.exclude, p));
-    files.push(claudeFile("CLAUDE.md", opts.generatorVersion), ...written.map((p) => claudeFile(`${p}/CLAUDE.md`, opts.generatorVersion)));
+    files2.push(claudeFile("CLAUDE.md", opts.generatorVersion), ...written.map((p) => claudeFile(`${p}/CLAUDE.md`, opts.generatorVersion)));
   }
-  if (wantsCopilot) files.push(copilotFile(constraintsFile, opts.generatorVersion));
-  return { ok: true, value: files.sort(byPath) };
+  if (wantsCopilot) files2.push(copilotFile(constraintsFile, opts.generatorVersion));
+  return { ok: true, value: files2.sort(byPath) };
 }
 
 // src/cli/fsutil.ts
@@ -16376,11 +16376,11 @@ var daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
 // src/brain/check-lessons.ts
 var flat = (s) => s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-function checkLessons({ realRoot, files, maxRules, reviewAfterDays, today: today2 }) {
+function checkLessons({ realRoot, files: files2, maxRules, reviewAfterDays, today: today2 }) {
   const out = [];
   const add = (level, code, file, message, line) => out.push({ code, level, file, message, ...line !== void 0 && { line } });
   const keyFiles = /* @__PURE__ */ new Map();
-  for (const f of files) {
+  for (const f of files2) {
     const abs = join9(realRoot, f.path);
     if (!existsSync7(abs)) continue;
     if (lstatSync3(abs).isSymbolicLink()) {
@@ -17510,11 +17510,11 @@ var brainInit = ({ root, write }) => {
   if (link) return brainFail("brain-invalid", `${link} is or contains a symlink: the brain must be plain folders inside the repo`, { file: link });
   const ignoreText = existsSync11(join13(realRoot, GITIGNORE_PATH)) ? readFileSync9(join13(realRoot, GITIGNORE_PATH), "utf8") : void 0;
   const needsIgnore = ignoreText === void 0 || !ignoreText.split(/\r?\n/).some((l) => l.trim() === "*");
-  const files = [
+  const files2 = [
     { path: GITIGNORE_PATH, exists: !needsIgnore, content: "*\n" },
     ...scaffoldFiles(paths).map((f) => ({ ...f, exists: existsSync11(join13(realRoot, f.path)) }))
   ];
-  const planned = files.filter((f) => !f.exists);
+  const planned = files2.filter((f) => !f.exists);
   if (write) {
     if (needsIgnore) ensureSelfIgnore(realRoot);
     for (const f of planned) if (f.path !== GITIGNORE_PATH) atomicWrite(join13(realRoot, f.path), f.content);
@@ -17524,7 +17524,7 @@ var brainInit = ({ root, write }) => {
     body: {
       ok: true,
       written: write === true,
-      files: files.map((f) => ({ path: f.path, action: f.exists ? "exists" : write ? "created" : "create" })),
+      files: files2.map((f) => ({ path: f.path, action: f.exists ? "exists" : write ? "created" : "create" })),
       paths,
       proposals: proposals(agents.targets, paths)
     }
@@ -17582,13 +17582,13 @@ function readEvents(realRoot) {
 function brainSize(realRoot, config) {
   const wiki = join14(realRoot, (config.brain?.dir ?? "brain").replace(/\/+$/, ""), "wiki");
   const pages = (d) => existsSync12(d) ? readdirSync8(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? pages(join14(d, e.name)) : e.name.endsWith(".md") ? 1 : 0), 0) : 0;
-  const files = [
+  const files2 = [
     "AGENTS.md",
     ...(config.modules?.items ?? []).map((m) => `${m.path.replace(/\/+$/, "")}/AGENTS.md`),
     config.constraints?.file ?? "CONSTRAINTS.md"
   ];
   let lessonRules = 0;
-  for (const f of files) if (existsSync12(join14(realRoot, f))) lessonRules += parseBlock(readFileSync10(join14(realRoot, f), "utf8")).rules.length;
+  for (const f of files2) if (existsSync12(join14(realRoot, f))) lessonRules += parseBlock(readFileSync10(join14(realRoot, f), "utf8")).rules.length;
   return { brainPages: pages(wiki), lessonRules };
 }
 var bucketOf = (e) => e.brainPages === 0 && e.lessonRules === 0 ? "empty" : "brain";
@@ -17987,12 +17987,141 @@ var brainIndex = (ctx) => {
   return { exitCode: 0, body: { ok: true, skipped: true, reason: out.body.errors } };
 };
 
+// src/cli/brain-search.ts
+import { existsSync as existsSync15, lstatSync as lstatSync8, readFileSync as readFileSync13, readdirSync as readdirSync11 } from "node:fs";
+import { join as join17 } from "node:path";
+
+// src/brain/search.ts
+var import_yaml6 = __toESM(require_dist(), 1);
+function readFront(path, text) {
+  const clean2 = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(clean2);
+  let raw = {};
+  let body = clean2;
+  if (m) {
+    body = m[2];
+    try {
+      const v = (0, import_yaml6.parse)(m[1]);
+      if (v !== null && typeof v === "object" && !Array.isArray(v)) raw = v;
+    } catch {
+    }
+  }
+  const str = (v) => typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  const heading = /^#\s+(.+)$/m.exec(body)?.[1];
+  const base = path.split("/").pop().replace(/\.md$/, "");
+  return {
+    title: str(raw.title) || str(heading) || base,
+    type: str(raw.type),
+    summary: str(raw.summary),
+    tags: Array.isArray(raw.tags) ? raw.tags.filter((t) => typeof t === "string") : [],
+    body
+  };
+}
+function ftsQuery(q) {
+  const words = [...new Set(q.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) ?? [])].slice(0, 24);
+  if (words.length === 0) return void 0;
+  return words.map((w) => w.length >= 4 ? `"${w}"*` : `"${w}"`).join(" OR ");
+}
+function search(docs, query, opts) {
+  const match = ftsQuery(query);
+  if (match === void 0) return [];
+  const sqlite = process.getBuiltinModule("node:sqlite");
+  const db = new sqlite.DatabaseSync(":memory:");
+  try {
+    db.exec("create table meta(id integer primary key, path text, scope text, type text, title text, summary text, tags text)");
+    db.exec("create virtual table d using fts5(title, summary, tags, body, tokenize = 'unicode61 remove_diacritics 2')");
+    const putMeta = db.prepare("insert into meta values (?, ?, ?, ?, ?, ?, ?)");
+    const putFts = db.prepare("insert into d(rowid, title, summary, tags, body) values (?, ?, ?, ?, ?)");
+    docs.forEach((doc, i) => {
+      const f = readFront(doc.path, doc.text);
+      if (opts.tag !== void 0 && !f.tags.includes(opts.tag)) return;
+      if (opts.type !== void 0 && f.type !== opts.type) return;
+      putMeta.run(i + 1, doc.path, doc.scope, f.type, f.title, f.summary, JSON.stringify(f.tags));
+      putFts.run(i + 1, f.title, f.summary, f.tags.join(" "), f.body);
+    });
+    const rows = db.prepare(
+      `select m.path, m.scope, m.type, m.title, m.summary, m.tags, -bm25(d, 6.0, 4.0, 3.0, 1.0) as score,
+                snippet(d, 3, '[', ']', '...', 14) as snippet
+         from d join meta m on m.id = d.rowid where d match ? order by bm25(d, 6.0, 4.0, 3.0, 1.0), m.path limit ?`
+    ).all(match, opts.limit);
+    return rows.map((r) => ({
+      ...r,
+      tags: JSON.parse(r.tags),
+      score: Math.round(r.score * 1e3) / 1e3,
+      snippet: r.snippet.replace(/\s+/g, " ").trim()
+    }));
+  } finally {
+    db.close();
+  }
+}
+
+// src/cli/brain-search.ts
+var SCOPES = ["shared", "wiki", "handbook", "personal"];
+var DEFAULT_LIMIT = 5;
+var MAX_LIMIT = 20;
+var MAX_QUERY = 300;
+var searchFail = (code, message) => ({ exitCode: 1, body: { ok: false, errors: [{ code, message }] } });
+function mdUnder(realRoot, rel, skip = () => false) {
+  const abs = join17(realRoot, rel);
+  if (!existsSync15(abs) || !lstatSync8(abs).isDirectory()) return [];
+  return readdirSync11(abs).sort().flatMap((name) => {
+    const child = `${rel}/${name}`;
+    if (lstatSync8(join17(realRoot, child)).isDirectory()) return mdUnder(realRoot, child, skip);
+    return name.endsWith(".md") && !skip(child) ? [child] : [];
+  });
+}
+function files(realRoot, dir, scope) {
+  const b = brainPaths(dir);
+  if (scope === "wiki") return mdUnder(realRoot, b.wiki);
+  if (scope === "handbook") return mdUnder(realRoot, handbookPaths(dir).dir, (p) => p === handbookPaths(dir).index);
+  return [...existsSync15(join17(realRoot, b.personalHot)) ? [b.personalHot] : [], ...mdUnder(realRoot, b.personalNotes)];
+}
+function setup(root) {
+  const read2 = readConfigWithPin(root);
+  if (read2.kind !== "ok") return { exitCode: 1, body: { ok: false, errors: readFailure(root, read2) } };
+  if (!read2.config.brain) return brainFail("no-brain", NO_BRAIN);
+  const realRoot = resolveReal(root);
+  const paths = brainPaths(read2.config.brain.dir);
+  const link = symlinkProblem(realRoot, paths);
+  if (link) return brainFail("brain-invalid", `${link} is or contains a symlink: the brain must be plain folders inside the repo`, { file: link });
+  return { realRoot, dir: read2.config.brain.dir };
+}
+var brainSearch = ({ root, query, scope = "shared", tag, type, limit }) => {
+  const s = setup(root);
+  if ("exitCode" in s) return s;
+  if (query === void 0 || query.trim() === "") return searchFail("search-invalid", "brain-search needs --q <text>");
+  if (query.length > MAX_QUERY) return searchFail("search-invalid", `--q is longer than ${MAX_QUERY} characters`);
+  if (!SCOPES.includes(scope)) return searchFail("search-invalid", `--scope must be one of ${SCOPES.join(", ")}`);
+  const n = limit === void 0 ? DEFAULT_LIMIT : Number(limit);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_LIMIT) return searchFail("search-invalid", `--limit must be a whole number from 1 to ${MAX_LIMIT}`);
+  const scopes = scope === "shared" ? ["wiki", "handbook"] : [scope];
+  const docs = scopes.flatMap(
+    (sc) => files(s.realRoot, s.dir, sc).map((path) => ({ path, scope: sc, text: readFileSync13(join17(s.realRoot, path), "utf8") }))
+  );
+  const hits = search(docs, query, { limit: n, ...tag !== void 0 && { tag }, ...type !== void 0 && { type } });
+  return { exitCode: 0, body: { ok: true, query, scope, searched: docs.length, hits } };
+};
+var brainGet = ({ root, path }) => {
+  const s = setup(root);
+  if ("exitCode" in s) return s;
+  if (path === void 0 || path.trim() === "") return searchFail("search-invalid", "brain-get needs --path <page path from brain-search>");
+  const norm3 = path.replaceAll("\\", "/");
+  for (const sc of ["wiki", "handbook", "personal"]) {
+    if (files(s.realRoot, s.dir, sc).includes(norm3)) {
+      const text = readFileSync13(join17(s.realRoot, norm3), "utf8");
+      const f = readFront(norm3, text);
+      return { exitCode: 0, body: { ok: true, path: norm3, scope: sc, title: f.title, type: f.type, summary: f.summary, tags: f.tags, text } };
+    }
+  }
+  return searchFail("page-not-found", `${norm3} is not a page of the wiki, the handbook or the personal layer (${PERSONAL_DIR}): use a path from brain-search`);
+};
+
 // src/cli/brain-source.ts
-import { existsSync as existsSync15, readFileSync as readFileSync13, statSync as statSync4 } from "node:fs";
-import { basename as basename4, join as join18, relative as relative3, resolve as resolve2 } from "node:path";
+import { existsSync as existsSync16, readFileSync as readFileSync14, statSync as statSync4 } from "node:fs";
+import { basename as basename4, join as join19, relative as relative3, resolve as resolve2 } from "node:path";
 
 // src/plan/build.ts
-import { join as join17 } from "node:path";
+import { join as join18 } from "node:path";
 
 // src/connect/shell.ts
 var shQuote = (s) => `'${s.replaceAll("'", `'\\''`)}'`;
@@ -18024,7 +18153,7 @@ function glabCreate(b, descriptionFile) {
 }
 function repositoryBuild(build, key, root, repo) {
   const file = mrDescriptionFile(key, repo.name);
-  const mrCreate = build.mrCreate === null ? null : `cd ${shQuote(repo.path)} && ${glabCreate(build, join17(root, file))}`;
+  const mrCreate = build.mrCreate === null ? null : `cd ${shQuote(repo.path)} && ${glabCreate(build, join18(root, file))}`;
   return { ...repo, mrDescriptionFile: file, mrCreate };
 }
 function buildInfo(t, tracker, type, codeHost, filesAt) {
@@ -18042,7 +18171,7 @@ function buildInfo(t, tracker, type, codeHost, filesAt) {
   const descFile = mrDescriptionFile(t.key);
   const targetBranch = conv?.targetBranch ?? null;
   const command = { branch, title, targetBranch, labels, reviewers };
-  const mrCreate = codeHost ? glabCreate(command, filesAt === void 0 ? descFile : join17(filesAt, descFile)) : null;
+  const mrCreate = codeHost ? glabCreate(command, filesAt === void 0 ? descFile : join18(filesAt, descFile)) : null;
   const readOnly = tracker.server.readOnly;
   return {
     branch,
@@ -18079,7 +18208,7 @@ var brainSource = ({ root, file, key, kind, write }) => {
   const paths = brainPaths(config.brain.dir);
   const link = symlinkProblem(realRoot, paths);
   if (link) return brainFail("brain-invalid", `${link} is or contains a symlink: the brain must be plain folders inside the repo`, { file: link });
-  if (!existsSync15(join18(realRoot, paths.raw))) return brainFail("brain-invalid", `${paths.raw} not found: run brain-init first`, { file: paths.raw });
+  if (!existsSync16(join19(realRoot, paths.raw))) return brainFail("brain-invalid", `${paths.raw} not found: run brain-init first`, { file: paths.raw });
   const abs = resolve2(root, file);
   let real;
   try {
@@ -18090,7 +18219,7 @@ var brainSource = ({ root, file, key, kind, write }) => {
   if (k !== "ticket") {
     if (!isInside(realRoot, real)) return fail2("source-invalid", `${file} is outside the repository`);
     const rel = relative3(realRoot, real).split("\\").join("/");
-    if (isInside(join18(realRoot, paths.dir), real)) return fail2("source-invalid", `${file} is inside the brain: sources come from outside it`);
+    if (isInside(join19(realRoot, paths.dir), real)) return fail2("source-invalid", `${file} is inside the brain: sources come from outside it`);
     if (k === "doc" && (rel === ".liftoff" || rel.startsWith(".liftoff/")))
       return fail2("source-invalid", `${file} is in .liftoff (personal files): only a plan, an MR description or a lesson may come from there`);
     if (k === "lesson") {
@@ -18103,7 +18232,7 @@ var brainSource = ({ root, file, key, kind, write }) => {
   try {
     if (!statSync4(real).isFile()) return fail2("source-invalid", `${file} is not a regular file`);
     if (statSync4(real).size > (k === "ticket" ? MAX_TICKET_JSON : 1e6)) return fail2("source-invalid", `${file} is too large`);
-    buf = readFileSync13(real);
+    buf = readFileSync14(real);
   } catch {
     return fail2("source-invalid", `cannot read ${file}`);
   }
@@ -18156,10 +18285,10 @@ var brainSource = ({ root, file, key, kind, write }) => {
     return fail2("source-secret", `the text looks like a credential, so nothing was written ${NOT_A_GUARANTEE}. Remove it from the source and run this again`);
   const out = sourceFile(k, id, from, body);
   const path = `${paths.dir}/${out.rel}`;
-  const target = join18(realRoot, path);
+  const target = join19(realRoot, path);
   let action = write ? "created" : "create";
-  if (existsSync15(target)) {
-    if (readFileSync13(target, "utf8") !== out.content)
+  if (existsSync16(target)) {
+    if (readFileSync14(target, "utf8") !== out.content)
       return fail2("source-invalid", `${path} exists with different content: raw files are never overwritten`, { file: path });
     action = "exists";
   } else if (write) atomicWrite(target, out.content);
@@ -18182,8 +18311,8 @@ var brainSource = ({ root, file, key, kind, write }) => {
 };
 
 // src/cli/lesson-list.ts
-import { existsSync as existsSync16, lstatSync as lstatSync8, readFileSync as readFileSync14 } from "node:fs";
-import { join as join19 } from "node:path";
+import { existsSync as existsSync17, lstatSync as lstatSync9, readFileSync as readFileSync15 } from "node:fs";
+import { join as join20 } from "node:path";
 var lessonList = ({ root }) => {
   const read2 = readConfigWithPin(root);
   if (read2.kind !== "ok") return { exitCode: 1, body: { ok: false, errors: readFailure(root, read2) } };
@@ -18204,13 +18333,13 @@ var lessonList = ({ root }) => {
   const shared = [];
   const date = today();
   for (const file of candidates) {
-    const abs = join19(realRoot, file);
-    if (!existsSync16(abs)) continue;
-    if (lstatSync8(abs).isSymbolicLink()) {
+    const abs = join20(realRoot, file);
+    if (!existsSync17(abs)) continue;
+    if (lstatSync9(abs).isSymbolicLink()) {
       warnings.push({ code: "lessons-block-invalid", file, message: "a symlink: its lessons block is not read" });
       continue;
     }
-    const block = parseBlock(readFileSync14(abs, "utf8"));
+    const block = parseBlock(readFileSync15(abs, "utf8"));
     for (const e of block.errors) warnings.push({ code: "lessons-block-invalid", file, message: e.message, line: e.line });
     for (const r of block.rules)
       shared.push({ file, key: r.key, rule: r.rule, since: r.since, reviewDue: daysBetween(r.since, date) > settings.reviewAfterDays });
@@ -18238,8 +18367,8 @@ var lessonList = ({ root }) => {
 };
 
 // src/cli/clean-review.ts
-import { existsSync as existsSync17, readFileSync as readFileSync15, statSync as statSync5 } from "node:fs";
-import { join as join20 } from "node:path";
+import { existsSync as existsSync18, readFileSync as readFileSync16, statSync as statSync5 } from "node:fs";
+import { join as join21 } from "node:path";
 
 // src/plan/cleanreview.ts
 var isObj2 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -18371,7 +18500,7 @@ function splitCriteria(text) {
 }
 
 // src/plan/file.ts
-var import_yaml6 = __toESM(require_dist(), 1);
+var import_yaml7 = __toESM(require_dist(), 1);
 function bodyHash2(body) {
   const content = body.replace(/\r\n/g, "\n").split("\n").filter((l) => !/^\s*Note:/.test(l)).join("\n");
   return sha256(
@@ -18385,7 +18514,7 @@ function readPlan(text, key) {
   if (!m) return { ok: false, errors: ["the plan must start with a front matter block (---)"] };
   let fm;
   try {
-    fm = (0, import_yaml6.parse)(m[1]);
+    fm = (0, import_yaml7.parse)(m[1]);
   } catch {
     return { ok: false, errors: ["the front matter is not valid YAML"] };
   }
@@ -18429,7 +18558,7 @@ function readPlan(text, key) {
   };
 }
 function approvedText(p) {
-  const fm = (0, import_yaml6.stringify)({ ...p.frontMatter, status: "approved", approvedHash: p.hash }).trimEnd();
+  const fm = (0, import_yaml7.stringify)({ ...p.frontMatter, status: "approved", approvedHash: p.hash }).trimEnd();
   const text = `---
 ${fm}
 ---
@@ -18505,20 +18634,20 @@ function checkRepositories(body, workspace) {
 // src/cli/clean-review.ts
 var fail3 = (code, message, exitCode = 1) => ({ exitCode, body: { ok: false, errors: [{ code, message }] } });
 function load(realRoot, rel) {
-  const file = join20(realRoot, rel);
-  if (!existsSync17(file)) return { code: "clean-review-missing", message: `${rel} not found: the review was not run, or its result was not saved` };
+  const file = join21(realRoot, rel);
+  if (!existsSync18(file)) return { code: "clean-review-missing", message: `${rel} not found: the review was not run, or its result was not saved` };
   try {
     if (statSync5(file).size > 1e6) return { code: "clean-review-invalid", message: "the review file is larger than 1,000,000 bytes" };
-    return { raw: JSON.parse(readFileSync15(file, "utf8")) };
+    return { raw: JSON.parse(readFileSync16(file, "utf8")) };
   } catch (e) {
     return { code: "clean-review-invalid", message: `cannot read the review as JSON: ${e instanceof Error ? e.message : String(e)}` };
   }
 }
 var resultFile = (key, repository) => `.liftoff/tmp/clean-review-${key}${repository === void 0 || repository === ROOT_REPOSITORY ? "" : `.${repository}`}.json`;
 function ticketCriteria(realRoot, key, config) {
-  const ticketFile = join20(realRoot, ".liftoff", "tmp", `${key}.json`);
-  if (!existsSync17(ticketFile)) return void 0;
-  const t = readTicket(readFileSync15(ticketFile, "utf8"));
+  const ticketFile = join21(realRoot, ".liftoff", "tmp", `${key}.json`);
+  if (!existsSync18(ticketFile)) return void 0;
+  const t = readTicket(readFileSync16(ticketFile, "utf8"));
   if ("error" in t) return void 0;
   const km = KEY_RE2.exec(t.key);
   const info = km ? projectsOf(config).find((p) => p.project === km[1]) : void 0;
@@ -18540,10 +18669,10 @@ var cleanReviewCommand = ({ root, key }) => {
     const report = checkCleanReview(loaded.raw, ids);
     return { exitCode: report.ok ? 0 : 1, body: { ...report, mode, criteriaKnown: ids !== void 0, path: rel } };
   }
-  const planPath = join20(realRoot, planFile2(key));
-  if (!existsSync17(planPath)) return fail3("plan-missing", `${planFile2(key)} not found: run the Plan skill first`);
+  const planPath = join21(realRoot, planFile2(key));
+  if (!existsSync18(planPath)) return fail3("plan-missing", `${planFile2(key)} not found: run the Plan skill first`);
   if (!isInside(realRoot, resolveReal(planPath))) return fail3("plan-invalid", `${planFile2(key)} resolves outside the repository`);
-  const plan = readPlan(readFileSync15(planPath, "utf8"), key);
+  const plan = readPlan(readFileSync16(planPath, "utf8"), key);
   if (!plan.ok) return fail3("plan-invalid", plan.errors.join("; "));
   const { problems, changed } = checkRepositories(plan.body, workspace);
   if (problems.length > 0) return fail3("plan-invalid", problems.map((p) => p.message).join(" "));
@@ -18562,8 +18691,8 @@ var cleanReviewCommand = ({ root, key }) => {
 };
 
 // src/cli/handbook.ts
-import { existsSync as existsSync18, readFileSync as readFileSync16, readdirSync as readdirSync11, unlinkSync as unlinkSync2 } from "node:fs";
-import { join as join21 } from "node:path";
+import { existsSync as existsSync19, readFileSync as readFileSync17, readdirSync as readdirSync12, unlinkSync as unlinkSync2 } from "node:fs";
+import { join as join22 } from "node:path";
 var fail4 = (code, message, extra = {}, exitCode = 1) => ({
   exitCode,
   body: { ok: false, errors: [{ code, message, ...extra }] }
@@ -18581,13 +18710,13 @@ function load2(root) {
   if (link) return loadFail(fail4("brain-invalid", `${link} is or contains a symlink: the brain must be plain folders inside the repo`, { file: link }));
   const paths = handbookPaths(brain.dir);
   const teamText = /* @__PURE__ */ new Map();
-  const dirAbs = join21(realRoot, paths.dir);
-  if (existsSync18(dirAbs)) {
-    for (const n of readdirSync11(dirAbs).sort()) {
-      if (n.endsWith(".md") && n !== "index.md" && PAGE_ID.test(n.slice(0, -3))) teamText.set(n.slice(0, -3), readFileSync16(join21(dirAbs, n), "utf8"));
+  const dirAbs = join22(realRoot, paths.dir);
+  if (existsSync19(dirAbs)) {
+    for (const n of readdirSync12(dirAbs).sort()) {
+      if (n.endsWith(".md") && n !== "index.md" && PAGE_ID.test(n.slice(0, -3))) teamText.set(n.slice(0, -3), readFileSync17(join22(dirAbs, n), "utf8"));
     }
   }
-  const rp = existsSync18(join21(realRoot, paths.retired)) ? parseRetired(readFileSync16(join21(realRoot, paths.retired), "utf8")) : { retired: [], bad: [] };
+  const rp = existsSync19(join22(realRoot, paths.retired)) ? parseRetired(readFileSync17(join22(realRoot, paths.retired), "utf8")) : { retired: [], bad: [] };
   return {
     realRoot,
     paths,
@@ -18616,29 +18745,29 @@ var handbookInit = ({ root, write, page }) => {
   const retired = new Set(h.retired.map((r) => r.id));
   if (page !== void 0 && retired.has(page))
     return fail4("handbook-invalid", `${page} is retired: take it out of retired.txt first if the team wants it back`, { page });
-  const files = CATALOG.filter((p) => !retired.has(p.id) && (page === void 0 || p.id === page)).map((p) => ({
+  const files2 = CATALOG.filter((p) => !retired.has(p.id) && (page === void 0 || p.id === page)).map((p) => ({
     id: p.id,
     path: pageFile(h.paths, p.id),
     exists: h.teamText.has(p.id),
     text: latest(p).text,
     stub: p.status === "stub"
   }));
-  const planned = files.filter((f) => !f.exists);
+  const planned = files2.filter((f) => !f.exists);
   if (planned.length + h.teamText.size > h.maxPages)
     return fail4("handbook-invalid", `${planned.length} new pages would take the handbook past brain.handbook.maxPages (${h.maxPages}): retire a page first`);
   if (write) {
     for (const f of planned) {
-      atomicWrite(join21(h.realRoot, f.path), f.text);
+      atomicWrite(join22(h.realRoot, f.path), f.text);
       h.teamText.set(f.id, f.text);
     }
-    if (planned.length > 0) atomicWrite(join21(h.realRoot, h.paths.index), indexOf(h.teamText));
+    if (planned.length > 0) atomicWrite(join22(h.realRoot, h.paths.index), indexOf(h.teamText));
   }
   return {
     exitCode: 0,
     body: {
       ok: true,
       written: write === true,
-      files: files.map((f) => ({ id: f.id, path: f.path, stub: f.stub, action: f.exists ? "exists" : write ? "created" : "create" })),
+      files: files2.map((f) => ({ id: f.id, path: f.path, stub: f.stub, action: f.exists ? "exists" : write ? "created" : "create" })),
       skippedRetired: [...retired].sort(),
       proposals: { gitattributes: `${h.paths.retired} merge=union` }
     }
@@ -18677,9 +18806,9 @@ var handbookUpdate = ({ root, page, write }) => {
   if (row.status !== "update-available") return fail4("handbook-invalid", `${page} is ${row.status}: ${why[row.status] ?? ""}`, { page, status: row.status });
   const next = latest(cp).text;
   if (write) {
-    atomicWrite(join21(h.realRoot, pageFile(h.paths, page)), next);
+    atomicWrite(join22(h.realRoot, pageFile(h.paths, page)), next);
     h.teamText.set(page, next);
-    atomicWrite(join21(h.realRoot, h.paths.index), indexOf(h.teamText));
+    atomicWrite(join22(h.realRoot, h.paths.index), indexOf(h.teamText));
   }
   return { exitCode: 0, body: { ok: true, written: write === true, page, from: row.base, to: latest(cp).base, path: pageFile(h.paths, page) } };
 };
@@ -18698,16 +18827,16 @@ var handbookRetire = ({ root, page, reason, write }) => {
   const hadFile = h.teamText.has(page);
   if (write) {
     if (!already) {
-      const retiredAbs = join21(h.realRoot, h.paths.retired);
-      const before = existsSync18(retiredAbs) ? readFileSync16(retiredAbs, "utf8") : "";
+      const retiredAbs = join22(h.realRoot, h.paths.retired);
+      const before = existsSync19(retiredAbs) ? readFileSync17(retiredAbs, "utf8") : "";
       atomicWrite(retiredAbs, `${before}${before === "" || before.endsWith("\n") ? "" : "\n"}${line}
 `);
     }
     if (h.teamText.has(page)) {
-      unlinkSync2(join21(h.realRoot, file));
+      unlinkSync2(join22(h.realRoot, file));
       h.teamText.delete(page);
     }
-    atomicWrite(join21(h.realRoot, h.paths.index), indexOf(h.teamText));
+    atomicWrite(join22(h.realRoot, h.paths.index), indexOf(h.teamText));
   }
   return {
     exitCode: 0,
@@ -18722,10 +18851,10 @@ var handbookSeen = ({ root, page, write }) => {
   const text = h.teamText.get(page);
   const parsed = text === void 0 ? void 0 : parseHandbookPage(text);
   if (!parsed || !parsed.ok || parsed.front.status === "stub") return { exitCode: 0, body: { ok: true, page, form: "none", seen: 0, summary: null } };
-  const file = join21(h.realRoot, h.paths.personalSeen);
+  const file = join22(h.realRoot, h.paths.personalSeen);
   let counts = {};
   try {
-    counts = JSON.parse(readFileSync16(file, "utf8"));
+    counts = JSON.parse(readFileSync17(file, "utf8"));
   } catch {
   }
   const seen = Number.isInteger(counts[page]) && counts[page] >= 0 ? counts[page] : 0;
@@ -18760,8 +18889,8 @@ var pilotMetrics = ({ root }) => {
 };
 
 // src/cli/lesson-metrics.ts
-import { existsSync as existsSync19, readFileSync as readFileSync17 } from "node:fs";
-import { join as join22 } from "node:path";
+import { existsSync as existsSync20, readFileSync as readFileSync18 } from "node:fs";
+import { join as join23 } from "node:path";
 var lessonMetrics = ({ root }) => {
   const read2 = readConfigWithPin(root);
   if (read2.kind !== "ok") return { exitCode: 1, body: { ok: false, errors: readFailure(root, read2) } };
@@ -18772,8 +18901,8 @@ var lessonMetrics = ({ root }) => {
     return { exitCode: 0, body: { ok: true, enabled: false, months: [], note: "metrics are off (brain.lessons.metrics: false): nothing is recorded" } };
   const realRoot = resolveReal(root);
   const notesOf = (key) => {
-    const file = join22(realRoot, ".liftoff", "plans", `${key}.md`);
-    return existsSync19(file) ? readFileSync17(file, "utf8").split(/\r?\n/).filter((l) => /^\s*Note:/.test(l)).length : 0;
+    const file = join23(realRoot, ".liftoff", "plans", `${key}.md`);
+    return existsSync20(file) ? readFileSync18(file, "utf8").split(/\r?\n/).filter((l) => /^\s*Note:/.test(l)).length : 0;
   };
   return {
     exitCode: 0,
@@ -18787,8 +18916,8 @@ var lessonMetrics = ({ root }) => {
 };
 
 // src/cli/lesson-promote.ts
-import { existsSync as existsSync20, lstatSync as lstatSync9, readFileSync as readFileSync18, statSync as statSync6 } from "node:fs";
-import { join as join23, resolve as resolve3 } from "node:path";
+import { existsSync as existsSync21, lstatSync as lstatSync10, readFileSync as readFileSync19, statSync as statSync6 } from "node:fs";
+import { join as join24, resolve as resolve3 } from "node:path";
 
 // src/brain/promote.ts
 function selectionErrors(x) {
@@ -18908,7 +19037,7 @@ function planPromotion(input) {
     next.set(path, [...rules, { key: l.key, rule, since: today2 }]);
     promoted.push(l.key);
   }
-  const files = [];
+  const files2 = [];
   for (const [path, rules] of next) {
     if (rules.length > input.maxRules) {
       return fail5(
@@ -18924,7 +19053,7 @@ function planPromotion(input) {
     if (after === void 0) return fail5("lessons-block-invalid", `${path} has a lessons block that does not parse`, path);
     if (after === f.text) continue;
     const old = parseBlock(f.text);
-    files.push({
+    files2.push({
       path,
       before: old.found ? f.text.replace(/\r\n?/g, "\n").split("\n").slice(old.begin, old.end + 1).join("\n") : "",
       after: parseBlock(after).found ? after.replace(/\r\n?/g, "\n").split("\n").slice(parseBlock(after).begin, parseBlock(after).end + 1).join("\n") : "",
@@ -18937,22 +19066,22 @@ function planPromotion(input) {
   const parts = [...promoted.length > 0 ? [`promote ${promoted.join(", ")}`] : [], ...retiredKeys.length > 0 ? [`retire ${retiredKeys.join(", ")}`] : []];
   return {
     ok: true,
-    files,
+    files: files2,
     lead,
     handbook,
     retired: retiredKeys,
     promoted,
-    branch: files.length > 0 ? `chore/lessons-${today2}` : null,
-    commitMessage: files.length > 0 ? `lessons: ${parts.join("; ")}` : null,
-    gitAdd: files.map((f) => f.path)
+    branch: files2.length > 0 ? `chore/lessons-${today2}` : null,
+    commitMessage: files2.length > 0 ? `lessons: ${parts.join("; ")}` : null,
+    gitAdd: files2.map((f) => f.path)
   };
 }
 
 // src/cli/lesson-promote.ts
 function backupPath(realRoot, rel) {
-  const base = join23(realRoot, ".liftoff", "backup", rel);
-  if (!existsSync20(base)) return base;
-  for (let n = 1; ; n++) if (!existsSync20(`${base}.${n}`)) return `${base}.${n}`;
+  const base = join24(realRoot, ".liftoff", "backup", rel);
+  if (!existsSync21(base)) return base;
+  for (let n = 1; ; n++) if (!existsSync21(`${base}.${n}`)) return `${base}.${n}`;
 }
 var lessonPromote = ({ root, file, write }) => {
   if (!file) return { exitCode: 2, body: { ok: false, errors: [{ code: "usage", message: "lesson-promote needs --file <selection.json>" }] } };
@@ -18969,7 +19098,7 @@ var lessonPromote = ({ root, file, write }) => {
   try {
     const abs = resolve3(root, file);
     if (statSync6(abs).size > 64 * 1024) return lessonFail("lesson-invalid", `${file} is larger than 64 KB`);
-    raw = JSON.parse(readFileSync18(abs, "utf8"));
+    raw = JSON.parse(readFileSync19(abs, "utf8"));
   } catch (e) {
     return lessonFail("lesson-invalid", `cannot read the selection ${file}: ${e instanceof Error ? e.message : String(e)}`);
   }
@@ -18982,7 +19111,7 @@ var lessonPromote = ({ root, file, write }) => {
     const item = config.modules?.items?.find((x) => x.id === m);
     return item ? `${item.path.replace(/\/+$/, "")}/AGENTS.md` : void 0;
   };
-  const files = {};
+  const files2 = {};
   const inBlocks = /* @__PURE__ */ new Set();
   const candidates = [
     { path: "AGENTS.md", kind: "agents" },
@@ -18990,12 +19119,12 @@ var lessonPromote = ({ root, file, write }) => {
     { path: constraintsFile, kind: "constraints" }
   ];
   for (const c of candidates) {
-    const abs = join23(realRoot, c.path);
-    if (!existsSync20(abs)) continue;
-    if (lstatSync9(abs).isSymbolicLink())
+    const abs = join24(realRoot, c.path);
+    if (!existsSync21(abs)) continue;
+    if (lstatSync10(abs).isSymbolicLink())
       return lessonFail("lessons-block-invalid", `${c.path} is a symlink: the lessons block is never written through one`, { file: c.path });
-    const text = readFileSync18(abs, "utf8");
-    files[c.path] = { path: c.path, kind: c.kind, text };
+    const text = readFileSync19(abs, "utf8");
+    files2[c.path] = { path: c.path, kind: c.kind, text };
     for (const r of parseBlock(text).rules) inBlocks.add(r.key);
   }
   const { lessons } = readLessons(realRoot);
@@ -19008,7 +19137,7 @@ var lessonPromote = ({ root, file, write }) => {
     whyAbsent,
     agentsFile: moduleFile,
     constraintsFile,
-    files,
+    files: files2,
     inBlocks,
     maxRules: settings.maxRules,
     today: date
@@ -19017,14 +19146,14 @@ var lessonPromote = ({ root, file, write }) => {
   if (write) {
     ensureSelfIgnore(realRoot);
     for (const f of plan.files) {
-      const abs = join23(realRoot, f.path);
-      atomicWrite(backupPath(realRoot, f.path), files[f.path].text);
+      const abs = join24(realRoot, f.path);
+      atomicWrite(backupPath(realRoot, f.path), files2[f.path].text);
       atomicWrite(abs, f.text);
     }
     const byKey = new Map(lessons.map((l) => [l.key, l]));
     for (const key of plan.retired) {
       const l = byKey.get(key);
-      if (l && l.status === "open") atomicWrite(join23(realRoot, LESSONS_DIR, `${key}.md`), serializeLesson({ ...l, status: "retired" }));
+      if (l && l.status === "open") atomicWrite(join24(realRoot, LESSONS_DIR, `${key}.md`), serializeLesson({ ...l, status: "retired" }));
     }
   }
   return {
@@ -19045,7 +19174,7 @@ var lessonPromote = ({ root, file, write }) => {
 };
 
 // src/cli/draft-tickets.ts
-import { readFileSync as readFileSync19, statSync as statSync7 } from "node:fs";
+import { readFileSync as readFileSync20, statSync as statSync7 } from "node:fs";
 import { resolve as resolve4 } from "node:path";
 import { createHash as createHash6 } from "node:crypto";
 
@@ -19309,7 +19438,7 @@ var draftTicketsCommand = ({ root, file, review, approve }) => {
   try {
     const path = resolve4(root, file);
     if (statSync7(path).size > MAX_BYTES) return fail6("ticket-draft-invalid", `${file} is larger than ${MAX_BYTES} bytes`);
-    raw = JSON.parse(readFileSync19(path, "utf8"));
+    raw = JSON.parse(readFileSync20(path, "utf8"));
   } catch (e) {
     return fail6("ticket-draft-invalid", `cannot read ${file} as JSON: ${e instanceof Error ? e.message : String(e)}`);
   }
@@ -19335,7 +19464,7 @@ var draftTicketsCommand = ({ root, file, review, approve }) => {
     try {
       const rp = resolve4(root, review);
       if (statSync7(rp).size > MAX_BYTES) reviewProblem = `${review} is larger than ${MAX_BYTES} bytes`;
-      else reviewRaw = JSON.parse(readFileSync19(rp, "utf8"));
+      else reviewRaw = JSON.parse(readFileSync20(rp, "utf8"));
     } catch (e) {
       reviewProblem = `cannot read ${review} as JSON: ${e instanceof Error ? e.message : String(e)}`;
     }
@@ -19418,8 +19547,8 @@ var draftTicketsCommand = ({ root, file, review, approve }) => {
 };
 
 // src/cli/parse-ticket.ts
-import { existsSync as existsSync21, readFileSync as readFileSync20, statSync as statSync8 } from "node:fs";
-import { join as join24, resolve as resolve5 } from "node:path";
+import { existsSync as existsSync22, readFileSync as readFileSync21, statSync as statSync8 } from "node:fs";
+import { join as join25, resolve as resolve5 } from "node:path";
 var fail7 = (code, message, exitCode = 1) => ({
   exitCode,
   body: { ok: false, errors: [{ code, message }] }
@@ -19435,7 +19564,7 @@ var parseTicketCommand = ({ root, file }) => {
   let text;
   try {
     if (statSync8(path).size > MAX_BYTES2) return fail7("ticket-invalid", `${file} is larger than ${MAX_BYTES2} bytes`);
-    text = readFileSync20(path, "utf8");
+    text = readFileSync21(path, "utf8");
   } catch (e) {
     return fail7("ticket-invalid", `cannot read ${file}: ${e instanceof Error ? e.message : String(e)}`);
   }
@@ -19478,12 +19607,12 @@ var parseTicketCommand = ({ root, file }) => {
   const realRoot = workspace && resolveReal(root);
   const folders = workspace && [...workspace.repositories.map((r) => r.folder), ...workspace.rootRepository ? [ROOT_REPOSITORY] : []];
   const repositories = folders?.map((name) => {
-    const path2 = join24(realRoot, name);
-    const mrTemplate = tpl === void 0 ? null : [path2, realRoot].map((dir) => join24(dir, tpl)).find((file2) => existsSync21(file2)) ?? null;
+    const path2 = join25(realRoot, name);
+    const mrTemplate = tpl === void 0 ? null : [path2, realRoot].map((dir) => join25(dir, tpl)).find((file2) => existsSync22(file2)) ?? null;
     return { name, path: path2, mrTemplate };
   });
   if (repositories === void 0) {
-    if (tpl && !existsSync21(resolve5(root, tpl)))
+    if (tpl && !existsSync22(resolve5(root, tpl)))
       warnings.push({
         code: "mr-template-missing",
         message: `the configured merge request template ${tpl} does not exist in the repo: write a short summary and tell the engineer`
@@ -19540,8 +19669,8 @@ var parseTicketCommand = ({ root, file }) => {
 };
 
 // src/cli/plan.ts
-import { existsSync as existsSync22, readFileSync as readFileSync21 } from "node:fs";
-import { join as join25 } from "node:path";
+import { existsSync as existsSync23, readFileSync as readFileSync22 } from "node:fs";
+import { join as join26 } from "node:path";
 
 // src/plan/verify.ts
 var CHECK = /^\s*[-*]\s+\[[ xX]\]\s+verify\s+(AC\d+|repro)\s*:\s*(\S.*)$/i;
@@ -19588,11 +19717,11 @@ var planCommand = ({ root, key, approve }) => {
   const read2 = readConfigWithPin(root);
   if (read2.kind !== "ok") return { exitCode: 1, body: { ok: false, errors: readFailure(root, read2) } };
   const rel = planFile2(key);
-  const file = join25(root, rel);
-  if (!existsSync22(file)) return fail8("plan-missing", `${rel} not found: run the Plan skill first`, { file: rel });
+  const file = join26(root, rel);
+  if (!existsSync23(file)) return fail8("plan-missing", `${rel} not found: run the Plan skill first`, { file: rel });
   const real = resolveReal(file);
   if (!isInside(resolveReal(root), real)) return fail8("plan-invalid", `${rel} resolves outside the repository`, { file: rel });
-  const plan = readPlan(readFileSync21(real, "utf8"), key);
+  const plan = readPlan(readFileSync22(real, "utf8"), key);
   if (!plan.ok) return { exitCode: 1, body: { ok: false, errors: plan.errors.map((message) => ({ code: "plan-invalid", message, file: rel })) } };
   const workspace = workspaceInfo(root, read2.config);
   const repositories = workspace && checkRepositories(plan.body, workspace);
@@ -19601,16 +19730,16 @@ var planCommand = ({ root, key, approve }) => {
   }
   const realRoot = resolveReal(root);
   const metrics = metricsOn(read2.config);
-  const snapshotFile = join25(realRoot, draftFile(key));
+  const snapshotFile = join26(realRoot, draftFile(key));
   const now = sectionHashes2(plan.body);
   const readSnapshot = () => {
     try {
-      return JSON.parse(readFileSync21(snapshotFile, "utf8"));
+      return JSON.parse(readFileSync22(snapshotFile, "utf8"));
     } catch {
       return void 0;
     }
   };
-  if (metrics && plan.status === "draft" && !approve && !existsSync22(snapshotFile)) {
+  if (metrics && plan.status === "draft" && !approve && !existsSync23(snapshotFile)) {
     ensureSelfIgnore(realRoot);
     atomicWrite(snapshotFile, JSON.stringify(now));
   }
@@ -19626,9 +19755,9 @@ var planCommand = ({ root, key, approve }) => {
   if (mode !== "off") {
     let criteria;
     let bug = false;
-    const ticketFile = join25(realRoot, ".liftoff", "tmp", `${key}.json`);
-    if (existsSync22(ticketFile)) {
-      const t = readTicket(readFileSync21(ticketFile, "utf8"));
+    const ticketFile = join26(realRoot, ".liftoff", "tmp", `${key}.json`);
+    if (existsSync23(ticketFile)) {
+      const t = readTicket(readFileSync22(ticketFile, "utf8"));
       if (!("error" in t)) {
         const km = KEY_RE2.exec(t.key);
         const info = km ? projectsOf(read2.config).find((p) => p.project === km[1]) : void 0;
@@ -19822,7 +19951,7 @@ var connectInfo = ({ root }) => {
 };
 
 // src/cli/main.ts
-var USAGE = "liftoff <validate|check-config|render|connect-info|parse-ticket|plan|draft-tickets|brain-init|brain-index|brain-source|brain-check|lesson-add|lesson-list|lesson-promote|lesson-metrics|pilot-metrics|handbook-init|handbook-status|handbook-update|handbook-retire|handbook-seen|clean-review> [--kind <ticket|plan|mr|doc|lesson>] [--root <abs-dir>] [--overwrite <path>]... [--file <ticket.json>] [--review <review.json>] [--key <KEY>] [--page <id>] [--reason <text>] [--approve] [--write] [--hook] | --help";
+var USAGE = "liftoff <validate|check-config|render|connect-info|parse-ticket|plan|draft-tickets|brain-init|brain-index|brain-source|brain-check|brain-search|brain-get|lesson-add|lesson-list|lesson-promote|lesson-metrics|pilot-metrics|handbook-init|handbook-status|handbook-update|handbook-retire|handbook-seen|clean-review> [--kind <ticket|plan|mr|doc|lesson>] [--root <abs-dir>] [--overwrite <path>]... [--file <ticket.json>] [--review <review.json>] [--key <KEY>] [--page <id>] [--reason <text>] [--approve] [--write] [--hook] [--q <text>] [--scope <shared|wiki|handbook|personal>] [--tag <tag>] [--type <type>] [--limit <n>] [--path <page>] | --help";
 var handlers = {
   validate: validate2,
   "check-config": checkConfigCommand,
@@ -19835,6 +19964,8 @@ var handlers = {
   "brain-index": brainIndex,
   "brain-source": brainSource,
   "brain-check": brainCheck,
+  "brain-search": brainSearch,
+  "brain-get": brainGet,
   "lesson-add": lessonAdd,
   "lesson-list": lessonList,
   "lesson-promote": lessonPromote,
@@ -19884,6 +20015,12 @@ function run(argv, cwd, table = handlers) {
           write: { type: "boolean" },
           hook: { type: "boolean" },
           kind: { type: "string" },
+          q: { type: "string" },
+          scope: { type: "string" },
+          tag: { type: "string" },
+          type: { type: "string" },
+          limit: { type: "string" },
+          path: { type: "string" },
           help: { type: "boolean" }
         }
       });
@@ -19905,6 +20042,10 @@ function run(argv, cwd, table = handlers) {
     }
     if (values.hook && command !== "brain-index") {
       return usageError(root, "--hook is only valid for brain-index");
+    }
+    const searchOpts = [values.q, values.scope, values.tag, values.type, values.limit, values.path];
+    if (searchOpts.some((v) => v !== void 0) && command !== "brain-search" && command !== "brain-get") {
+      return usageError(root, "--q, --scope, --tag, --type, --limit and --path are only valid for brain-search and brain-get");
     }
     if (values.review && command !== "draft-tickets") {
       return usageError(root, "--review is only valid for draft-tickets");
@@ -19932,7 +20073,13 @@ function run(argv, cwd, table = handlers) {
       approve: values.approve,
       write: values.write,
       hook: values.hook,
-      kind: values.kind
+      kind: values.kind,
+      query: values.q,
+      scope: values.scope,
+      tag: values.tag,
+      type: values.type,
+      limit: values.limit,
+      path: values.path
     });
     return json(root, outcome.exitCode, outcome.body);
   } catch (e) {
