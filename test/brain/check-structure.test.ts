@@ -1,4 +1,4 @@
-import { appendFileSync, rmSync, symlinkSync } from "node:fs";
+import { appendFileSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { tempDir } from "../helpers.js";
@@ -89,6 +89,26 @@ describe("brain-check structure", () => {
         call(d, "brain-index", "--write");
       },
     ],
+    [
+      "supersedes-missing",
+      "errors",
+      "brain/wiki/learnings/other.md",
+      1,
+      (d, raw) => {
+        put(d, "brain/wiki/learnings/other.md", page("Other", [raw], "[r](reset.md)\n", "supersedes: [learnings/gone.md]\n"));
+        call(d, "brain-index", "--write");
+      },
+    ],
+    [
+      "supersedes-invalid",
+      "errors",
+      "brain/wiki/learnings/other.md",
+      1,
+      (d, raw) => {
+        put(d, "brain/wiki/learnings/other.md", page("Other", [raw], "[r](reset.md)\n", "supersedes: [learnings/other.md]\n"));
+        call(d, "brain-index", "--write");
+      },
+    ],
     ["log-format", "warnings", "brain/log/2026-11.md", 2, (d) => appendFileSync(join(d, "brain/log/2026-11.md"), "who knows what happened here\n")],
   ];
   it.each(mutations)("%s", (code, level, file, line, mutate) => {
@@ -103,6 +123,14 @@ describe("brain-check structure", () => {
     expect(exitCode).toBe(level === "errors" ? 1 : 0);
     // nothing else of the other level appears (warnings alone keep exit 0)
     if (level === "warnings") expect(body.errors).toEqual([]);
+  });
+
+  it("a page that supersedes an existing page is healthy, and the index marks the old row", () => {
+    const { dir, raw } = healthy();
+    put(dir, "brain/wiki/learnings/other.md", page("Other", [raw], "[r](reset.md)\n", "supersedes: [learnings/reset.md]\n"));
+    call(dir, "brain-index", "--write");
+    expect(check(dir).body.errors).toEqual([]);
+    expect(readFileSync(join(dir, "brain/index.md"), "utf8")).toContain("(updated 2026-11-19; superseded by learnings/other.md)");
   });
 
   it("the raw-unreferenced mutation really leaves an uncited raw file", () => {

@@ -29,6 +29,14 @@ describe("front matter", () => {
     }
   });
 
+  it("supersedes is an optional non-empty list of page paths under wiki/", () => {
+    const ok = page("# T\n", FRONT.replace("sources:", "supersedes: [decisions/old-choice.md, topics/a.md]\nsources:"));
+    expect(ok.front.supersedes).toEqual(["decisions/old-choice.md", "topics/a.md"]);
+    for (const bad of ["[]", "decisions/a.md", "[../a.md]", "[/a.md]", "[A.md]", "[a.txt]", "[a.md, a.md]"]) {
+      expect(errors(FRONT.replace("sources:", `supersedes: ${bad}\nsources:`) + "# T\n").join(" "), bad).toContain("supersedes");
+    }
+  });
+
   it("reads every field; module is optional", () => {
     expect(page("# T\n").front).toEqual({
       title: "Password reset",

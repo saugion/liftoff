@@ -135,7 +135,7 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
 
   // wiki/: names, front matter, sources.
   const wikiFiles = sub("wiki").filter((f) => f !== ".gitkeep");
-  const pages: { rel: string; path: string; text: string; title?: string; sources: string[]; module?: string; quotes: Quote[] }[] = [];
+  const pages: { rel: string; path: string; text: string; title?: string; sources: string[]; module?: string; supersedes: string[]; quotes: Quote[] }[] = [];
   for (const f of wikiFiles) {
     const path = inDir(`wiki/${f}`);
     if (!PAGE_NAME.test(f.split("/").pop()!)) {
@@ -146,7 +146,7 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
     const parsed = parsePage(text);
     if (!parsed.ok) {
       for (const m of parsed.errors) err("frontmatter", path, m, 1);
-      pages.push({ rel: f, path, text, sources: [], quotes: [] });
+      pages.push({ rel: f, path, text, sources: [], supersedes: [], quotes: [] });
       continue;
     }
     pages.push({
@@ -155,10 +155,20 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
       text,
       title: parsed.front.title,
       sources: parsed.front.sources,
+      supersedes: parsed.front.supersedes ?? [],
       quotes: parsed.quotes,
       ...(parsed.front.module && { module: parsed.front.module }),
     });
   }
+
+  // supersedes: every named page must exist in wiki/ and must not be the page itself.
+  const wikiSet = new Set(wikiFiles);
+  for (const p of pages)
+    for (const s of p.supersedes) {
+      if (s === p.rel) err("supersedes-invalid", p.path, "a page cannot supersede itself", 1);
+      else if (!wikiSet.has(s))
+        err("supersedes-missing", p.path, `supersedes '${s}', which is not a page under wiki/ (keep the old page and name its path)`, 1);
+    }
 
   const cited = new Set<string>();
   const bySource: Record<string, string[]> = {};

@@ -4,8 +4,10 @@ import { parseDocument } from "yaml";
 
 export const PAGE_TYPES = ["module", "decision", "learning", "topic"] as const;
 export type PageType = (typeof PAGE_TYPES)[number];
-const KEYS = ["title", "type", "updated", "summary", "sources", "module", "tags"];
+const KEYS = ["title", "type", "updated", "summary", "sources", "module", "tags", "supersedes"];
 export const MAX_TAGS = 8;
+// A page path relative to wiki/: folders and a lowercase kebab-case name, no dots, no leading slash.
+const PAGE_PATH = /^(?:[a-z0-9][a-z0-9-]*\/)*[a-z0-9][a-z0-9-]*\.md$/;
 const TAG = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 export interface Front {
@@ -16,6 +18,7 @@ export interface Front {
   sources: string[];
   module?: string;
   tags?: string[];
+  supersedes?: string[];
 }
 export interface Link {
   target: string;
@@ -58,6 +61,11 @@ export function frontErrors(raw: unknown): string[] {
       errors.push("tags must be a list of lowercase slugs (letters, digits and hyphens, up to 40 characters)");
     else if (f.tags.length > MAX_TAGS) errors.push(`tags must have at most ${MAX_TAGS} entries`);
     else if (new Set(f.tags).size !== f.tags.length) errors.push("tags must not repeat");
+  }
+  if (f.supersedes !== undefined) {
+    if (!Array.isArray(f.supersedes) || f.supersedes.length === 0 || !f.supersedes.every((s) => typeof s === "string" && PAGE_PATH.test(s)))
+      errors.push("supersedes must be a non-empty list of page paths under wiki/, such as decisions/old-choice.md");
+    else if (new Set(f.supersedes).size !== f.supersedes.length) errors.push("supersedes must not repeat");
   }
   return errors;
 }

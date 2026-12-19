@@ -15933,8 +15933,9 @@ import { join as join12, posix as posix3 } from "node:path";
 // src/brain/page.ts
 var import_yaml2 = __toESM(require_dist(), 1);
 var PAGE_TYPES = ["module", "decision", "learning", "topic"];
-var KEYS = ["title", "type", "updated", "summary", "sources", "module", "tags"];
+var KEYS = ["title", "type", "updated", "summary", "sources", "module", "tags", "supersedes"];
 var MAX_TAGS = 8;
+var PAGE_PATH = /^(?:[a-z0-9][a-z0-9-]*\/)*[a-z0-9][a-z0-9-]*\.md$/;
 var TAG = /^[a-z0-9][a-z0-9-]{0,39}$/;
 var normalize2 = (s) => s.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\s+/g, " ").trim();
 var oneLine = (v, max) => typeof v === "string" && v.trim().length > 0 && v.length <= max && !/[\r\n]/.test(v);
@@ -15960,6 +15961,11 @@ function frontErrors(raw) {
       errors.push("tags must be a list of lowercase slugs (letters, digits and hyphens, up to 40 characters)");
     else if (f.tags.length > MAX_TAGS) errors.push(`tags must have at most ${MAX_TAGS} entries`);
     else if (new Set(f.tags).size !== f.tags.length) errors.push("tags must not repeat");
+  }
+  if (f.supersedes !== void 0) {
+    if (!Array.isArray(f.supersedes) || f.supersedes.length === 0 || !f.supersedes.every((s) => typeof s === "string" && PAGE_PATH.test(s)))
+      errors.push("supersedes must be a non-empty list of page paths under wiki/, such as decisions/old-choice.md");
+    else if (new Set(f.supersedes).size !== f.supersedes.length) errors.push("supersedes must not repeat");
   }
   return errors;
 }
@@ -16047,15 +16053,19 @@ function buildIndex(pages) {
         summary: r.front.summary,
         updated: r.front.updated,
         ...r.front.module && { module: r.front.module },
-        ...r.front.tags && r.front.tags.length > 0 && { tags: r.front.tags }
+        ...r.front.tags && r.front.tags.length > 0 && { tags: r.front.tags },
+        ...r.front.supersedes && { supersedes: r.front.supersedes }
       });
     else skipped.push({ path: p.path, errors: r.errors });
   }
+  const replacedBy = /* @__PURE__ */ new Map();
+  for (const p of [...parsed].sort((a, b) => byCodeUnit(a.path, b.path)))
+    for (const old of p.supersedes ?? []) if (!replacedBy.has(old)) replacedBy.set(old, p.path);
   parsed.sort((a, b) => byCodeUnit(a.title.toLowerCase(), b.title.toLowerCase()) || byCodeUnit(a.title, b.title) || byCodeUnit(a.path, b.path));
   skipped.sort((a, b) => byCodeUnit(a.path, b.path));
   const sections = PAGE_TYPES.flatMap((type) => {
     const rows = parsed.filter((p) => p.type === type).map(
-      (p) => `- [${escapeLabel(p.title)}](wiki/${p.path}) - ${p.summary} (updated ${p.updated}${p.module ? `; module ${p.module}` : ""}${p.tags ? `; tags ${p.tags.join(", ")}` : ""})`
+      (p) => `- [${escapeLabel(p.title)}](wiki/${p.path}) - ${p.summary} (updated ${p.updated}${p.module ? `; module ${p.module}` : ""}${p.tags ? `; tags ${p.tags.join(", ")}` : ""}${replacedBy.has(p.path) ? `; superseded by ${replacedBy.get(p.path)}` : ""})`
     );
     return rows.length === 0 ? [] : [`## ${HEADINGS[type]}
 
@@ -17269,7 +17279,7 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
     const parsed = parsePage(text);
     if (!parsed.ok) {
       for (const m of parsed.errors) err("frontmatter", path, m, 1);
-      pages.push({ rel: f, path, text, sources: [], quotes: [] });
+      pages.push({ rel: f, path, text, sources: [], supersedes: [], quotes: [] });
       continue;
     }
     pages.push({
@@ -17278,10 +17288,18 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
       text,
       title: parsed.front.title,
       sources: parsed.front.sources,
+      supersedes: parsed.front.supersedes ?? [],
       quotes: parsed.quotes,
       ...parsed.front.module && { module: parsed.front.module }
     });
   }
+  const wikiSet = new Set(wikiFiles);
+  for (const p of pages)
+    for (const s of p.supersedes) {
+      if (s === p.rel) err("supersedes-invalid", p.path, "a page cannot supersede itself", 1);
+      else if (!wikiSet.has(s))
+        err("supersedes-missing", p.path, `supersedes '${s}', which is not a page under wiki/ (keep the old page and name its path)`, 1);
+    }
   const cited = /* @__PURE__ */ new Set();
   const bySource = {};
   for (const p of pages) {
