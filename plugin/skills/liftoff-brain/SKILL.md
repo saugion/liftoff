@@ -3,7 +3,7 @@ name: liftoff-brain
 description: >
   The project's second brain: a shared wiki in the repo that the team's agents read before planning and keep up to
   date, plus a personal layer that is never committed. Use when the user says "liftoff brain", "second brain",
-  "set up the brain", "what do we know about ...", "ask the wiki", "remember that I ...", or asks what the project
+  "set up the brain", "what do we know about ...", "ask the wiki", "lint the brain", "remember that I ...", or asks what the project
   already knows; also "the handbook", "how do we ..." (the team's way of working with AI), "show my pilot metrics". Needs a `brain` section in liftoff.yaml (the lead adds it with this skill's Setup).
 license: Apache-2.0
 allowed-tools: Bash(node "${CLAUDE_PLUGIN_ROOT}/bin/liftoff.mjs" *)
@@ -177,6 +177,9 @@ is a report only:
   a new page with `supersedes`, not a deletion. Rows the index marks `superseded by` are history: skip them when reading.
 - **Ideas that keep coming up and have no page:** a name or phrase on three or more pages that has no page of its own.
 - **A stale `hot.md`**, and **a source that backs more than three pages** (`bySource`).
+
+**A monthly lint** ("lint the brain", "what is stale in the wiki"): read `references/lint.md`. It adds stale pages, pages to
+split, lessons and handbook drift to this pass and ends with one proposed batch.
 
 **A health check changes nothing.** Run it also after a merge or a pull: git can merge `index.md` cleanly and still leave
 it listing only one side's pages, which `brain-check` reports as `index-stale`; the fix is always `brain-index --write`,
