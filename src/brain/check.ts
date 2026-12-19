@@ -28,6 +28,7 @@ export interface CheckInput {
   paths: BrainPaths;
   hotMaxLines: number;
   moduleIds: string[];
+  stale?: { afterDays: number; today: string }; // page-stale warning; afterDays 0 turns it off
   lessons?: Omit<LessonsCheckInput, "realRoot">; // only when brain.lessons is set
   handbook?: Omit<HandbookCheckInput, "realRoot" | "brainDir">; // only when brain.handbook is set
 }
@@ -69,7 +70,7 @@ const read = (abs: string): string => readFileSync(abs, "utf8");
 const nonEmpty = (text: string): number => text.split(/\r?\n/).filter((l) => l.trim() !== "").length;
 
 // Read-only. Every rule of the plan's table that does not need the raw bodies or the quotes (those are added next).
-export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook }: CheckInput): CheckResult {
+export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, stale, lessons, handbook }: CheckInput): CheckResult {
   const findings: Finding[] = [];
   const add = (level: Finding["level"], code: string, file: string, message: string, line?: number) =>
     findings.push({ code, level, file, message, ...(line !== undefined && { line }) });
@@ -135,7 +136,17 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
 
   // wiki/: names, front matter, sources.
   const wikiFiles = sub("wiki").filter((f) => f !== ".gitkeep");
-  const pages: { rel: string; path: string; text: string; title?: string; sources: string[]; module?: string; supersedes: string[]; quotes: Quote[] }[] = [];
+  const pages: {
+    rel: string;
+    path: string;
+    text: string;
+    title?: string;
+    updated?: string;
+    sources: string[];
+    module?: string;
+    supersedes: string[];
+    quotes: Quote[];
+  }[] = [];
   for (const f of wikiFiles) {
     const path = inDir(`wiki/${f}`);
     if (!PAGE_NAME.test(f.split("/").pop()!)) {
@@ -154,6 +165,7 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
       path,
       text,
       title: parsed.front.title,
+      updated: parsed.front.updated,
       sources: parsed.front.sources,
       supersedes: parsed.front.supersedes ?? [],
       quotes: parsed.quotes,
@@ -168,6 +180,20 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, h
       if (s === p.rel) err("supersedes-invalid", p.path, "a page cannot supersede itself", 1);
       else if (!wikiSet.has(s))
         err("supersedes-missing", p.path, `supersedes '${s}', which is not a page under wiki/ (keep the old page and name its path)`, 1);
+    }
+
+  // A page nobody has touched for a long time may no longer be true: a warning, never an error.
+  if (stale && stale.afterDays > 0)
+    for (const p of pages) {
+      if (p.updated === undefined) continue;
+      const age = Math.floor((Date.parse(`${stale.today}T00:00:00Z`) - Date.parse(`${p.updated}T00:00:00Z`)) / 86_400_000);
+      if (age > stale.afterDays)
+        warn(
+          "page-stale",
+          p.path,
+          `not updated for ${age} days (brain.staleAfterDays ${stale.afterDays}): still true? Update it from a source, or supersede it`,
+          1,
+        );
     }
 
   const cited = new Set<string>();

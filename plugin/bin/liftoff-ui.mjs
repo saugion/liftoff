@@ -14644,6 +14644,8 @@ function normalize(raw) {
       brain: {
         dir: raw.brain.dir ?? "brain",
         hotMaxLines: raw.brain.hotMaxLines ?? 15,
+        // Only when written, so a brain without it keeps the hash it had before; the default lives in brain-check.
+        ...raw.brain.staleAfterDays !== void 0 && { staleAfterDays: raw.brain.staleAfterDays },
         afterBuild: raw.brain.afterBuild ?? "propose",
         required: raw.brain.required ?? false,
         // Only when present, so a brain without lessons keeps the hash it had before lessons existed.
@@ -15232,6 +15234,11 @@ var liftoff_schema_default = {
           type: "integer",
           minimum: 5,
           maximum: 40
+        },
+        staleAfterDays: {
+          type: "integer",
+          minimum: 0,
+          maximum: 3650
         },
         afterBuild: {
           enum: [

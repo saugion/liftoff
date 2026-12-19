@@ -14524,6 +14524,8 @@ function normalize(raw) {
       brain: {
         dir: raw.brain.dir ?? "brain",
         hotMaxLines: raw.brain.hotMaxLines ?? 15,
+        // Only when written, so a brain without it keeps the hash it had before; the default lives in brain-check.
+        ...raw.brain.staleAfterDays !== void 0 && { staleAfterDays: raw.brain.staleAfterDays },
         afterBuild: raw.brain.afterBuild ?? "propose",
         required: raw.brain.required ?? false,
         // Only when present, so a brain without lessons keeps the hash it had before lessons existed.
@@ -15112,6 +15114,11 @@ var liftoff_schema_default = {
           type: "integer",
           minimum: 5,
           maximum: 40
+        },
+        staleAfterDays: {
+          type: "integer",
+          minimum: 0,
+          maximum: 3650
         },
         afterBuild: {
           enum: [
@@ -17212,7 +17219,7 @@ var safeDecode2 = (s) => {
 };
 var read = (abs) => readFileSync8(abs, "utf8");
 var nonEmpty = (text) => text.split(/\r?\n/).filter((l) => l.trim() !== "").length;
-function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook }) {
+function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, stale, lessons, handbook }) {
   const findings = [];
   const add = (level, code, file, message, line) => findings.push({ code, level, file, message, ...line !== void 0 && { line } });
   const err = (code, file, message, line) => add("error", code, file, message, line);
@@ -17287,6 +17294,7 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
       path,
       text,
       title: parsed.front.title,
+      updated: parsed.front.updated,
       sources: parsed.front.sources,
       supersedes: parsed.front.supersedes ?? [],
       quotes: parsed.quotes,
@@ -17299,6 +17307,18 @@ function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, lessons, handbook
       if (s === p.rel) err("supersedes-invalid", p.path, "a page cannot supersede itself", 1);
       else if (!wikiSet.has(s))
         err("supersedes-missing", p.path, `supersedes '${s}', which is not a page under wiki/ (keep the old page and name its path)`, 1);
+    }
+  if (stale && stale.afterDays > 0)
+    for (const p of pages) {
+      if (p.updated === void 0) continue;
+      const age = Math.floor((Date.parse(`${stale.today}T00:00:00Z`) - Date.parse(`${p.updated}T00:00:00Z`)) / 864e5);
+      if (age > stale.afterDays)
+        warn(
+          "page-stale",
+          p.path,
+          `not updated for ${age} days (brain.staleAfterDays ${stale.afterDays}): still true? Update it from a source, or supersede it`,
+          1
+        );
     }
   const cited = /* @__PURE__ */ new Set();
   const bySource = {};
@@ -17874,6 +17894,7 @@ var brainCheck = ({ root }) => {
     realRoot: resolveReal(root),
     paths: brainPaths(brain.dir),
     hotMaxLines: brain.hotMaxLines,
+    stale: { afterDays: brain.staleAfterDays ?? 180, today: today() },
     moduleIds: (modules?.items ?? []).map((m) => m.id),
     ...brain.lessons && {
       lessons: {

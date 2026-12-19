@@ -133,6 +133,18 @@ describe("brain-check structure", () => {
     expect(readFileSync(join(dir, "brain/index.md"), "utf8")).toContain("(updated 2026-11-19; superseded by learnings/other.md)");
   });
 
+  it("page-stale: a page not updated for longer than brain.staleAfterDays warns; 0 turns it off", () => {
+    const { dir } = healthy(); // the fixture sets staleAfterDays: 0, and its pages are dated 2026-11-19
+    expect(codes(check(dir).body.warnings)).not.toContain("page-stale");
+    const cfg = readFileSync(join(dir, "liftoff.yaml"), "utf8");
+    put(dir, "liftoff.yaml", cfg.replace("staleAfterDays: 0", "staleAfterDays: 1"));
+    const { exitCode, body } = check(dir);
+    const hits = body.warnings.filter((w: any) => w.code === "page-stale");
+    expect(hits.map((h: any) => h.file).sort()).toEqual(["brain/wiki/learnings/other.md", "brain/wiki/learnings/reset.md"]);
+    expect(hits[0].line).toBe(1);
+    expect(exitCode).toBe(0);
+  });
+
   it("the raw-unreferenced mutation really leaves an uncited raw file", () => {
     const { dir } = healthy();
     put(dir, "spare.md", "spare text\n");

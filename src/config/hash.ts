@@ -35,6 +35,8 @@ export function normalize(raw: RawConfig): Config {
       brain: {
         dir: raw.brain.dir ?? "brain",
         hotMaxLines: raw.brain.hotMaxLines ?? 15,
+        // Only when written, so a brain without it keeps the hash it had before; the default lives in brain-check.
+        ...(raw.brain.staleAfterDays !== undefined && { staleAfterDays: raw.brain.staleAfterDays }),
         afterBuild: raw.brain.afterBuild ?? "propose",
         required: raw.brain.required ?? false,
         // Only when present, so a brain without lessons keeps the hash it had before lessons existed.

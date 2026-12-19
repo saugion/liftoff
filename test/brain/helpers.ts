@@ -3,7 +3,8 @@ import { dirname, join } from "node:path";
 import { run } from "../../src/cli/main.js";
 import { CONFIG, repo } from "../plan/helpers.js";
 
-export const CFG = CONFIG.replace('version: "0.2"', 'version: "0.4"') + "modules:\n  items:\n    - { id: api, path: src/api }\nbrain: { hotMaxLines: 8 }\n";
+export const CFG =
+  CONFIG.replace('version: "0.2"', 'version: "0.4"') + "modules:\n  items:\n    - { id: api, path: src/api }\nbrain: { hotMaxLines: 8, staleAfterDays: 0 }\n";
 export const call = (dir: string, cmd: string, ...args: string[]) => {
   const r = run([cmd, "--root", dir, ...args], "/");
   return { exitCode: r.exitCode, body: JSON.parse(r.stdout) as Record<string, any> };
