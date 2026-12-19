@@ -171,7 +171,8 @@ is a report only:
 - **Contradictions between pages.** When two sources disagree and `updated` and the log do not say which is newer,
   do not guess: report both quotes and ask the user which source is right. You may compare a raw copy with the file it
   came from (the `from` in its header) and report a difference as a possibly stale source.
-- **Facts a newer source replaced** (compare `updated` and the order of the log lines).
+- **Facts a newer source replaced** (compare `updated` and the order of the log lines). When the user confirms one, propose
+  a new page with `supersedes`, not a deletion. Rows the index marks `superseded by` are history: skip them when reading.
 - **Ideas that keep coming up and have no page:** a name or phrase on three or more pages that has no page of its own.
 - **A stale `hot.md`**, and **a source that backs more than three pages** (`bySource`).
 

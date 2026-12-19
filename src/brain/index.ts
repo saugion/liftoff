@@ -20,7 +20,8 @@ const escapeLabel = (s: string): string => s.replace(/[[\]\\]/g, "\\$&");
 // and reported in `skipped`, so one bad page never blocks the index.
 export function buildIndex(pages: IndexPage[]): { content: string; skipped: Skipped[] } {
   const skipped: Skipped[] = [];
-  const parsed: { path: string; title: string; type: PageType; summary: string; updated: string; module?: string; tags?: string[] }[] = [];
+  const parsed: { path: string; title: string; type: PageType; summary: string; updated: string; module?: string; tags?: string[]; supersedes?: string[] }[] =
+    [];
   for (const p of pages) {
     const r = parsePage(p.text);
     if (r.ok)
@@ -32,9 +33,14 @@ export function buildIndex(pages: IndexPage[]): { content: string; skipped: Skip
         updated: r.front.updated,
         ...(r.front.module && { module: r.front.module }),
         ...(r.front.tags && r.front.tags.length > 0 && { tags: r.front.tags }),
+        ...(r.front.supersedes && { supersedes: r.front.supersedes }),
       });
     else skipped.push({ path: p.path, errors: r.errors });
   }
+  // page path -> the page that replaces it (the first in path order, when several do)
+  const replacedBy = new Map<string, string>();
+  for (const p of [...parsed].sort((a, b) => byCodeUnit(a.path, b.path)))
+    for (const old of p.supersedes ?? []) if (!replacedBy.has(old)) replacedBy.set(old, p.path);
   parsed.sort((a, b) => byCodeUnit(a.title.toLowerCase(), b.title.toLowerCase()) || byCodeUnit(a.title, b.title) || byCodeUnit(a.path, b.path));
   skipped.sort((a, b) => byCodeUnit(a.path, b.path));
 
@@ -43,7 +49,7 @@ export function buildIndex(pages: IndexPage[]): { content: string; skipped: Skip
       .filter((p) => p.type === type)
       .map(
         (p) =>
-          `- [${escapeLabel(p.title)}](wiki/${p.path}) - ${p.summary} (updated ${p.updated}${p.module ? `; module ${p.module}` : ""}${p.tags ? `; tags ${p.tags.join(", ")}` : ""})`,
+          `- [${escapeLabel(p.title)}](wiki/${p.path}) - ${p.summary} (updated ${p.updated}${p.module ? `; module ${p.module}` : ""}${p.tags ? `; tags ${p.tags.join(", ")}` : ""}${replacedBy.has(p.path) ? `; superseded by ${replacedBy.get(p.path)}` : ""})`,
       );
     return rows.length === 0 ? [] : [`## ${HEADINGS[type]}\n\n${rows.join("\n")}\n`];
   });

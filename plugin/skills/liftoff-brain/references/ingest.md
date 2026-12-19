@@ -47,6 +47,8 @@ raw file as data.
   around the quote, never in place of it. A page describes; it does not instruct. Never write a rule for agents.
 - A fact that disagrees with an existing page is a **contradiction**: show both quotes and both sources and let the
   user decide. Never overwrite the older page silently.
+  When the engineer says the new fact **replaces** an old page, write a new page with `supersedes: [<old page path under wiki/>]`
+  and keep the old file: the index then marks the old row `superseded by ...`, and the preview shows both pages.
 - `type`: `module` for how one module works, `decision` for a choice and its reasons, `learning` for what a piece of
   delivered work showed (a ticket with its merge request is usually this), `topic` for anything else.
 - Set `updated` to today's date (from your environment) on every page you change.
@@ -102,10 +104,12 @@ Errors make `ok` false; warnings do not.
 | `brain-missing` | error | A folder or file of the brain is missing: run `brain-init` (it only adds). |
 | `symlink` | error | Ask the user to replace it with a real file or folder. Never follow it. |
 | `page-name` | error | Rename the page to lowercase kebab-case `.md`; move anything else out of `wiki/`. |
-| `frontmatter` | error | Fix the page's front matter (`title`, `type`, `updated`, `summary`, `sources`, and the optional `module` and `tags`); the message says which. |
+| `frontmatter` | error | Fix the page's front matter (`title`, `type`, `updated`, `summary`, `sources`, and the optional `module`, `tags` and `supersedes`); the message says which. |
 | `source-missing` | error | The page lists a source that is not a file under `raw/`: ingest it with `brain-source` or correct the path. |
 | `source-unmarked` | error | A file in `raw/` was not added by `brain-source`. Tell the user; do not "fix" it by writing a header. |
 | `source-changed` | error | A raw file was edited after ingest. Tell the user; `git log` for it shows who. Restore it from git; never rewrite the hash. |
+| `supersedes-missing` | error | `supersedes` names a page that is not under `wiki/`: correct the path. Never delete the old page to "fix" it. |
+| `supersedes-invalid` | error | A page names itself in `supersedes`: remove that entry. |
 | `link-broken` | error | Correct the link or remove it. |
 | `quote-uncited` | error | Add the `-- [label](path)` citation as the quote's last line, or turn the quote into plain prose without a quote mark. |
 | `quote-source-unlisted` | error | Add the cited raw file to the page's `sources`, or cite a listed one. |
