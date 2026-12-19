@@ -18,7 +18,7 @@ the engineer's (Ticket flow 15), which supersedes Plan and Build 5, 6, 17 and Ti
 [Ticket flow: the PO decides, the agent writes](ticket-po-review.md), [The living handbook](handbook.md),
 [Handbook practice: context hygiene](handbook-practice-context-hygiene.md).
 
-Contents: [Connect](#connect-02) · [Plan and Build](#plan-and-build) · [Ticket flow, work streams, git option, epics, release](#ticket-flow-work-streams-git-option-epics-release) · [Brain (0.4)](#brain-04) · [Lessons (0.4)](#lessons-04) · [Control panel](#control-panel-liftoff-ui) · [After v0.4 (0.5.0)](#after-v04-050) · [The guided setup (0.6.0)](#the-guided-setup-after-050-unreleased) · [Building across repositories (0.9.0)](#building-across-repositories-090)
+Contents: [Connect](#connect-02) · [Plan and Build](#plan-and-build) · [Ticket flow, work streams, git option, epics, release](#ticket-flow-work-streams-git-option-epics-release) · [Brain (0.4)](#brain-04) · [Lessons (0.4)](#lessons-04) · [Control panel](#control-panel-liftoff-ui) · [After v0.4 (0.5.0)](#after-v04-050) · [The guided setup (0.6.0)](#the-guided-setup-after-050-unreleased) · [Building across repositories (0.9.0)](#building-across-repositories-090) · [Memory and search](#memory-and-search-after-011)
 
 
 ## Connect (0.2)
@@ -433,3 +433,17 @@ and three more requests from the walk-through led to these:
     readable without leave, installed plugins included, so every workspace build would have started with a question and
     a headless one stopped. Probed with and without the rule on a plugin under the cache folder. Chosen over putting
     the text in `SKILL.md`, which every team would load. Changes one expectation of an existing test (agreed).
+
+## Memory and search (after 0.11)
+
+116. **Keep the brain as plain Markdown in git, with a real `AGENTS.md` and a `CLAUDE.md` that imports it** (product manager,
+    2026-12-19). Pages are one idea each, with front matter, and `index.md` has one line per page. Skills stay in the
+    open `SKILL.md` format, so they are not tied to one provider.
+117. **Search starts with BM25, never with vectors.** When search is built, it is a derived, rebuildable index over the
+    Markdown (SQLite FTS5), with `rg` as the fallback. Not committed, no model download.
+118. **Deferred: qmd, embeddings and reranking.** qmd needs about 2 GB of local models and Node or Bun. Add embeddings only
+    if paraphrased questions fail on BM25 in the measurement of issue #60.
+119. **Not adopted for now: Basic Memory.** Its AGPL license is a risk if LiftOff is distributed, and it is more
+    structured than this needs.
+120. **The evidence for grep over vectors is second-hand.** It came from a secondary summary of one study, not from the
+    paper, so it is a hint, not a proof: measure on this team's own wiki first.
