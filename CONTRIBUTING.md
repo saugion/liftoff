@@ -1,5 +1,7 @@
 # Contributing
 
+Agents: the same rules, short, are in [`AGENTS.md`](AGENTS.md).
+
 Thanks for helping. A few rules keep the repository reviewable.
 
 ## Set up
