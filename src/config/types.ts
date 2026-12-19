@@ -91,7 +91,15 @@ export interface RawConfig {
   practices?: RawPractices;
   pilot?: RawPilot;
   workspace?: RawWorkspace;
-  brain?: { dir?: string; hotMaxLines?: number; afterBuild?: "propose" | "off"; required?: boolean; lessons?: RawLessons; handbook?: RawHandbook };
+  brain?: {
+    dir?: string;
+    hotMaxLines?: number;
+    staleAfterDays?: number;
+    afterBuild?: "propose" | "off";
+    required?: boolean;
+    lessons?: RawLessons;
+    handbook?: RawHandbook;
+  };
 }
 
 // Normalized: defaults applied inside every section that is present. An absent section stays absent.
@@ -110,7 +118,15 @@ export interface Config {
   practices?: PracticesConfig;
   pilot?: PilotConfig;
   workspace?: WorkspaceConfig;
-  brain?: { dir: string; hotMaxLines: number; afterBuild: "propose" | "off"; required: boolean; lessons?: LessonsConfig; handbook?: HandbookConfig }; // presence of the section is the opt-in
+  brain?: {
+    dir: string;
+    hotMaxLines: number;
+    staleAfterDays?: number;
+    afterBuild: "propose" | "off";
+    required: boolean;
+    lessons?: LessonsConfig;
+    handbook?: HandbookConfig;
+  }; // presence of the section is the opt-in
 }
 
 export interface ConfigError {

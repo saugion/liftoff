@@ -31,6 +31,13 @@ const differing = (a: Config, b: Config) => {
 describe("brain section", () => {
   it("MIN_BRAIN_PLUGIN is 0.4", () => expect(MIN_BRAIN_PLUGIN).toBe("0.4"));
 
+  it("staleAfterDays is optional, kept when written, and 0 to 3650 only", () => {
+    expect(parse("brain: {}\n").brain).not.toHaveProperty("staleAfterDays");
+    expect(parse("brain:\n  staleAfterDays: 90\n").brain?.staleAfterDays).toBe(90);
+    expect(parseConfig(`${HEAD}brain:\n  staleAfterDays: -1\n`).ok).toBe(false);
+    expect(parseConfig(`${HEAD}brain:\n  staleAfterDays: 4000\n`).ok).toBe(false);
+  });
+
   it("`brain: {}` takes every default, and explicit defaults hash the same", () => {
     const empty = parse("brain: {}\n");
     expect(empty.brain).toEqual({ dir: "brain", hotMaxLines: 15, afterBuild: "propose", required: false });

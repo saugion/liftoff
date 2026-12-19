@@ -530,6 +530,11 @@
           "minimum": 5,
           "maximum": 40
         },
+        "staleAfterDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3650
+        },
         "afterBuild": {
           "enum": [
             "propose",

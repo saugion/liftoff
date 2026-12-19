@@ -118,6 +118,7 @@ Errors make `ok` false; warnings do not.
 | `index-stale` | error | Run `brain-index --write`. |
 | `hot-too-long` | error | Cut `hot.md` to the `hotMaxLines` limit. |
 | `secret` | error | A credential is in the brain. Remove it from the page, and tell the user the raw file and its git history need cleaning. |
+| `page-stale` | warning | The page was last `updated` more than `brain.staleAfterDays` ago (180 by default, `0` turns it off). Ask whether it is still true; update it from a source, supersede it, or leave it. Never change `updated` alone. |
 | `orphan` | warning | No page links here: link it from the related page. |
 | `no-quotes` | warning | The page quotes nothing: add a quote for each key fact. |
 | `duplicate-title` | warning | Two pages share a title: merge them (one page per idea). |
