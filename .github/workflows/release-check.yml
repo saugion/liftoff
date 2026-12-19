@@ -9,6 +9,8 @@ name: Release check
 on:
   push:
     tags: ["v*"]
+  # The release workflow starts this one on the new tag: a tag pushed with the workflow's own token starts nothing.
+  workflow_dispatch:
 
 permissions:
   contents: read

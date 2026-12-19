@@ -33,9 +33,11 @@ or tool. When you change one, run the whole suite.
 
 ## Releases
 
-Maintainers only: `npm run release x.y.z` (see `scripts/release.mjs`). It bumps both versions, builds from a clean
-install, tests, commits and tags. Pushing `main` and the tag stays manual, because a published tag is immutable; once the
-release check on the tag is green it moves `stable` to it by itself (fast-forward only).
+Maintainers only. Put the `## x.y.z` entry in `CHANGELOG.md` with a normal PR, then run the **Release** workflow (Actions
+tab, or `gh workflow run release.yml -f version=x.y.z`). It runs `npm run release x.y.z` (see `scripts/release.mjs`: bump
+both versions, clean install, build, tests, commit, tag), pushes `main` and the tag, and starts the release check on the
+tag, which moves `stable` to it by itself once it is green (fast-forward only). A published tag is immutable. From a
+laptop, `npm run release x.y.z` still works and pushing stays manual.
 
 ## Security
 
