@@ -4,8 +4,8 @@ name: Release
 # It does what `npm run release x.y.z` does (bump both versions, clean install, build, tests, `release: vX.Y.Z` commit and
 # tag), pushes `main` and the tag, then starts the release check on the tag, which moves `stable` once it is green.
 # The CHANGELOG entry for the version must already be on main (a normal PR); this workflow never writes it.
-# If main already ends with the untagged commit `release: vX.Y.Z` (a release that was prepared but never tagged), it
-# only tags that commit.
+# If package.json on main already says X.Y.Z and the tag does not exist (a release that was prepared but never tagged),
+# it only builds, tests and tags the current main.
 
 on:
   workflow_dispatch:
@@ -46,7 +46,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "$(git log -1 --format=%s)" = "release: v${VERSION}" ] && [ -z "$(git tag --list "v${VERSION}")" ]; then
+          if [ "$(node -p "require('./package.json').version")" = "$VERSION" ] && [ -z "$(git tag --list "v${VERSION}")" ]; then
             npm ci && npm run build && npm test
             git tag -a "v${VERSION}" -m "LiftOff v${VERSION}"
           else
