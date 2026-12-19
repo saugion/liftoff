@@ -95,6 +95,7 @@ export interface RawConfig {
     dir?: string;
     hotMaxLines?: number;
     staleAfterDays?: number;
+    pageMaxWords?: number;
     afterBuild?: "propose" | "off";
     required?: boolean;
     lessons?: RawLessons;
@@ -122,6 +123,7 @@ export interface Config {
     dir: string;
     hotMaxLines: number;
     staleAfterDays?: number;
+    pageMaxWords?: number;
     afterBuild: "propose" | "off";
     required: boolean;
     lessons?: LessonsConfig;

@@ -95,6 +95,7 @@ without its own yes.
      dir: brain
      hotMaxLines: 15
      staleAfterDays: 180    # warn on pages not updated for this long; 0 turns it off
+     pageMaxWords: 1300     # warn on a page longer than this; 0 turns it off
      afterBuild: propose
      required: false
    ```

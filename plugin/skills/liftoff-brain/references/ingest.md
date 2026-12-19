@@ -119,6 +119,7 @@ Errors make `ok` false; warnings do not.
 | `hot-too-long` | error | Cut `hot.md` to the `hotMaxLines` limit. |
 | `secret` | error | A credential is in the brain. Remove it from the page, and tell the user the raw file and its git history need cleaning. |
 | `page-stale` | warning | The page was last `updated` more than `brain.staleAfterDays` ago (180 by default, `0` turns it off). Ask whether it is still true; update it from a source, supersede it, or leave it. Never change `updated` alone. |
+| `page-too-long` | warning | The page body is longer than `brain.pageMaxWords` (1300 words by default, `0` turns it off). Propose splitting it into pages of one idea each, and link them. Never cut a quote to fit. |
 | `orphan` | warning | No page links here: link it from the related page. |
 | `no-quotes` | warning | The page quotes nothing: add a quote for each key fact. |
 | `duplicate-title` | warning | Two pages share a title: merge them (one page per idea). |

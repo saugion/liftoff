@@ -535,6 +535,11 @@
           "minimum": 0,
           "maximum": 3650
         },
+        "pageMaxWords": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20000
+        },
         "afterBuild": {
           "enum": [
             "propose",

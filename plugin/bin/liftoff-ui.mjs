@@ -14646,6 +14646,8 @@ function normalize(raw) {
         hotMaxLines: raw.brain.hotMaxLines ?? 15,
         // Only when written, so a brain without it keeps the hash it had before; the default lives in brain-check.
         ...raw.brain.staleAfterDays !== void 0 && { staleAfterDays: raw.brain.staleAfterDays },
+        // Same for the page size: the default lives in brain-check.
+        ...raw.brain.pageMaxWords !== void 0 && { pageMaxWords: raw.brain.pageMaxWords },
         afterBuild: raw.brain.afterBuild ?? "propose",
         required: raw.brain.required ?? false,
         // Only when present, so a brain without lessons keeps the hash it had before lessons existed.
@@ -15239,6 +15241,11 @@ var liftoff_schema_default = {
           type: "integer",
           minimum: 0,
           maximum: 3650
+        },
+        pageMaxWords: {
+          type: "integer",
+          minimum: 0,
+          maximum: 2e4
         },
         afterBuild: {
           enum: [

@@ -31,6 +31,13 @@ const differing = (a: Config, b: Config) => {
 describe("brain section", () => {
   it("MIN_BRAIN_PLUGIN is 0.4", () => expect(MIN_BRAIN_PLUGIN).toBe("0.4"));
 
+  it("pageMaxWords is optional, kept when written, and 0 to 20000 only", () => {
+    expect(parse("brain: {}\n").brain).not.toHaveProperty("pageMaxWords");
+    expect(parse("brain:\n  pageMaxWords: 800\n").brain?.pageMaxWords).toBe(800);
+    expect(parseConfig(`${HEAD}brain:\n  pageMaxWords: -1\n`).ok).toBe(false);
+    expect(parseConfig(`${HEAD}brain:\n  pageMaxWords: 20001\n`).ok).toBe(false);
+  });
+
   it("staleAfterDays is optional, kept when written, and 0 to 3650 only", () => {
     expect(parse("brain: {}\n").brain).not.toHaveProperty("staleAfterDays");
     expect(parse("brain:\n  staleAfterDays: 90\n").brain?.staleAfterDays).toBe(90);

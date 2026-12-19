@@ -29,6 +29,7 @@ export interface CheckInput {
   hotMaxLines: number;
   moduleIds: string[];
   stale?: { afterDays: number; today: string }; // page-stale warning; afterDays 0 turns it off
+  pageMaxWords?: number; // page-too-long warning above this many words in the body; 0 turns it off
   lessons?: Omit<LessonsCheckInput, "realRoot">; // only when brain.lessons is set
   handbook?: Omit<HandbookCheckInput, "realRoot" | "brainDir">; // only when brain.handbook is set
 }
@@ -70,7 +71,7 @@ const read = (abs: string): string => readFileSync(abs, "utf8");
 const nonEmpty = (text: string): number => text.split(/\r?\n/).filter((l) => l.trim() !== "").length;
 
 // Read-only. Every rule of the plan's table that does not need the raw bodies or the quotes (those are added next).
-export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, stale, lessons, handbook }: CheckInput): CheckResult {
+export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, stale, pageMaxWords = 1300, lessons, handbook }: CheckInput): CheckResult {
   const findings: Finding[] = [];
   const add = (level: Finding["level"], code: string, file: string, message: string, line?: number) =>
     findings.push({ code, level, file, message, ...(line !== undefined && { line }) });
@@ -194,6 +195,18 @@ export function checkBrain({ realRoot, paths, hotMaxLines, moduleIds, stale, les
           `not updated for ${age} days (brain.staleAfterDays ${stale.afterDays}): still true? Update it from a source, or supersede it`,
           1,
         );
+    }
+
+  // One page is one idea: a page far past a few screens is two pages, and costs the agent context on every read.
+  if (pageMaxWords > 0)
+    for (const p of pages) {
+      if (p.title === undefined) continue; // front matter did not parse: already an error
+      const end = p.text.replace(/\r\n?/g, "\n").indexOf("\n---", 4);
+      const words = p.text
+        .slice(end < 0 ? 0 : end + 4)
+        .split(/\s+/)
+        .filter(Boolean).length;
+      if (words > pageMaxWords) warn("page-too-long", p.path, `${words} words, more than brain.pageMaxWords ${pageMaxWords}: split it, one page per idea`, 1);
     }
 
   const cited = new Set<string>();
