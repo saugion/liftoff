@@ -39,6 +39,8 @@ Agents have followed the skills against the fakes (`.claude/skills/smoke-test`):
 
 ## How to work on it
 
+The short rules for agents are in `AGENTS.md` (`CLAUDE.md` imports it).
+
 - `npm ci`, `npm run build` (typecheck, bundle, regenerate `plugin/`), `npm test` (unit and e2e). CI checks that the committed `plugin/` equals a fresh build.
 - Look at an end-to-end run: `LIFTOFF_E2E_DIR=<dir> npm test` keeps each run's repos, logs and `tickets.json` there.
 - Try everything with no real Jira: `scripts/fake-setup.sh` (`docs/fake-jira.md`).
