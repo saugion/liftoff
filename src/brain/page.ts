@@ -4,7 +4,9 @@ import { parseDocument } from "yaml";
 
 export const PAGE_TYPES = ["module", "decision", "learning", "topic"] as const;
 export type PageType = (typeof PAGE_TYPES)[number];
-const KEYS = ["title", "type", "updated", "summary", "sources", "module"];
+const KEYS = ["title", "type", "updated", "summary", "sources", "module", "tags"];
+export const MAX_TAGS = 8;
+const TAG = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 export interface Front {
   title: string;
@@ -13,6 +15,7 @@ export interface Front {
   summary: string;
   sources: string[];
   module?: string;
+  tags?: string[];
 }
 export interface Link {
   target: string;
@@ -50,6 +53,12 @@ export function frontErrors(raw: unknown): string[] {
   if (!Array.isArray(f.sources) || f.sources.length === 0 || !f.sources.every((s) => typeof s === "string" && s !== ""))
     errors.push("sources must be a non-empty list of paths");
   if (f.module !== undefined && !oneLine(f.module, 120)) errors.push("module must be a module id");
+  if (f.tags !== undefined) {
+    if (!Array.isArray(f.tags) || !f.tags.every((s) => typeof s === "string" && TAG.test(s)))
+      errors.push("tags must be a list of lowercase slugs (letters, digits and hyphens, up to 40 characters)");
+    else if (f.tags.length > MAX_TAGS) errors.push(`tags must have at most ${MAX_TAGS} entries`);
+    else if (new Set(f.tags).size !== f.tags.length) errors.push("tags must not repeat");
+  }
   return errors;
 }
 

@@ -102,7 +102,7 @@ Errors make `ok` false; warnings do not.
 | `brain-missing` | error | A folder or file of the brain is missing: run `brain-init` (it only adds). |
 | `symlink` | error | Ask the user to replace it with a real file or folder. Never follow it. |
 | `page-name` | error | Rename the page to lowercase kebab-case `.md`; move anything else out of `wiki/`. |
-| `frontmatter` | error | Fix the page's front matter (`title`, `type`, `updated`, `summary`, `sources`); the message says which. |
+| `frontmatter` | error | Fix the page's front matter (`title`, `type`, `updated`, `summary`, `sources`, and the optional `module` and `tags`); the message says which. |
 | `source-missing` | error | The page lists a source that is not a file under `raw/`: ingest it with `brain-source` or correct the path. |
 | `source-unmarked` | error | A file in `raw/` was not added by `brain-source`. Tell the user; do not "fix" it by writing a header. |
 | `source-changed` | error | A raw file was edited after ingest. Tell the user; `git log` for it shows who. Restore it from git; never rewrite the hash. |

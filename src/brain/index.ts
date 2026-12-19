@@ -20,7 +20,7 @@ const escapeLabel = (s: string): string => s.replace(/[[\]\\]/g, "\\$&");
 // and reported in `skipped`, so one bad page never blocks the index.
 export function buildIndex(pages: IndexPage[]): { content: string; skipped: Skipped[] } {
   const skipped: Skipped[] = [];
-  const parsed: { path: string; title: string; type: PageType; summary: string; updated: string; module?: string }[] = [];
+  const parsed: { path: string; title: string; type: PageType; summary: string; updated: string; module?: string; tags?: string[] }[] = [];
   for (const p of pages) {
     const r = parsePage(p.text);
     if (r.ok)
@@ -31,6 +31,7 @@ export function buildIndex(pages: IndexPage[]): { content: string; skipped: Skip
         summary: r.front.summary,
         updated: r.front.updated,
         ...(r.front.module && { module: r.front.module }),
+        ...(r.front.tags && r.front.tags.length > 0 && { tags: r.front.tags }),
       });
     else skipped.push({ path: p.path, errors: r.errors });
   }
@@ -40,7 +41,10 @@ export function buildIndex(pages: IndexPage[]): { content: string; skipped: Skip
   const sections = PAGE_TYPES.flatMap((type) => {
     const rows = parsed
       .filter((p) => p.type === type)
-      .map((p) => `- [${escapeLabel(p.title)}](wiki/${p.path}) - ${p.summary} (updated ${p.updated}${p.module ? `; module ${p.module}` : ""})`);
+      .map(
+        (p) =>
+          `- [${escapeLabel(p.title)}](wiki/${p.path}) - ${p.summary} (updated ${p.updated}${p.module ? `; module ${p.module}` : ""}${p.tags ? `; tags ${p.tags.join(", ")}` : ""})`,
+      );
     return rows.length === 0 ? [] : [`## ${HEADINGS[type]}\n\n${rows.join("\n")}\n`];
   });
   const body = sections.length === 0 ? "_No pages yet._\n" : sections.join("\n");

@@ -21,6 +21,14 @@ const errors = (text: string) => {
 };
 
 describe("front matter", () => {
+  it("tags are optional lowercase slugs, at most 8, no repeats", () => {
+    expect(page("# T\n", FRONT.replace("sources:", "tags: [auth, reset-flow]\nsources:")).front.tags).toEqual(["auth", "reset-flow"]);
+    expect(page("# T\n").front.tags).toBeUndefined();
+    for (const bad of ["[Auth]", "auth", "[a b]", "[1, 2]", "[a, a]", "[a, b, c, d, e, f, g, h, i]"]) {
+      expect(errors(FRONT.replace("sources:", `tags: ${bad}\nsources:`) + "# T\n").join(" ")).toContain("tags");
+    }
+  });
+
   it("reads every field; module is optional", () => {
     expect(page("# T\n").front).toEqual({
       title: "Password reset",
