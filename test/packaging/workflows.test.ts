@@ -15,16 +15,21 @@ const runs = (wf: Record<string, any>, job: string): string[] =>
 const UNTRACKED = 'test -z "$(git status --porcelain -- plugin)"';
 
 describe("workflows", () => {
-  it("are exactly ci.yml and release-check.yml", () => {
-    expect(readdirSync(DIR).sort()).toEqual(["ci.yml", "release-check.yml"]);
+  it("are exactly ci.yml, release.yml and release-check.yml", () => {
+    expect(readdirSync(DIR).sort()).toEqual(["ci.yml", "release-check.yml", "release.yml"]);
   });
 
-  it.each(["ci.yml", "release-check.yml"])("%s: read-only token, and every action is pinned to a commit", (name) => {
+  it.each(["ci.yml", "release-check.yml", "release.yml"])("%s: every action is pinned to a commit", (name) => {
     const wf = load(name);
-    expect(wf.permissions).toEqual({ contents: "read" });
     for (const job of Object.values<any>(wf.jobs)) {
       for (const s of job.steps.filter((x: any) => x.uses)) expect(s.uses, s.uses).toMatch(/^actions\/[a-z-]+@[0-9a-f]{40}$/);
     }
+  });
+});
+
+describe("read-only workflows", () => {
+  it.each(["ci.yml", "release-check.yml"])("%s: read-only token", (name) => {
+    expect(load(name).permissions).toEqual({ contents: "read" });
   });
 });
 
@@ -44,6 +49,23 @@ describe("ci.yml", () => {
 
   it("installs from the lockfile, then typechecks, lints, builds and tests, then checks the committed plugin files", () => {
     expect(runs(wf, "test")).toEqual(["npm ci", "npm run typecheck", "npm run lint", "npm run build", "npm test", "git diff --exit-code -- plugin", UNTRACKED]);
+  });
+});
+
+describe("release.yml", () => {
+  const wf = load("release.yml");
+
+  it("runs by hand only, from main, with a version", () => {
+    expect(Object.keys(wf.on)).toEqual(["workflow_dispatch"]);
+    expect(wf.on.workflow_dispatch.inputs.version.required).toBe(true);
+    expect(wf.jobs.release.if).toBe("github.ref == 'refs/heads/main'");
+  });
+
+  it("uses the release script, pushes main then the tag, and starts the release check on the tag", () => {
+    const script = runs(wf, "release").join("\n");
+    expect(script).toContain('npm run release "$VERSION"');
+    expect(script.indexOf("git push origin main")).toBeLessThan(script.indexOf('git push origin "v${VERSION}"'));
+    expect(script).toContain('gh workflow run release-check.yml --ref "v${VERSION}"');
   });
 });
 

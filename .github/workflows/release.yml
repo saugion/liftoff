@@ -1,0 +1,58 @@
+name: Release
+
+# Releases without a laptop: run this workflow from the Actions tab (or `gh workflow run release.yml -f version=x.y.z`).
+# It does what `npm run release x.y.z` does (bump both versions, clean install, build, tests, `release: vX.Y.Z` commit and
+# tag), pushes `main` and the tag, then starts the release check on the tag, which moves `stable` once it is green.
+# The CHANGELOG entry for the version must already be on main (a normal PR); this workflow never writes it.
+# If main already ends with the untagged commit `release: vX.Y.Z` (a release that was prepared but never tagged), it
+# only tags that commit.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, x.y.z (no leading v)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release v${{ inputs.version }}
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+      - name: The changelog already describes this version
+        run: grep -q "^## ${VERSION//./\\.}\$" CHANGELOG.md
+      - name: Bump, build, test, commit and tag (or tag the prepared release commit)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$(git log -1 --format=%s)" = "release: v${VERSION}" ] && [ -z "$(git tag --list "v${VERSION}")" ]; then
+            npm ci && npm run build && npm test
+            git tag -a "v${VERSION}" -m "LiftOff v${VERSION}"
+          else
+            npm run release "$VERSION"
+          fi
+      - name: Push main and the tag
+        run: git push origin main && git push origin "v${VERSION}"
+      - name: Start the release check on the tag
+        run: gh workflow run release-check.yml --ref "v${VERSION}"
