@@ -33,6 +33,7 @@ Agents have followed the skills against the fakes (`.claude/skills/smoke-test`):
 ## What is left
 
 - **The pilot** (the README's "Pilot" section): run Init, Connect (lead and member), Ticket, Plan and Build on a real Jira DC and GitLab, in Claude Code and in VS Code Copilot. The manual checklist, with the open questions only the pilot can answer, is `docs/pilot-checklist.md`.
+- **The brain over MCP** (read-only `search` and `get` for hosts without a shell): `docs/brain-mcp.md`.
 - **Memory and search choices** (what is kept, deferred and not adopted): `docs/decisions/DECISIONS.md`, "Memory and search".
 - **Open decisions** (top of `docs/decisions/DECISIONS.md`): where the plan file lives, one ticket per project for work across a stream and a team module, the assumed shape of `jira_get_issue` / `jira_create_issue` results.
 - **Not built:** Jira Cloud, GitHub, token storage outside the macOS Keychain, the MCP wrapper for chat clients (Claude Desktop), `doctor`, sprint support, stream deadline/WIP warnings, a target branch per repository in a workspace, a company-wide config. Close was dropped on purpose: the merge request and the ticket's lane belong to the engineer.
