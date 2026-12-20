@@ -393,8 +393,10 @@ alone.
 - A build that stopped resumes from what git says: branches, commits, changes, what is on the server. It asks when they
   disagree with the plan's ticks, and recreates nothing.
 - The clean review, when on, runs once per repository; a criterion is met when one review says yes and none says no.
-- All repositories share one target branch. Build does not add to the wiki or the handbook there: run the Brain skill
-  from the folder.
+- All repositories share one target branch. With the brain on, Build ends by offering to add the work to the wiki, which
+  lives in the folder's configuration repository: the commit goes there (on the ticket's branch if that repository
+  changed, else on `brain/<key>`), with the same three yeses as elsewhere, and its merge request is separate from the
+  code's. The handbook question is left to the Brain skill, run from the folder.
 - From inside a repository, the folder's `CONSTRAINTS.md` and merge request template are outside what the repository's
   settings grant: Claude Code asks you before reading them (in auto mode it may read them without asking). A refused
   file is named, never read another way.

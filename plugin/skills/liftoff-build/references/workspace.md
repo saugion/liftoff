@@ -13,7 +13,7 @@ target branch, labels and reviewers in `build` are the same for all of them; ign
 
 The repositories you work in are the entries named in `workspace.changed`. Every git command is
 `git -C "<path>" ...` with the `path` of an entry. Never join a folder name to the root yourself.
-**Never write in a repository the plan does not name**: no file, no branch, no commit.
+**Never write in a repository the plan does not name**: no file, no branch, no commit; the one exception is the brain ingest of W6b in `.`, after its own yes.
 
 **When `workspace.changed` is empty** (every section says `Repository: none`) there is no git step: do the sections,
 check them, and in the hand-over say there is no branch and no merge request.
@@ -135,11 +135,36 @@ ticket URL, what **this** repository changes, the self-check result for it, the 
 the engineer links them). With one changed repository there are none to name. When the plan's text has a
 `Merge order:` sentence, copy it into every description.
 
-**Skip step 7b** of the skill, the wiki and the handbook both: the brain lives in `<config root>`, and this plan's
-branches are not the place for it. When `parse-ticket` answers a `brain`, say in the hand-over that the Brain skill,
-run from `<config root>`, can ingest this work.
+## W6b. The project brain (only when `parse-ticket` answers a `brain` that is not null **and** `brain.afterBuild` is `propose`; otherwise skip it)
+
+The brain lives in `<config root>` (the repository `.`), not in the repositories the plan changed. After W6, offer in
+one line to add what this work taught the team to the wiki, and say that the change goes in the configuration
+repository. The engineer may decline: a decline changes nothing, and the hand-over says the Brain skill, run from
+`<config root>`, can ingest later. A repository that was left out of the build (W2) does not stop the ingest.
+
+On a yes, follow `references/brain-ingest.md` and the Brain skill's `references/ingest.md`, with these differences:
+
+- Every CLI call and file path is relative to `<config root>`; every git command is `git -C "<path of .>" ...`.
+- The sources are one batch: the ticket, the plan and **one merge request description for each changed repository**
+  (kind `mr`, the files of W6), with one preview.
+- **The branch.** When `.` is in `workspace.changed`, the brain commit goes on its ticket branch (`build.branch`) and is
+  reviewed in that repository's merge request. Otherwise `.` has no branch of this build: ingest.md 3e applies as it does
+  outside Build (never on the target branch; on it, the preview starts with `git switch -c brain/<the ticket key,
+  lowercase>`), and the brain gets its own merge request in the configuration repository.
+- **Before the first write**, `git -C "<path of .>" status --porcelain` must show nothing but the workspace's folder
+  entries (see W1.3) and what this build changed there. Anything else: show it and ask; never stage it.
+- The brain's files may be ignored by the configuration repository's `.gitignore`: run the `check-ignore -q` test of W3
+  on the files before the commit and stop on an ignored one.
+- The commit is `<KEY>: brain ingest`, in `assisted` mode after its own yes; in `manual` mode hand over the commands.
+  Never push from here: the push is W7.
+
+**Skip the handbook** question of `brain-ingest.md` here: its page edits go on their own branch from the target branch,
+which this build did not create.
 
 ## W7. Push (`assisted` only)
+
+When W6b made a commit on a branch of `.` that is not one of the changed repositories (`brain/<key>`), it joins this
+preview as one more repository: `git -C "<path of .>" push -u origin "<branch>"`, last in the order.
 
 Read the ticket again and compare the criteria, as step 3 says, once, before the first push. For each changed repository
 list `git -C "<path>" log --oneline <base>..<branch>` and point out any commit that is not this ticket's. A repository
@@ -157,7 +182,8 @@ What step 9 of the skill asks, with **one block for each repository**, in the pu
 branch, its commits, pushed or not (when not, the push command; when it has no `origin`, no push command: say a remote
 must be added first), its
 `mrCreate` exactly as returned (marked "after the push" when it is not pushed), the title, labels and reviewers, and
-its description file. With `mrCreate` null there is no merge request command. Add the merge order, the clean review,
+its description file. With `mrCreate` null there is no merge request command. When W6b made a `brain/<key>` branch in `.`, add a block for it: the branch, the brain commit, pushed or not, and that
+its merge request is opened by the engineer (there is no description file or `mrCreate` for it). Add the merge order, the clean review,
 what was not done, and the ticket's lane. Never run `mrCreate` yourself.
 
 ## Resuming

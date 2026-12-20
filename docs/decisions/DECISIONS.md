@@ -433,6 +433,11 @@ and three more requests from the walk-through led to these:
     readable without leave, installed plugins included, so every workspace build would have started with a question and
     a headless one stopped. Probed with and without the rule on a plugin under the cache folder. Chosen over putting
     the text in `SKILL.md`, which every team would load. Changes one expectation of an existing test (agreed).
+121. **Build in a workspace offers the brain ingest as its last step before the push** (W6b), when `brain.afterBuild` is
+    `propose` (requested by Saul, 2026-12-20). The brain lives in the configuration repository, so the commit goes there:
+    on the ticket's branch when that repository changed, else on `brain/<key>` with its own merge request. Same three
+    yeses as elsewhere; not automatic without them, which would break "write only after a yes". Not smoke-tested against a
+    real workspace. Supersedes the 0.9.0 rule that Build skips the wiki in a workspace.
 
 ## Memory and search (after 0.11)
 
