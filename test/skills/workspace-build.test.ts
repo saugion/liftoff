@@ -115,8 +115,8 @@ describe("review, descriptions, push, hand-over", () => {
   it("one description for each repository naming the others and the merge order", () => {
     has(guide, "the other repositories", "same branch", "`Merge order:`");
   });
-  it("leaves the brain and the handbook alone", () => {
-    has(guide, "Skip step 7b", "Brain skill", "`<config root>`");
+  it("offers the brain ingest in the configuration repository, never on another repository's branch", () => {
+    has(guide, "## W6b", "`brain.afterBuild` is `propose`", "`<KEY>: brain ingest`", "brain/<the ticket key", "Never push from here", "Skip the handbook");
   });
   it("one yes for the pushes, stops at the first failure, never pushes twice", () => {
     has(guide, "Read the ticket again", "push -u origin", "stop at the first failure", "needs a new yes", "already on the remote");

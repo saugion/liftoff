@@ -24,12 +24,12 @@ yourself.**
 ## Rules
 
 - **Always:** build only from an approved, unchanged plan; one commit per plan section where git is yours (see Git
-  mode), plus at most one `<KEY>: brain ingest` commit after its own yes (step 7b); run the section's check before moving on; tick the plan's checkboxes as you go; tell the engineer about any
+  mode), plus at most one `<KEY>: brain ingest` commit after its own yes (step 7b; W6b in a workspace); run the section's check before moving on; tick the plan's checkboxes as you go; tell the engineer about any
   deviation from the plan and write it into the plan file.
 - **Never:** build from a draft or `stale` plan; open the merge request (not even with `build.mrCreate`: the
   engineer runs it); move, transition, comment on or edit the ticket; write to the tracker at all; merge; push to
   the target branch; force-push; skip hooks or checks; rewrite history (squash, rebase, amend); reset or delete an existing branch; stash or discard the
-  engineer's changes; change git config (identity, hooks, remotes: if a commit fails for a missing identity, show the error and ask); run a git write in `manual` mode (see Git mode); write to the project brain except through step 7b, with its approvals (and `lesson-add` under `.liftoff/`, see step 5); promote a lesson or put one in the ticket's merge request; put a credential anywhere.
+  engineer's changes; change git config (identity, hooks, remotes: if a commit fails for a missing identity, show the error and ask); run a git write in `manual` mode (see Git mode); write to the project brain except through step 7b, with its approvals (in a workspace: W6b of `references/workspace.md`) (and `lesson-add` under `.liftoff/`, see step 5); promote a lesson or put one in the ticket's merge request; put a credential anywhere.
 
 **If the engineer asks you to open the merge request or move the ticket**, decline in one line (those are theirs, in every
 git mode), give the command or the lane name, and go on with the rest of their answer.
